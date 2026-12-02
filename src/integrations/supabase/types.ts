@@ -1867,6 +1867,34 @@ export type Database = {
           },
         ]
       }
+      crm_register_ops: {
+        Row: {
+          actor_id: string
+          created_at: string
+          kind: string
+          op_key: string
+          request_hash: string
+          result: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          created_at?: string
+          kind: string
+          op_key: string
+          request_hash: string
+          result: NonNullable<Json>
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          kind?: string
+          op_key?: string
+          request_hash?: string
+          result?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       crm_sales_goals: {
         Row: {
           id: string
@@ -3875,6 +3903,32 @@ export type Database = {
       }
       crm_contract_lines: { Args: { p: Json }; Returns: Json }
       crm_contract_text: { Args: { p: string }; Returns: string }
+      crm_create_contact: {
+        Args: { p: Json; p_op_key: string; p_organization_id: string }
+        Returns: Json
+      }
+      crm_create_customer_sales_work: {
+        Args: {
+          p_contact_id: string
+          p_deal_value: number
+          p_op_key: string
+          p_organization_id: string
+          p_owner_id: string
+          p_service_key: string
+          p_title: string
+        }
+        Returns: string
+      }
+      crm_create_organization: {
+        Args: {
+          p_business_id: string
+          p_contact: Json
+          p_name: string
+          p_op_key: string
+          p_owner_id: string
+        }
+        Returns: Json
+      }
       crm_create_sales_work: {
         Args: {
           p_contact_name: string
@@ -3902,6 +3956,10 @@ export type Database = {
       crm_import_offer_with_sources: {
         Args: { p: Json; p_op_key: string; p_sources: Json }
         Returns: Json
+      }
+      crm_insert_contact_core: {
+        Args: { p: Json; p_org: string }
+        Returns: string
       }
       crm_link_lead_customer: {
         Args: {
@@ -3942,6 +4000,16 @@ export type Database = {
       }
       crm_update_contact: {
         Args: { p: Json; p_contact_id: string; p_expected_updated_at: string }
+        Returns: Json
+      }
+      crm_update_organization: {
+        Args: {
+          p_business_id: string
+          p_expected_updated_at: string
+          p_id: string
+          p_name: string
+          p_owner_id: string
+        }
         Returns: Json
       }
       crm_verify_contact: {

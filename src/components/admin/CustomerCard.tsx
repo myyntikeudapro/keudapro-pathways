@@ -4,13 +4,15 @@ import { orderBillingQueue } from '@/lib/billingQueue';
 import { CustomerNextStep, CaseNextStep } from './CaseNextStep';
 import { BillingPlanPanel } from './BillingPlanPanel';
 import { contactHref } from '@/lib/contactRegister';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { CustomerCardActions } from './CustomerActions';
+import { issueField } from '@/lib/customerActions';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, AlertTriangle, Building2, Check, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { CUSTOMER_STATES, leadHref, deliveryHref, serviceLabel, shortDate, type CustomerRecord } from '@/lib/customerRegister';
+import { CUSTOMER_STATES, leadHref, deliveryHref, serviceLabel, shortDate, type CustomerData, type CustomerRecord } from '@/lib/customerRegister';
 import { dateTime, money } from '@/lib/crm';
 
 const offerLabels: Record<string, string> = { draft: 'Luonnos', sent: 'Lähetetty', accepted: 'Hyväksytty', declined: 'Hylätty' };
@@ -20,7 +22,8 @@ function Empty({ children }: { children: ReactNode }) { return <p className="py-
 function Jump({ to, children }: { to: string; children: ReactNode }) { return <Button asChild variant="outline" size="sm"><Link to={to}>{children}<ArrowUpRight className="ml-2 h-4 w-4 shrink-0" /></Link></Button>; }
 function Fact({ label, children }: { label: string; children: ReactNode }) { return <div className="min-w-0 border-b pb-4"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 break-words font-semibold">{children}</dd></div>; }
 
-export function CustomerCard({ record: r, person }: { record: CustomerRecord; person: (id: string | null) => string }) {
+export function CustomerCard({ record: r, person, data, team, me, onSaved }: { record: CustomerRecord; person: (id: string | null) => string; data: CustomerData; team: { id: string; email: string }[]; me: string; onSaved: () => void }) {
+  const [edit, setEdit] = useState<null | { focus: 'owner' | 'businessId' | null }>(null);
   const billingData = useProductionData(true);
   const due = billingData.data ? orderBillingQueue({ ...billingData.data, orders: billingData.data.orders?.filter(o => r.orders.some(x => x.id === o.id)) }) : [];
   const [params, setParams] = useSearchParams();
@@ -34,6 +37,7 @@ export function CustomerCard({ record: r, person }: { record: CustomerRecord; pe
       <div className="min-w-0"><div className="flex items-start gap-3"><Building2 className="mt-1 h-7 w-7 shrink-0 text-primary" /><h2 className="break-words text-2xl text-keuda-navy-section">{r.organization.name}</h2></div><p className="mt-2 text-sm text-muted-foreground">Y-tunnus {r.organization.business_id || 'puuttuu'} · Asiakkuusvastaava {person(r.organization.owner_id)}</p></div>
       <div className="flex flex-wrap gap-2"><Badge variant={r.state === 'unknown' ? 'outline' : 'secondary'}>{CUSTOMER_STATES[r.state]}</Badge>{r.openOffers.length > 0 && <Badge variant="outline">{r.openOffers.length} avointa tarjousta</Badge>}{r.needsContact && <Badge variant="destructive">Yhteydenotto tarpeen</Badge>}</div>
     </div>
+    <CustomerCardActions record={r} data={data} team={team} me={me} onSaved={onSaved} edit={edit} setEdit={setEdit} />
     <CustomerNextStep record={r} person={person} />
     <Tabs value={value} onValueChange={v => { const n = new URLSearchParams(params); n.set('osio', v); setParams(n, { replace: true }); }}>
       <div className="overflow-x-auto pb-1"><TabsList className="h-auto justify-start gap-1 bg-muted p-1">
@@ -42,7 +46,7 @@ export function CustomerCard({ record: r, person }: { record: CustomerRecord; pe
       <TabsContent value="yhteenveto" className="space-y-8 pt-5">
         <dl className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4"><Fact label="Vahvistetut tilaukset">{r.orders.length}</Fact><Fact label="Tilausarvo yhteensä (alv 0 %)">{money(r.totalNet)}</Fact><Fact label="Viimeisin vahvistettu tilaus">{shortDate(r.lastOrder?.confirmed_at)}</Fact><Fact label="Palvelut">{r.services.map(serviceLabel).join(', ') || 'Ei palvelutietoa'}</Fact></dl>
         <section className="space-y-3"><h3 className="text-lg">Seuraavat toimenpiteet</h3>{r.nextTask ? <div className="flex flex-wrap items-center justify-between gap-3 border-y py-4"><div className="min-w-0"><p className="break-words font-medium">{r.nextTask.title}</p><p className="text-sm text-muted-foreground">{dateTime(r.nextTask.due_at)} · {person(r.nextTask.owner_id)}</p></div><Jump to={leadHref(r.nextTask.lead_id)}>Avaa tehtävän yhteydenotto</Jump></div> : <p className="text-sm text-muted-foreground">Ei sovittuja avoimia tehtäviä.</p>}{r.noNext.map(l => <div key={l.id} className="flex flex-wrap items-center justify-between gap-3 border-b py-3"><p className="text-sm">{l.name} · Avoimelta myyntimahdollisuudelta puuttuu jatkotoimi</p><Jump to={leadHref(l.id)}>Avaa myyntimahdollisuus</Jump></div>)}</section>
-        {r.issues.length > 0 && <section className="border-l-4 border-border pl-4"><h3 className="flex items-center gap-2 text-base"><AlertTriangle className="h-4 w-4" />Tietojen tarkistustarpeet</h3><ul className="mt-3 list-inside list-disc space-y-1 text-sm text-muted-foreground">{r.issues.map(issue => <li key={issue}>{issue}</li>)}</ul></section>}
+        {r.issues.length > 0 && <section className="border-l-4 border-border pl-4"><h3 className="flex items-center gap-2 text-base"><AlertTriangle className="h-4 w-4" />Tietojen tarkistustarpeet</h3><ul className="mt-3 list-inside list-disc space-y-1 text-sm text-muted-foreground">{r.issues.map(issue => { const f = issueField(issue); return <li key={issue}>{issue}{f ? <Button variant="link" size="sm" className="ml-2 h-auto p-0" onClick={() => setEdit({ focus: f })}>Korjaa</Button> : <span className="ml-2 text-xs">· korjataan yhteydenoton myyntikortilla</span>}</li>; })}</ul></section>}
       </TabsContent>
       <TabsContent value="yhteyshenkilot" className="pt-4">{r.contacts.length ? <div className="divide-y">{r.contacts.map(c => <div key={c.id} className="flex flex-col gap-2 py-5 sm:flex-row sm:items-center sm:justify-between"><h3 className="break-words text-base"><Link to={`${contactHref(c.id)}?${new URLSearchParams({ paluu: `jono=henkilot&horg=${r.organization.id}` })}`} className="text-primary underline-offset-4 hover:underline">{c.name}</Link></h3><div className="flex flex-wrap gap-4 text-sm"><a className="break-all text-primary underline" href={`mailto:${c.email}`} target="_blank" rel="noopener noreferrer">{c.email}</a>{c.phone ? <a className="text-primary underline" href={`tel:${c.phone}`} target="_blank" rel="noopener noreferrer">{c.phone}</a> : <span className="text-muted-foreground">Puhelin: Ei tallennettu</span>}</div></div>)}</div> : <Empty>Ei tallennettuja yhteyshenkilöitä.</Empty>}</TabsContent>
       <TabsContent value="myynti" className="space-y-7 pt-5">
