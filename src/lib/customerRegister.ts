@@ -28,7 +28,7 @@ export type CustomerState = keyof typeof CUSTOMER_STATES;
 export function unlinkedLeads(leads: CustomerLead[]) {
   return leads.filter(l => !l.organization_id && !l.mt_personal).sort((a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id));
 }
-export const leadHref = (id: string) => `/admin/markkinointi?tab=leads&asiakas=${encodeURIComponent(id)}`;
+export const leadHref = (id: string) => `/admin/myynti?tab=leads&asiakas=${encodeURIComponent(id)}`;
 export const deliveryHref = (id: string) => `/admin/tuotanto?toteutus=${encodeURIComponent(id)}`;
 const openLead = (status: string) => !['koulutukseen', 'ei jatkoon'].includes(status);
 const openOffer = (status: string) => ['draft', 'sent', 'accepted'].includes(status);

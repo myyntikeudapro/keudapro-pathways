@@ -31,9 +31,12 @@ async function pdfText(file: File): Promise<string> {
 
 const defaultClose = () => { const d = new Date(); d.setDate(d.getDate() + 30); return d.toISOString().slice(0, 10); };
 
-export function OfferImportDialog({ leads, onImported }: { leads: LeadOption[]; onImported: () => void }) {
+/** Without `open` the dialog renders its own trigger button; with `open`/`onOpenChange` it is opened from elsewhere (e.g. the sales page menu). */
+export function OfferImportDialog({ leads, onImported, open: controlledOpen, onOpenChange }: { leads: LeadOption[]; onImported: () => void; open?: boolean; onOpenChange?: (open: boolean) => void }) {
   const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
+  const [innerOpen, setInnerOpen] = useState(false);
+  const open = controlledOpen ?? innerOpen;
+  const setOpen = (o: boolean) => { if (onOpenChange) onOpenChange(o); if (controlledOpen === undefined) setInnerOpen(o); };
   const [step, setStep] = useState<'input' | 'review'>('input');
   const [email, setEmail] = useState('');
   const [pdf, setPdf] = useState<{ name: string; text: string; file: File } | null>(null);
@@ -109,7 +112,7 @@ export function OfferImportDialog({ leads, onImported }: { leads: LeadOption[]; 
   const setValue = (k: ImportFieldKey, v: string) => setValues(prev => (prev ? { ...prev, [k]: v } : prev));
 
   return <Dialog open={open} onOpenChange={o => { setOpen(o); if (!o && !busy) reset(); }}>
-    <DialogTrigger asChild><Button variant="secondary" size="sm"><Sparkles className="mr-2 h-4 w-4" />Tuo tarjous tai keskustelu</Button></DialogTrigger>
+    {controlledOpen === undefined && <DialogTrigger asChild><Button variant="secondary" size="sm"><Sparkles className="mr-2 h-4 w-4" />Tuo tarjous tai keskustelu</Button></DialogTrigger>}
     <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
       <DialogHeader>
         <DialogTitle>Tuo tarjous tai keskustelu</DialogTitle>

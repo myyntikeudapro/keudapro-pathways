@@ -23,7 +23,7 @@ const DAY = 86_400_000;
 const age = (iso: string, now: number) => Math.max(0, (now - Date.parse(iso)) / DAY);
 const light = (d: number, [y, r]: readonly [number, number]): Light => (d >= r ? 'red' : d >= y ? 'yellow' : 'green');
 const worst = (items: FlowItem[]): Light => (items.some(i => i.light === 'red') ? 'red' : items.some(i => i.light === 'yellow') ? 'yellow' : 'green');
-const lead = (id: string | null) => (id ? `/admin/markkinointi?tab=leads&asiakas=${id}` : '/admin/markkinointi?tab=leads');
+const lead = (id: string | null) => (id ? `/admin/myynti?tab=leads&asiakas=${id}` : '/admin/myynti?tab=leads');
 const prod = (id: string) => `/admin/tuotanto?toteutus=${id}`;
 const sort = (items: FlowItem[]) => items.sort((a, b) => b.days - a.days);
 

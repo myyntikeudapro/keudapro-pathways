@@ -1,6 +1,6 @@
 import { WorkspaceNav } from '@/components/admin/WorkspaceNav';
 import { useMemo, useState, type ReactNode } from "react";
-import { Navigate, Link, useSearchParams } from "react-router-dom";
+import { Navigate, Link, useLocation, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -22,6 +22,11 @@ import { EmailAutomationPanel } from '@/components/admin/EmailAutomationPanel';
 import { SalesGoalsPanel } from '@/components/admin/SalesGoalsPanel';
 import { OperationsQueue } from '@/components/admin/OperationsQueue';
 import { ILMASTOINTI_M1 } from '@/data/ilmastointiM1';
+import { SalesActionBar } from '@/components/admin/SalesActions';
+import { useConflictCounts } from '@/hooks/useConflictCounts';
+import { salesKpis, filterByOwner } from '@/lib/salesKpis';
+import { SALES_PATH, MARKETING_PATH, SETTINGS_PATH, SALES_TABS, MARKETING_TABS, SETTINGS_TABS, legacyMarketingRedirect, type WorkspaceArea } from '@/lib/workspaceRoutes';
+import { money } from '@/lib/crm';
 
 type Ev = { session_id: string; event: string; path: string | null; utm_source: string | null; utm_campaign: string | null; utm_medium: string | null; device: string | null; props: Record<string, unknown>; created_at: string };
 
@@ -103,11 +108,35 @@ function List({ rows, empty = "Ei vielä tietoja tältä ajalta.", tone }: { row
   return <div className="space-y-3">{rows.slice(0, 10).map(([n, v, s]) => <Bar key={n} name={n} value={v} max={max} sub={s} tone={tone} />)}</div>;
 }
 
-export default function AdminMarketingPage() {
-  const { user, loading, isEditor, roleLoading, signOut } = useAuth();
+const AREA_TITLES: Record<WorkspaceArea, string> = { sales: 'Myynti', marketing: 'Markkinointi', settings: 'Asetukset' };
+const AREA_PATHS: Record<WorkspaceArea, string> = { sales: SALES_PATH, marketing: MARKETING_PATH, settings: SETTINGS_PATH };
+const TAB_LABELS: Record<WorkspaceArea, [string, string][]> = {
+  sales: [['leads', 'Myyntiputki'], ['daily', 'Päivän työlista'], ['offers', 'Tarjoukset'], ['tasks', 'Tehtävät'], ['sales', 'Tulokset ja tavoitteet']],
+  marketing: [['overview', 'Yleiskuva'], ['campaigns', 'Kampanjalinkit']],
+  settings: [['goals', 'Tavoitteet ja asiakasjako'], ['users', 'Käyttäjät'], ['email', 'Sähköpostiautomaatiot']],
+};
+
+/** Severan tunnuslukurivi: avoin myynti, kuukauden ennuste, huomiota vaativat ja kuukauden toteutunut myynti. */
+function SalesKpis({ kpis, loading, onAttention }: { kpis: ReturnType<typeof salesKpis>; loading: boolean; onAttention: () => void }) {
+  const v = (s: string) => (loading ? '…' : s);
+  const K = (props: Parameters<typeof Kpi>[0]) => <Kpi {...props} hint={loading ? 'Haetaan…' : props.hint} />;
+  return <section aria-label="Myynnin tunnusluvut" className="mb-5 grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <K icon={Layers} accent="bg-keuda-blue" title="Avoin myynti" value={v(money(kpis.open.value))} hint={`${nf.format(kpis.open.count)} myyntityötä${kpis.open.missingValues ? ` · ${kpis.open.missingValues} ilman arvoa` : ''}`} />
+    <K icon={BarChart3} accent="bg-keuda-amber" title="Ennuste tässä kuussa" value={v(money(kpis.forecast.weighted))} hint={`${kpis.forecast.count} avointa tarjousta · ${money(kpis.forecast.total)} painottamatta`} />
+    <button type="button" onClick={onAttention} className="text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Huomiota vaativat: ${kpis.attention.total}. Avaa päivän työlista`}>
+      <K icon={Clock} accent={kpis.attention.total ? 'bg-destructive' : 'bg-primary'} title="Huomiota vaativat" value={v(nf.format(kpis.attention.total))} hint={`${kpis.attention.overdueTasks} erääntynyttä tehtävää · ${kpis.attention.unassigned} ilman vastuuta · ${kpis.attention.conflicts} ristiriitaista`} />
+    </button>
+    <K icon={Target} accent="bg-primary" title="Voitettu tässä kuussa" value={v(money(kpis.won.revenue))} hint={`${kpis.won.count} kauppaa päätöspäivän mukaan${kpis.won.missingValues ? ` · ${kpis.won.missingValues} ilman arvoa` : ''}`} />
+  </section>;
+}
+
+export default function AdminMarketingPage({ area = 'marketing' }: { area?: WorkspaceArea }) {
+  const { user, loading, isEditor, isAdmin, roleLoading, signOut } = useAuth();
+  const location = useLocation();
   const [params, setParams] = useSearchParams();
-  const requestedTab = params.get('tab') ?? 'daily';
-  const tab = ['daily', 'goals', 'offers', 'overview', 'leads', 'tasks', 'sales', 'campaigns', 'users'].includes(requestedTab) ? requestedTab : 'daily';
+  const allowedTabs: readonly string[] = area === 'sales' ? SALES_TABS : area === 'settings' ? SETTINGS_TABS : MARKETING_TABS;
+  const requestedTab = params.get('tab') ?? allowedTabs[0];
+  const tab = allowedTabs.includes(requestedTab) ? requestedTab : allowedTabs[0];
   const requestedService = params.get('palvelu') ?? 'all';
   const service = SERVICES[requestedService] ? requestedService : 'all';
   const days = [7, 30, 90, 365].includes(Number(params.get("pv"))) ? Number(params.get("pv")) : 30;
@@ -125,7 +154,7 @@ export default function AdminMarketingPage() {
 
   const events = useQuery({
     queryKey: ["mkt_events", since],
-    enabled: !!user && isEditor,
+    enabled: !!user && isEditor && area === 'marketing',
     queryFn: async () => {
       return readAll<Ev>((from,to) => supabase.from('marketing_events').select('session_id,event,path,utm_source,utm_medium,utm_campaign,device,props,created_at').gte('created_at', since).order('created_at', {ascending:true}).order('id').range(from,to) as unknown as PromiseLike<{data:Ev[]|null;error:unknown}>);
     },
@@ -209,9 +238,17 @@ export default function AdminMarketingPage() {
   const knownConversion = pct(consentSessions.size,s.sessions);
   const saved=()=>{qc.invalidateQueries({queryKey:['mkt_leads']});qc.invalidateQueries({queryKey:['crm_tasks']});qc.invalidateQueries({queryKey:['crm_campaigns']});qc.invalidateQueries({queryKey:['lead_activity']});qc.invalidateQueries({queryKey:['crm_offers']});qc.invalidateQueries({queryKey:['crm_notifications']});};
 
+  const conflicts = useConflictCounts(area === 'sales' ? allServiceLeads : [], team.data ?? []);
+  const owner = params.get('vastuu') ?? (params.get('oma') === '1' ? 'mine' : 'all');
+  const legacy = area === 'marketing' ? legacyMarketingRedirect(location.search) : null;
   if (loading || roleLoading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
   if (!user) return <Navigate to="/admin/login" replace />;
   if (!isEditor) return <Navigate to="/admin/yhteydenotot" replace />;
+  if (legacy) return <Navigate to={legacy} replace />;
+  if (area === 'settings' && !isAdmin) return <Navigate to={SALES_PATH} replace />;
+  const salesLeads = filterByOwner(allServiceLeads, owner, user.id);
+  const kpis = salesKpis({ leads: salesLeads, offers: offers.data ?? [], tasks: tasks.data ?? [], conflictLeadIds: [...(conflicts.data?.entries() ?? [])].filter(([, n]) => n > 0).map(([id]) => id) });
+  const openLead = (id: string, extra: Record<string, string> = {}) => { const n = new URLSearchParams(params); ['tehtava','tarjous','tilaus','kortti','korjaa','jono'].forEach(k => n.delete(k)); n.set('tab', 'leads'); n.set('asiakas', id); Object.entries(extra).forEach(([k, v]) => n.set(k, v)); setParams(n); };
 
   const refresh = () => { events.refetch(); leads.refetch(); ads.refetch(); tasks.refetch(); campaigns.refetch(); team.refetch(); offers.refetch(); qc.invalidateQueries({queryKey:['crm_notifications']}); };
   const busy = events.isFetching || leads.isFetching || ads.isFetching;
@@ -227,57 +264,62 @@ export default function AdminMarketingPage() {
   };
 
   return (
-    <div className={`ws-page overflow-x-hidden ws-with-nav ${['overview', 'campaigns', 'users'].includes(tab) ? 'ws-area-marketing' : 'ws-area-sales'}`}><WorkspaceNav />
-      <SEO title="Markkinointi ja myynti – KeudaPRO" description="Markkinoinnin ja ostopolun seuranta." path="/admin/markkinointi" />
+    <div className={`ws-page overflow-x-hidden ws-with-nav ${area==='sales'?'ws-area-sales':area==='settings'?'ws-area-content':'ws-area-marketing'}`}><WorkspaceNav />
+      <SEO title={`${AREA_TITLES[area]} – KeudaPRO`} description="KeudaPRO-työtila" path={AREA_PATHS[area]} />
       <header className="bg-keuda-hero-surface text-primary-foreground">
         <div className="container mx-auto px-4 pt-5 pb-6 space-y-5">
           <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-keuda-amber">KeudaPRO · Työtila</p>
-              <h1 className="text-xl sm:text-2xl font-semibold mt-1 text-primary-foreground">Markkinointi ja myynti</h1>
-              <p className="text-xs text-keuda-hero-muted truncate">{user.email}</p>
+            <div className="min-w-0 flex flex-wrap items-end gap-x-6 gap-y-3">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-keuda-amber">KeudaPRO · Työtila</p>
+                <h1 className="text-xl sm:text-2xl font-semibold mt-1 text-primary-foreground">{AREA_TITLES[area]}{area==='sales'&&<span className="font-normal text-keuda-hero-muted"> · Yhteenveto</span>}</h1>
+                <p className="text-xs text-keuda-hero-muted truncate">{user.email}</p>
+              </div>
+              {area==='sales'&&<SalesActionBar leads={allServiceLeads} team={team.data??[]} me={user.id} service={service} onSaved={saved} onOpenLead={openLead}/>}
             </div>
             <div className="flex items-center gap-1 shrink-0">
               <Button asChild variant="ghost" size="sm" className="text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"><Link to="/admin" aria-label="Hallinnan etusivu"><Home className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Hallinta</span></Link></Button>
               <Button variant="ghost" size="sm" onClick={signOut} aria-label="Kirjaudu ulos" className="text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"><LogOut className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Ulos</span></Button>
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_220px_auto] gap-2">
-            <label className="min-w-0"><span className="sr-only">Palvelu</span>
+          {area!=='settings'&&<div className={`grid grid-cols-1 gap-2 items-end ${area==='sales'?'sm:grid-cols-[220px_minmax(0,1fr)_200px_auto]':'sm:grid-cols-[minmax(0,1fr)_220px_auto]'}`}>
+            {area==='sales'&&<p className="sr-only">Suodattimet</p>}
+            {area==='sales'&&<label className="min-w-0"><span className="block text-[11px] font-semibold uppercase tracking-wider text-keuda-hero-muted mb-1">Myyjä</span>
+              <Select value={owner} onValueChange={(v) => { const n = new URLSearchParams(params); n.delete('oma'); if (v === 'all') n.delete('vastuu'); else n.set('vastuu', v); setParams(n, { replace: true }); }}>
+                <SelectTrigger aria-label="Valitse myyjä" className="h-11 bg-background text-foreground"><Users className="h-4 w-4 mr-2 text-muted-foreground shrink-0" /><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="all">Kaikki myyjät</SelectItem><SelectItem value="mine">Omat</SelectItem><SelectItem value="none">Ei vastuuhenkilöä</SelectItem>{(team.data??[]).filter(t=>t.id!==user.id).map(t=><SelectItem key={t.id} value={t.id}>{t.email}</SelectItem>)}</SelectContent>
+              </Select>
+            </label>}
+            <label className="min-w-0"><span className={area==='sales'?'block text-[11px] font-semibold uppercase tracking-wider text-keuda-hero-muted mb-1':'sr-only'}>Palvelu</span>
               <Select value={service} onValueChange={(v) => setParam("palvelu", v === "all" ? null : v)}>
                 <SelectTrigger aria-label="Valitse palvelu" className="h-11 bg-background text-foreground"><Layers className="h-4 w-4 mr-2 text-muted-foreground shrink-0" /><SelectValue /></SelectTrigger>
                 <SelectContent>{Object.entries(SERVICES).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}</SelectContent>
               </Select>
             </label>
-            <label><span className="sr-only">Aikaväli</span>
+            <label><span className={area==='sales'?'block text-[11px] font-semibold uppercase tracking-wider text-keuda-hero-muted mb-1':'sr-only'}>Aikaväli</span>
               <Select value={String(days)} onValueChange={(v) => setParam("pv", v === "30" ? null : v)}>
                 <SelectTrigger aria-label="Valitse aikaväli" className="h-11 bg-background text-foreground"><CalendarDays className="h-4 w-4 mr-2 text-muted-foreground shrink-0" /><SelectValue /></SelectTrigger>
                 <SelectContent>{[[7, "Viimeiset 7 päivää"], [30, "Viimeiset 30 päivää"], [90, "Viimeiset 90 päivää"], [365, "Viimeiset 12 kk"]].map(([d, t]) => <SelectItem key={d} value={String(d)}>{t}</SelectItem>)}</SelectContent>
               </Select>
             </label>
-            <Button variant="secondary" className="h-11" onClick={refresh} disabled={busy}><RefreshCw className={`mr-2 h-4 w-4 ${busy ? "animate-spin" : ""}`} />Päivitä</Button>
-          </div>
+            {area==='sales'
+              ? <Button variant="ghost" size="icon" className="h-11 w-11 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground" onClick={refresh} disabled={busy} aria-label="Päivitä tiedot" title="Päivitä tiedot"><RefreshCw className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} /></Button>
+              : <Button variant="secondary" className="h-11" onClick={refresh} disabled={busy}><RefreshCw className={`mr-2 h-4 w-4 ${busy ? "animate-spin" : ""}`} />Päivitä</Button>}
+          </div>}
         </div>
       </header>
 
       <main className="container mx-auto px-4 py-5 sm:py-6">
         <Tabs value={tab} onValueChange={(v) => setParam("tab", v)}>
-          <TabsList className="mb-5 grid w-full grid-cols-2 sm:grid-cols-4 h-auto p-1 bg-background border shadow-sm">
-            <TabsTrigger value="daily" className="py-2">Päivän työlista</TabsTrigger>
-            <TabsTrigger value="goals" className="py-2"><Target className="h-4 w-4 mr-2"/>Tavoitteet ja jako</TabsTrigger>
-            <TabsTrigger value="offers" className="py-2">Tarjoukset</TabsTrigger>
-            <TabsTrigger value="overview" className="py-2 data-[state=active]:bg-keuda-blue data-[state=active]:text-primary-foreground"><BarChart3 className="h-4 w-4 sm:mr-2" /><span className="text-xs sm:text-sm">Yleiskuva</span></TabsTrigger>
-            <TabsTrigger value="leads" className="py-2 data-[state=active]:bg-keuda-blue data-[state=active]:text-primary-foreground"><Inbox className="h-4 w-4 sm:mr-2" /><span className="text-xs sm:text-sm">Asiakkaat</span></TabsTrigger>
-            <TabsTrigger value="users" className="py-2 data-[state=active]:bg-keuda-blue data-[state=active]:text-primary-foreground"><Users className="h-4 w-4 sm:mr-2" /><span className="text-xs sm:text-sm">Käyttäjät</span></TabsTrigger>
-            <TabsTrigger value="tasks" className="py-2 data-[state=active]:bg-keuda-blue data-[state=active]:text-primary-foreground">Tehtävät</TabsTrigger>
-            <TabsTrigger value="sales" className="py-2 data-[state=active]:bg-keuda-blue data-[state=active]:text-primary-foreground">Myyntitulokset</TabsTrigger>
-            <TabsTrigger value="campaigns" className="py-2 data-[state=active]:bg-keuda-blue data-[state=active]:text-primary-foreground">Kampanjalinkit</TabsTrigger>
+          {area==='sales'&&<SalesKpis kpis={kpis} loading={leads.isLoading||offers.isLoading||tasks.isLoading} onAttention={()=>setParam('tab','daily')}/>}
+          <TabsList className={`mb-5 grid w-full h-auto p-1 bg-background border shadow-sm ${area==='sales'?'grid-cols-2 sm:grid-cols-5':area==='settings'?'grid-cols-1 sm:grid-cols-3':'grid-cols-2'}`}>
+            {TAB_LABELS[area].map(([value, text]) => <TabsTrigger key={value} value={value} className="py-2 data-[state=active]:bg-keuda-blue data-[state=active]:text-primary-foreground">{text}</TabsTrigger>)}
           </TabsList>
           {(events.isError||leads.isError||tasks.isError||team.isError||campaigns.isError||offers.isError)&&<p role="alert" className="border border-destructive bg-background text-destructive p-3 rounded-lg mb-4 text-sm">Kaikkia tietoja ei saatu haettua. Puuttuvia tietoja ei voi tulkita nollatulokseksi. Kokeile Päivitä.</p>}
-          <TabsContent value="daily"><DailyPanel leads={allServiceLeads} tasks={tasks.data??[]} team={team.data??[]} me={user.id} onOpen={id=>{const n=new URLSearchParams(params);n.set('tab','leads');n.set('asiakas',id);setParams(n);}}/><EmailAutomationPanel userId={user.id}/></TabsContent>
+          <TabsContent value="daily"><DailyPanel leads={allServiceLeads} tasks={tasks.data??[]} team={team.data??[]} me={user.id} onOpen={id=>{const n=new URLSearchParams(params);n.set('tab','leads');n.set('asiakas',id);setParams(n);}}/></TabsContent>
           <TabsContent value="goals"><SalesGoalsPanel leads={leads.data??[]} team={team.data??[]} userId={user.id} service={service} unavailable={leads.isLoading||leads.isError||team.isError}/></TabsContent>
           <TabsContent value="offers"><OffersPanel offers={(offers.data??[]).filter(o=>allServiceLeads.some(l=>l.id===o.lead_id))} leads={allServiceLeads} onSaved={saved}/></TabsContent>
-          <p className="text-xs text-muted-foreground mb-4">Käynnit päivitetty: {events.dataUpdatedAt?fmt(new Date(events.dataUpdatedAt).toISOString()):'–'} · Mainoskulut: {ads.dataUpdatedAt?fmt(new Date(ads.dataUpdatedAt).toISOString()):'–'} · Suomen aika</p>
+          {area==='marketing'&&<div className="mb-4 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">Käynnit päivitetty: {events.dataUpdatedAt?fmt(new Date(events.dataUpdatedAt).toISOString()):'–'} · Mainoskulut: {ads.dataUpdatedAt?fmt(new Date(ads.dataUpdatedAt).toISOString()):'–'} · Suomen aika</p><Button size="sm" variant="outline" onClick={exportCsv}><Download className="mr-2 h-4 w-4" />Lataa yhteydenotot (CSV)</Button></div>}
 
           <TabsContent value="overview" className="space-y-4 mt-0">
             <div className="flex flex-wrap items-center gap-2 text-sm"><Badge className="bg-keuda-blue text-primary-foreground hover:bg-keuda-blue">{svc.label}</Badge><span className="text-muted-foreground">{svc.short} · {days === 365 ? "12 kk" : `${days} pv`}</span></div>
@@ -331,15 +373,16 @@ export default function AdminMarketingPage() {
 
           <TabsContent value="leads" className="space-y-3 mt-0">
             {params.has('jono') ? <OperationsQueue userId={user.id}/> : <>
-            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2"><p className="text-sm text-muted-foreground">{svc.label}: merkitse tila ja muistiinpanot, niin näet mistä kanavista tulee oikeita aloittajia.</p><Button size="sm" variant="outline" className="self-start shrink-0" onClick={exportCsv}><Download className="mr-2 h-4 w-4" />Lataa Excel (CSV)</Button></div>
+
             {leads.isLoading||tasks.isLoading||team.isLoading?<Loader2 className="h-5 w-5 animate-spin"/>:leads.isError||tasks.isError||team.isError?<p>Tiedot eivät ole saatavilla.</p>:<CrmLeads leads={allServiceLeads} tasks={tasks.data??[]} offers={offers.data??[]} openId={params.get('asiakas')??undefined} team={team.data??[]} me={{id:user.id,email:user.email??''}} onSaved={saved}/>}
             </>}
           </TabsContent>
           <TabsContent value="tasks"><TasksPanel tasks={tasks.data??[]} leads={allServiceLeads} team={team.data??[]} me={{id:user.id,email:user.email??''}} onSaved={saved}/></TabsContent>
-          <TabsContent value="sales" className="space-y-6"><SalesPanel leads={allServiceLeads} since={since}/><section className="border-t pt-4 space-y-3"><h2 className="font-semibold">Markkinoinnin tuotto</h2><p className="text-xs text-muted-foreground">Mainoskulut ja kaupat valitulta ajalta. Tuotto perustuu vahvistettuun myyntiin ja tallennettuun kampanjakohdistukseen, ei klikkauksiin.</p>{adRows.map(r=>{const result=campaignReturn(allServiceLeads,since,r.platform,mapped.filter(c=>matchesAd(c,r)).map(c=>c.utm_campaign));return <div key={`${r.platform}-${r.campaign_id??r.campaign}`} className="border-b py-3"><h3 className="font-semibold text-sm break-words">{r.campaign}</h3><p className="text-sm">Kulut {eur(r.spend)} · {result.count} kauppaa · Myynti {eur(result.revenue)} · ROAS {r.spend>0&&!result.missing?(result.revenue/r.spend).toFixed(2):'–'}{result.missing?` · ${result.missing} kauppaa ilman arvoa`:''}</p></div>;})}<p className="text-sm text-muted-foreground">{allServiceLeads.filter(l=>l.status==='koulutukseen'&&l.sale_closed_at&&l.sale_closed_at>=since&&!adRows.some(r=>paidPlatform(l.utm_source,l.utm_medium)===r.platform&&mapped.some(c=>matchesAd(c,r)&&c.utm_campaign===l.utm_campaign))).length} kauppaa ilman vahvistettua mainoskampanjakohdistusta.</p>{(!metaOk||!googleOk)&&<p role="alert" className="text-destructive text-sm">Kaikkien mainosalustojen kulut eivät ole saatavilla.</p>}</section></TabsContent>
+          <TabsContent value="sales" className="space-y-6"><SalesPanel leads={allServiceLeads} since={since}/><section className="border-t pt-4"><SalesGoalsPanel editable={false} leads={leads.data??[]} team={team.data??[]} userId={user.id} service={service} unavailable={leads.isLoading||leads.isError||team.isError}/></section><section className="border-t pt-4 space-y-3"><h2 className="font-semibold">Markkinoinnin tuotto</h2><p className="text-xs text-muted-foreground">Mainoskulut ja kaupat valitulta ajalta. Tuotto perustuu vahvistettuun myyntiin ja tallennettuun kampanjakohdistukseen, ei klikkauksiin.</p>{adRows.map(r=>{const result=campaignReturn(allServiceLeads,since,r.platform,mapped.filter(c=>matchesAd(c,r)).map(c=>c.utm_campaign));return <div key={`${r.platform}-${r.campaign_id??r.campaign}`} className="border-b py-3"><h3 className="font-semibold text-sm break-words">{r.campaign}</h3><p className="text-sm">Kulut {eur(r.spend)} · {result.count} kauppaa · Myynti {eur(result.revenue)} · ROAS {r.spend>0&&!result.missing?(result.revenue/r.spend).toFixed(2):'–'}{result.missing?` · ${result.missing} kauppaa ilman arvoa`:''}</p></div>;})}<p className="text-sm text-muted-foreground">{allServiceLeads.filter(l=>l.status==='koulutukseen'&&l.sale_closed_at&&l.sale_closed_at>=since&&!adRows.some(r=>paidPlatform(l.utm_source,l.utm_medium)===r.platform&&mapped.some(c=>matchesAd(c,r)&&c.utm_campaign===l.utm_campaign))).length} kauppaa ilman vahvistettua mainoskampanjakohdistusta.</p>{(!metaOk||!googleOk)&&<p role="alert" className="text-destructive text-sm">Kaikkien mainosalustojen kulut eivät ole saatavilla.</p>}</section></TabsContent>
           <TabsContent value="campaigns"><CampaignPanel campaigns={mapped} ads={ads.data?.rows??[]} service={service} onSaved={saved}/></TabsContent>
 
           <TabsContent value="users" className="mt-0"><UsersPanel /></TabsContent>
+          <TabsContent value="email" className="mt-0"><EmailAutomationPanel userId={user.id}/>{!isAdmin&&<p className="text-sm text-muted-foreground">Sähköpostiautomaatiot ovat vain pääkäyttäjille.</p>}</TabsContent>
         </Tabs>
       </main>
     </div>

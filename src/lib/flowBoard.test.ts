@@ -29,7 +29,7 @@ describe('flowBoard', () => {
   it('submitted company handoff still waits for production even with an existing delivery', () => {
     const i = { orders: [{ id: 'o', lead_id: 'l', confirmed_at: ago(5), created_at: ago(5), name: 'A' }], deliveries: [{ id: 'd', order_id: 'o', title: 'D' }], handoffs: [{ order_id: 'o', handed_at: ago(3), cancelled_at: null, company_state: 'submitted', mt_state: null }] };
     expect(st(i, 'handoff').light).toBe('red');
-    expect(st(i, 'handoff').items[0].link).toBe('/admin/markkinointi?tab=leads&asiakas=l');
+    expect(st(i, 'handoff').items[0].link).toBe('/admin/myynti?tab=leads&asiakas=l');
     expect(st({ ...i, handoffs: [{ ...i.handoffs[0], company_state: 'accepted' }] }, 'handoff').items).toHaveLength(0);
   });
   it('unrecorded session red after 7 days; actuals alone never imply contract billing', () => {

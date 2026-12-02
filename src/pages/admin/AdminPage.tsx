@@ -235,8 +235,8 @@ export default function AdminPage() {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {[
-            { to: "/admin/markkinointi?tab=leads", title: "Yhteydenotot", desc: "Kartoitukset ja ajanvaraukset", icon: Inbox },
-            { to: "/admin/markkinointi?tab=users", title: "Käyttäjät", desc: "Lisää myyjiä ja markkinoijia", icon: Users },
+            { to: "/admin/myynti?tab=leads", title: "Yhteydenotot", desc: "Kartoitukset ja ajanvaraukset", icon: Inbox },
+            { to: "/admin/asetukset?tab=users", title: "Käyttäjät", desc: "Lisää myyjiä ja markkinoijia", icon: Users },
           ].map(({ to, title, desc, icon: Icon }) => (
             <Link key={to} to={to} className="group flex items-center gap-3 rounded-lg border bg-background p-3 sm:p-4 min-h-16 shadow-sm hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground"><Icon className="h-4 w-4" /></span>

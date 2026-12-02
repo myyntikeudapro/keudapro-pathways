@@ -58,5 +58,5 @@ export function meanDays(rows: QueueRow[], until?: string): number | null {
 export function queueLink(key: string, f: QueueFilter) {
   const p = new URLSearchParams({ tab: 'leads', jono: key, palvelu: f.service, alku: f.since, loppu: f.until });
   if (f.mine) p.set('oma', '1');
-  return `/admin/markkinointi?${p}`;
+  return `/admin/myynti?${p}`;
 }

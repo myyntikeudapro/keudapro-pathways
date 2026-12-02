@@ -1,0 +1,1 @@
+- Sales (/admin/myynti), marketing (/admin/markkinointi) and admin settings (/admin/asetukset) are one AdminMarketingPage with an `area` prop and shared queries; old `/admin/markkinointi?tab=` links redirect via workspaceRoutes, so build new links with the sales path — avoids duplicate data reads and broken notification links.

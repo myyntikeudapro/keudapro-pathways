@@ -97,7 +97,9 @@ const App = () => (
               <Route path="/admin" element={<AdminDashboardPage />} />
               <Route path="/admin/sisallot" element={<AdminPage />} />
               <Route path="/admin/yhteydenotot" element={<AdminLeadsPage />} />
-              <Route path="/admin/markkinointi" element={<AdminMarketingPage />} />
+              <Route path="/admin/myynti" element={<AdminMarketingPage area="sales" />} />
+              <Route path="/admin/markkinointi" element={<AdminMarketingPage area="marketing" />} />
+              <Route path="/admin/asetukset" element={<AdminMarketingPage area="settings" />} />
               <Route path="/admin/tuotanto" element={<AdminProductionPage />} />
               <Route path="/admin/asiakkaat" element={<AdminCustomersPage />} />
               <Route path="/admin/asiakkaat/henkilot/:contactId" element={<AdminCustomersPage />} />

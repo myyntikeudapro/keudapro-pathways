@@ -8,7 +8,7 @@ export type NextStepState = {
   billingHref?: string; complete?: boolean;
 };
 export function salesTaskHref(leadId: string, task: NextTask, offerId?: string, orderId?: string) {
-  return `/admin/markkinointi?${new URLSearchParams({ tab: 'leads', asiakas: leadId, tehtava: task,
+  return `/admin/myynti?${new URLSearchParams({ tab: 'leads', asiakas: leadId, tehtava: task,
     ...(offerId ? { tarjous: offerId } : {}), ...(orderId ? { tilaus: orderId } : {}) })}`;
 }
 export const receiveHref = (id: string) => `/admin/tuotanto?${new URLSearchParams({ osio: 'luovutukset', luovutus: id })}`;

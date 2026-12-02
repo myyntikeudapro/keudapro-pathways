@@ -21,7 +21,8 @@ type Goal = Tables<'crm_sales_goals'>;
 type Rule = Tables<'crm_assignment_rules'>;
 const nf = new Intl.NumberFormat('fi-FI');
 
-export function SalesGoalsPanel({ leads, team, userId, service, unavailable }: { leads: Lead[]; team: TeamMember[]; userId: string; service: string; unavailable: boolean }) {
+/** `editable=false` näyttää vain toteuman (myynnin Tulokset); asettaminen ja asiakasjako ovat Asetuksissa. */
+export function SalesGoalsPanel({ leads, team, userId, service, unavailable, editable = true }: { leads: Lead[]; team: TeamMember[]; userId: string; service: string; unavailable: boolean; editable?: boolean }) {
   const [month, setMonth] = useState(localMonth());
   const [editing, setEditing] = useState<string | null>(null);
   const qc = useQueryClient();
@@ -33,10 +34,10 @@ export function SalesGoalsPanel({ leads, team, userId, service, unavailable }: {
     {goals.isLoading?<Loader2 className="h-5 w-5 animate-spin"/>:goals.isError||unavailable?<p role="alert" className="text-destructive">Tavoitteita tai toteumaa ei voitu hakea. Päivitä näkymä.</p>:<div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">{services.map(([key,label])=>{
       const goal = goals.data?.find(g=>g.service_key===key);
       const actual = goalActuals(leads,key,month);
-      return <Card key={key} className="min-w-0 border-t-4 border-t-keuda-blue"><CardHeader className="pb-3"><div className="flex items-center justify-between gap-2"><CardTitle className="text-base">{label}</CardTitle>{role.data&&<Button variant="ghost" size="icon" aria-label={`Muokkaa tavoitetta: ${label}`} title="Muokkaa tavoitetta" onClick={()=>setEditing(key)}><Settings2 className="h-4 w-4"/></Button>}</div>{!goal&&<Badge variant="outline" className="w-fit">Tavoite asettamatta</Badge>}</CardHeader><CardContent className="space-y-4"><Metric label="Vahvistettu myynti" actual={actual.revenue} target={goal?.revenue_target} currency/><Metric label="Toteutuneet kaupat" actual={actual.wins} target={goal?.wins_target}/><Metric label="Uudet yhteydenotot" actual={actual.leads} target={goal?.leads_target}/>{actual.missingValues>0&&<p className="text-sm text-destructive">{actual.missingValues} kaupasta puuttuu arvo – myynnin toteuma on puutteellinen.</p>}</CardContent></Card>;
+      return <Card key={key} className="min-w-0 border-t-4 border-t-keuda-blue"><CardHeader className="pb-3"><div className="flex items-center justify-between gap-2"><CardTitle className="text-base">{label}</CardTitle>{editable&&role.data&&<Button variant="ghost" size="icon" aria-label={`Muokkaa tavoitetta: ${label}`} title="Muokkaa tavoitetta" onClick={()=>setEditing(key)}><Settings2 className="h-4 w-4"/></Button>}</div>{!goal&&<Badge variant="outline" className="w-fit">Tavoite asettamatta</Badge>}</CardHeader><CardContent className="space-y-4"><Metric label="Vahvistettu myynti" actual={actual.revenue} target={goal?.revenue_target} currency/><Metric label="Toteutuneet kaupat" actual={actual.wins} target={goal?.wins_target}/><Metric label="Uudet yhteydenotot" actual={actual.leads} target={goal?.leads_target}/>{actual.missingValues>0&&<p className="text-sm text-destructive">{actual.missingValues} kaupasta puuttuu arvo – myynnin toteuma on puutteellinen.</p>}</CardContent></Card>;
     })}</div>}
     <Dialog open={editing!==null} onOpenChange={open=>{if(!open)setEditing(null);}}><DialogContent className="max-w-md max-h-[90dvh] overflow-y-auto">{editing&&<GoalEditor key={`${editing}-${month}`} service={editing} month={month} goal={goals.data?.find(g=>g.service_key===editing)} onSaved={()=>{qc.invalidateQueries({queryKey:['crm_goals']});setEditing(null);}}/>}</DialogContent></Dialog>
-    <AssignmentPanel team={team} admin={role.data===true}/>
+    {editable&&<AssignmentPanel team={team} admin={role.data===true}/>}
   </div>;
 }
 

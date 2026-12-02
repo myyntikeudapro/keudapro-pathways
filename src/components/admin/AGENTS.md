@@ -8,3 +8,4 @@
 - Conflict fix buttons only navigate (`kortti` + whitelisted `korjaa` field id via useIssueFix); confirmed orders route to read-only review with a truthful note — no save or approval from a link.
 - Promise suggestions are deterministic sentence quotes (explicit commitment verb; negative, conditional and question sentences skipped) and are appended to the programme form only by a user action — no AI, no automatic save.
 - Workspace surfaces use scoped CSS in src/index.css (.ws-page main / .ws-dialog) and shared Card data-ui markers: area-coloured title bars, tinted cards and alternating sections — one visual rule without changing public pages or business logic.
+- Staff add sales work only through crm_create_sales_work (role-checked, idempotent op key, no customer email, owner validated by trigger); booking_requests stays without client INSERT.

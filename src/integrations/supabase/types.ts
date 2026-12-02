@@ -1898,6 +1898,36 @@ export type Database = {
         }
         Relationships: []
       }
+      crm_sales_work_ops: {
+        Row: {
+          created_at: string
+          created_by: string
+          lead_id: string
+          op_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          lead_id: string
+          op_key: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          lead_id?: string
+          op_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_sales_work_ops_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "booking_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crm_source_documents: {
         Row: {
           created_at: string
@@ -3845,6 +3875,20 @@ export type Database = {
       }
       crm_contract_lines: { Args: { p: Json }; Returns: Json }
       crm_contract_text: { Args: { p: string }; Returns: string }
+      crm_create_sales_work: {
+        Args: {
+          p_contact_name: string
+          p_deal_value: number
+          p_email: string
+          p_op_key: string
+          p_organization: string
+          p_owner_id: string
+          p_phone: string
+          p_service_key: string
+          p_title: string
+        }
+        Returns: string
+      }
       crm_find_organization_candidates: {
         Args: { p_query: string }
         Returns: {
