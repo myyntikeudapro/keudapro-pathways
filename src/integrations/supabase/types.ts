@@ -3981,7 +3981,7 @@ export type Database = {
       }
       crm_import_offer: { Args: { p: Json; p_op_key: string }; Returns: Json }
       crm_import_offer_with_sources: {
-        Args: { p: Json; p_op_key: string; p_sources: Json }
+        Args: { p: Json; p_call?: Json; p_op_key: string; p_sources: Json }
         Returns: Json
       }
       crm_insert_contact_core: {

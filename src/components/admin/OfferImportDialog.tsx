@@ -1,7 +1,7 @@
 import { importedCustomerHref } from '@/lib/workspaceNextStep';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, FileUp, Loader2, Sparkles } from 'lucide-react';
+import { AlertTriangle, FileUp, Loader2, Lock, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -9,10 +9,13 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { buildSourceDocs, sourceFilePath, SOURCE_RPC } from '@/lib/offerImport';
+import { buildCallPayload, buildSourceDocs, callSourceText, lockedBusinessIdConflict, normalizeCallExtras, sourceFilePath, SOURCE_RPC, type CallStep } from '@/lib/offerImport';
+import { CallNotesRecorder } from './CallNotesRecorder';
 import { BILLING_LABELS, FIELD_LABELS, IMPORT_FIELDS, buildImportCommand, fieldsToValues, importErrorMessage, normalizeExtraction, validateForm, type ImportFieldKey, type ImportFields } from '@/lib/offerImport';
 
 type LeadOption = { id: string; name: string; organization: string | null };
+/** A card-started import is locked to the card and its already linked customer. */
+export type LockedLead = { id: string; organizationName: string; businessId: string };
 const MAX_TEXT = 60000;
 
 async function pdfText(file: File): Promise<string> {
@@ -32,7 +35,8 @@ async function pdfText(file: File): Promise<string> {
 const defaultClose = () => { const d = new Date(); d.setDate(d.getDate() + 30); return d.toISOString().slice(0, 10); };
 
 /** Without `open` the dialog renders its own trigger button; with `open`/`onOpenChange` it is opened from elsewhere (e.g. the sales page menu). */
-export function OfferImportDialog({ leads, onImported, open: controlledOpen, onOpenChange }: { leads: LeadOption[]; onImported: () => void; open?: boolean; onOpenChange?: (open: boolean) => void }) {
+export function OfferImportDialog({ leads, onImported, open: controlledOpen, onOpenChange, lockedLead, mode = 'document' }: { leads: LeadOption[]; onImported: () => void; open?: boolean; onOpenChange?: (open: boolean) => void; lockedLead?: LockedLead; mode?: 'document' | 'call' }) {
+  const isCall = mode === 'call';
   const navigate = useNavigate();
   const [innerOpen, setInnerOpen] = useState(false);
   const open = controlledOpen ?? innerOpen;
@@ -46,9 +50,21 @@ export function OfferImportDialog({ leads, onImported, open: controlledOpen, onO
   const [leadId, setLeadId] = useState('');
   const [expectedClose, setExpectedClose] = useState(defaultClose());
   const [opKey, setOpKey] = useState(() => crypto.randomUUID());
-  const source = [pdf ? `--- Tarjous (${pdf.name}) ---\n${pdf.text}` : '', email.trim() ? `--- Sähköpostikeskustelu ---\n${email.trim()}` : ''].filter(Boolean).join('\n\n');
+  const [callText, setCallText] = useState('');
+  const [summary, setSummary] = useState('');
+  const [includeSummary, setIncludeSummary] = useState(true);
+  const [steps, setSteps] = useState<CallStep[]>([]);
+  const [extractedBid, setExtractedBid] = useState<string | null>(null);
+  const source = isCall
+    ? (callText.trim() ? callSourceText(callText) : '')
+    : [pdf ? `--- Tarjous (${pdf.name}) ---\n${pdf.text}` : '', email.trim() ? `--- Sähköpostikeskustelu ---\n${email.trim()}` : ''].filter(Boolean).join('\n\n');
+  const lockConflict = lockedLead ? lockedBusinessIdConflict(lockedLead.businessId, extractedBid) : null;
+  const title = isCall ? 'Sanele puhelun muistiinpanot' : 'Tuo tarjous tai keskustelu';
 
-  const reset = () => { setStep('input'); setEmail(''); setPdf(null); setFields(null); setValues(null); setLeadId(''); setExpectedClose(defaultClose()); setOpKey(crypto.randomUUID()); };
+  const reset = () => { setStep('input'); setEmail(''); setPdf(null); setFields(null); setValues(null); setLeadId(''); setExpectedClose(defaultClose()); setOpKey(crypto.randomUUID()); setCallText(''); setSummary(''); setIncludeSummary(true); setSteps([]); setExtractedBid(null); };
+
+  /** Card-locked imports always use the card's customer; the source's own business ID is only compared. */
+  const applyLock = (v: Record<ImportFieldKey, string>) => lockedLead ? { ...v, organization_name: lockedLead.organizationName, business_id: lockedLead.businessId } : v;
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
@@ -63,28 +79,34 @@ export function OfferImportDialog({ leads, onImported, open: controlledOpen, onO
   };
 
   const extract = async () => {
-    if (source.length < 20) return toast.error('Liitä sähköpostiketju tai lataa tarjous-PDF.');
+    if (source.length < 20) return toast.error(isCall ? 'Sanele tai kirjoita muistiinpanot ensin.' : 'Liitä sähköpostiketju tai lataa tarjous-PDF.');
     if (source.length > MAX_TEXT) return toast.error('Teksti on liian pitkä (enintään 60 000 merkkiä).');
     setBusy(true);
-    const { data, error } = await supabase.functions.invoke('offer-import-extract', { body: { text: source } });
+    const { data, error } = await supabase.functions.invoke('offer-import-extract', { body: isCall ? { text: source, source_kind: 'call' } : { text: source } });
     setBusy(false);
     if (error || !data?.fields) {
       let msg = 'Poiminta epäonnistui. Voit täyttää tiedot käsin.';
       try { const body = await (error as { context?: Response })?.context?.json(); if (body?.error) msg = body.error; } catch { /* keep default */ }
       toast.error(msg);
       const blank = normalizeExtraction({}, source);
-      setFields(blank); setValues(fieldsToValues(blank)); setStep('review');
+      setFields(blank); setValues(applyLock(fieldsToValues(blank))); setExtractedBid(null); setSummary(''); setSteps([]); setStep('review');
       return;
     }
     const norm = normalizeExtraction(data.fields, source);
-    setFields(norm); setValues(fieldsToValues(norm)); setStep('review');
+    setExtractedBid(norm.business_id.value);
+    setFields(norm); setValues(applyLock(fieldsToValues(norm)));
+    if (isCall) { const extras = normalizeCallExtras(data.call, source); setSummary(extras.summary.value ?? ''); setSteps(extras.next_steps); }
+    setStep('review');
   };
 
   const confirm = async () => {
     if (!values) return;
-    const form = { leadId: leadId || null, values, expectedClose, serviceKey: null, sourceText: source };
+    if (lockConflict) return toast.error(lockConflict);
+    const form = { leadId: lockedLead ? lockedLead.id : leadId || null, values: applyLock(values), expectedClose, serviceKey: null, sourceText: source, lockedToLead: !!lockedLead };
     const check = validateForm(form);
-    if (!check.ok) return toast.error(check.errors.join(' · '));
+    const call = isCall ? buildCallPayload(summary, includeSummary, steps) : null;
+    const errors = [...check.errors, ...(call && 'errors' in call ? call.errors : [])];
+    if (errors.length) return toast.error(errors.join(' · '));
     setBusy(true);
     const cmd = buildImportCommand(form, opKey);
     // The original PDF goes to private storage first; the database links it only if the import commits.
@@ -93,8 +115,8 @@ export function OfferImportDialog({ leads, onImported, open: controlledOpen, onO
       const up = await supabase.storage.from('crm-source-files').upload(path, pdf.file, { contentType: 'application/pdf', upsert: false });
       if (up.error && !/exists|duplicate/i.test(up.error.message)) { setBusy(false); return toast.error('Alkuperäisen PDF:n tallennus epäonnistui. Mitään ei kirjattu.'); }
     }
-    const sources = buildSourceDocs({ pdf: pdf ? { name: pdf.name, text: pdf.text, storagePath: path } : null, email });
-    const { data, error } = await supabase.rpc(SOURCE_RPC as any, { ...cmd.args, p_sources: sources } as any);
+    const sources = buildSourceDocs({ pdf: pdf ? { name: pdf.name, text: pdf.text, storagePath: path } : null, email: isCall ? '' : email, call: isCall ? callText : '' });
+    const { data, error } = await supabase.rpc(SOURCE_RPC, { ...cmd.args, p_sources: sources, ...(call && 'payload' in call ? { p_call: call.payload } : {}) } as any);
     if (error) {
       // Unlinked upload is removed so no file is left without its import (storage policy allows only unlinked removal).
       if (path && !/OP_KEY_REUSED/.test(error.message)) await supabase.storage.from('crm-source-files').remove([path]);
@@ -102,28 +124,39 @@ export function OfferImportDialog({ leads, onImported, open: controlledOpen, onO
       return toast.error(importErrorMessage(error.message));
     }
     setBusy(false);
-    const res = data as { organization_id?: string; lead_id?: string; offer_id?: string; sources_saved?: number; replayed?: boolean };
-    toast.success(`${res.replayed ? 'Tuonti oli jo kirjattu – mitään ei tallennettu kahdesti. ' : 'Tiedot kirjattu: asiakas ja tarjousluonnos. '}Lähteitä tallennettu erikseen: ${res.sources_saved ?? 0}. Tilausta ei vahvistettu.`);
+    const res = data as { organization_id?: string; lead_id?: string; offer_id?: string; sources_saved?: number; replayed?: boolean; call_summary_saved?: boolean; tasks_saved?: number };
+    const callNote = isCall && !res.replayed ? ` ${res.call_summary_saved ? 'Puhelun yhteenveto kirjattu historiaan. ' : ''}Tehtäviä lisätty: ${res.tasks_saved ?? 0}.` : '';
+    toast.success(`${res.replayed ? 'Tuonti oli jo kirjattu – mitään ei tallennettu kahdesti. ' : lockedLead ? 'Tarjousluonnos kirjattu tälle kortille. ' : 'Tiedot kirjattu: asiakas ja tarjousluonnos. '}Lähteitä tallennettu erikseen: ${res.sources_saved ?? 0}.${callNote} Tilausta ei vahvistettu.`);
     onImported(); setOpen(false); reset();
+    if (lockedLead) return;
     const destination = importedCustomerHref(res);
     if (destination) navigate(destination);
   };
 
   const setValue = (k: ImportFieldKey, v: string) => setValues(prev => (prev ? { ...prev, [k]: v } : prev));
+  const setStepAt = (i: number, patch: Partial<CallStep>) => setSteps(prev => prev.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const lockedField = (k: ImportFieldKey) => !!lockedLead && (k === 'organization_name' || k === 'business_id');
 
   return <Dialog open={open} onOpenChange={o => { setOpen(o); if (!o && !busy) reset(); }}>
     {controlledOpen === undefined && <DialogTrigger asChild><Button variant="secondary" size="sm"><Sparkles className="mr-2 h-4 w-4" />Tuo tarjous tai keskustelu</Button></DialogTrigger>}
-    <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+    <DialogContent className="ws-dialog ws-area-sales max-h-[90dvh] w-[calc(100vw-1rem)] max-w-3xl overflow-y-auto p-4 sm:p-6">
       <DialogHeader>
-        <DialogTitle>Tuo tarjous tai keskustelu</DialogTitle>
+        <DialogTitle>{title}</DialogTitle>
         <DialogDescription>Tekoäly ehdottaa tiedot, sinä tarkistat ja vahvistat. Mitään ei tallenneta ennen vahvistusta. Tuonti ei koskaan merkitse kauppaa voitetuksi, vahvista tilausta, lähetä viestejä tai käynnistä laskutusta.</DialogDescription>
       </DialogHeader>
+      {lockedLead && <p className="flex items-start gap-2 rounded-md border bg-muted/40 p-2 text-sm"><Lock className="mt-0.5 h-4 w-4 shrink-0" /><span>Kirjataan tälle kortille: <span className="font-medium">{lockedLead.organizationName}</span> ({lockedLead.businessId})</span></p>}
       {step === 'input' ? <div className="space-y-4">
-        <div className="space-y-2"><Label htmlFor="import-email">Sähköpostiketju tai muu teksti</Label><Textarea id="import-email" rows={10} maxLength={MAX_TEXT} placeholder="Liitä tähän sähköpostikeskustelu tai tarjouksen teksti" value={email} onChange={e => setEmail(e.target.value)} /></div>
-        <div className="space-y-2"><Label htmlFor="import-pdf">Tarjous-PDF (alkuperäinen tiedosto tallennetaan yksityisesti vasta vahvistettaessa)</Label><Input id="import-pdf" type="file" accept="application/pdf" disabled={busy} onChange={e => onFile(e.target.files?.[0])} />{pdf && <p className="text-xs text-muted-foreground">Luettu: {pdf.name} · {pdf.text.length.toLocaleString('fi-FI')} merkkiä</p>}</div>
-        <div className="flex justify-end"><Button onClick={extract} disabled={busy || source.length < 20}>{busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileUp className="mr-2 h-4 w-4" />}Poimi tiedot</Button></div>
+        {isCall ? <>
+          <CallNotesRecorder disabled={busy} onTranscript={t => setCallText(prev => (prev.trim() ? `${prev.trim()}\n\n${t}` : t))} />
+          <div className="space-y-2"><Label htmlFor="call-notes">Muistiinpanot (litteroitu teksti, muokattavissa)</Label><Textarea id="call-notes" rows={8} maxLength={MAX_TEXT - 40} placeholder="Litteroitu teksti ilmestyy tähän. Voit myös kirjoittaa tai liittää muistiinpanot." value={callText} onChange={e => setCallText(e.target.value)} /><p className="text-xs text-muted-foreground">Korjaa tunnistusvirheet ennen poimintaa. Teksti tallentuu kortin lähdeaineistoksi vasta vahvistettaessa.</p></div>
+        </> : <>
+          <div className="space-y-2"><Label htmlFor="import-email">Sähköpostiketju tai muu teksti</Label><Textarea id="import-email" rows={10} maxLength={MAX_TEXT} placeholder="Liitä tähän sähköpostikeskustelu tai tarjouksen teksti" value={email} onChange={e => setEmail(e.target.value)} /></div>
+          <div className="space-y-2"><Label htmlFor="import-pdf">Tarjous-PDF (alkuperäinen tiedosto tallennetaan yksityisesti vasta vahvistettaessa)</Label><Input id="import-pdf" type="file" accept="application/pdf" disabled={busy} onChange={e => onFile(e.target.files?.[0])} />{pdf && <p className="text-xs text-muted-foreground">Luettu: {pdf.name} · {pdf.text.length.toLocaleString('fi-FI')} merkkiä</p>}</div>
+        </>}
+        <div className="flex justify-end"><Button className="h-11" onClick={extract} disabled={busy || source.length < 20}>{busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileUp className="mr-2 h-4 w-4" />}Poimi tiedot</Button></div>
       </div> : values && fields && <div className="space-y-4">
         <p className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />Tarkista jokainen kenttä. Korostetut kentät ovat epävarmoja, tyhjät puuttuvat lähteestä. Asiakas tunnistetaan Y-tunnuksella.</p>
+        {lockConflict && <p role="alert" className="rounded-md border border-destructive/50 bg-destructive/5 p-3 text-sm text-destructive">{lockConflict}</p>}
         <div className="grid gap-3 sm:grid-cols-2">
           {IMPORT_FIELDS.map(k => {
             const f = fields[k]; const uncertain = f.value !== null && f.confidence === 'epavarma';
@@ -131,17 +164,38 @@ export function OfferImportDialog({ leads, onImported, open: controlledOpen, onO
               <Label htmlFor={`f-${k}`} className="flex items-center justify-between gap-2 text-xs"><span>{FIELD_LABELS[k]}</span>{uncertain ? <span className="text-amber-800">Epävarma</span> : f.value === null ? <span className="text-muted-foreground">Ei löytynyt</span> : null}</Label>
               {k === 'billing_mode' ? <select id={`f-${k}`} className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={values[k]} onChange={e => setValue(k, e.target.value)}><option value="">Ei tiedossa</option><option value="start">{BILLING_LABELS.start}</option><option value="end">{BILLING_LABELS.end}</option><option value="installments">{BILLING_LABELS.installments}</option></select>
                 : k === 'approved' ? <select id={`f-${k}`} className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={values[k]} onChange={e => setValue(k, e.target.value)}><option value="">Ei tiedossa</option><option value="kyllä">Kyllä (ehdotus)</option><option value="ei">Ei</option></select>
-                : <Input id={`f-${k}`} value={values[k]} onChange={e => setValue(k, e.target.value)} />}
+                : <Input id={`f-${k}`} value={values[k]} readOnly={lockedField(k)} className={lockedField(k) ? 'bg-muted' : undefined} onChange={e => setValue(k, e.target.value)} />}
+              {lockedField(k) && <p className="text-xs text-muted-foreground">Kortin asiakas – ei muutettavissa tässä.</p>}
               {f.quote && <p className="text-xs italic text-muted-foreground">Lähde: ”{f.quote}”</p>}
             </div>;
           })}
         </div>
         {values.approved === 'kyllä' && <p className="text-sm text-muted-foreground">Hyväksyntä kirjataan vain ehdotuksena asiakkaan historiaan. Tarjousversion hyväksyntä ja tilauksen vahvistus tehdään erikseen.</p>}
+        {isCall && <section aria-label="Puhelun yhteenveto ja jatkotoimet" className="space-y-3 rounded-md border p-3">
+          <div className="space-y-1">
+            <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" className="h-5 w-5" checked={includeSummary} onChange={e => setIncludeSummary(e.target.checked)} />Kirjaa puhelun yhteenveto yhteydenpitohistoriaan</label>
+            <Textarea id="call-summary" aria-label="Puhelun yhteenveto" rows={3} maxLength={1800} disabled={!includeSummary} placeholder="Yhteenvetoa ei löytynyt – kirjoita halutessasi." value={summary} onChange={e => setSummary(e.target.value)} />
+          </div>
+          <div className="space-y-2">
+            <p className="text-sm font-medium">Sovitut jatkotoimet {steps.length ? `(${steps.filter(x => x.include).length}/${steps.length} valittu)` : ''}</p>
+            {steps.length === 0 && <p className="text-sm text-muted-foreground">Tekstistä ei löytynyt sovittuja jatkotoimia.</p>}
+            {steps.map((x, i) => <div key={i} className="space-y-2 rounded-md border p-2" data-step={i}>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={x.include} onChange={e => setStepAt(i, { include: e.target.checked })} />Lisää tehtäväksi</label>
+              <div className="grid gap-2 sm:grid-cols-[1fr_11rem]">
+                <Input aria-label={`Jatkotoimi ${i + 1}`} maxLength={200} value={x.title} disabled={!x.include} onChange={e => setStepAt(i, { title: e.target.value })} />
+                <Input aria-label={`Jatkotoimen ${i + 1} päivämäärä`} type="date" value={x.due_on ?? ''} disabled={!x.include} onChange={e => setStepAt(i, { due_on: e.target.value || null })} />
+              </div>
+              <p className="text-xs italic text-muted-foreground">Lähde: ”{x.quote}”{!x.due_on && x.include ? ' · Valitse päivämäärä' : ''}</p>
+            </div>)}
+            <Button type="button" variant="outline" size="sm" disabled={steps.length >= 10} onClick={() => setSteps(prev => [...prev, { title: '', due_on: null, quote: 'Lisätty käsin', include: true }])}>Lisää jatkotoimi</Button>
+          </div>
+          <p className="text-xs text-muted-foreground">Tehtävät annetaan kortin vastuuhenkilölle. Litteroitu teksti tallentuu kortin lähdeaineistoksi; ääntä ei tallenneta.</p>
+        </section>}
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1"><Label htmlFor="import-lead" className="text-xs">Liitä olemassa olevaan yhteydenottoon (valinnainen)</Label><select id="import-lead" className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={leadId} onChange={e => setLeadId(e.target.value)}><option value="">Luo uusi yhteydenotto</option>{leads.map(l => <option key={l.id} value={l.id}>{l.name}{l.organization ? ` – ${l.organization}` : ''}</option>)}</select></div>
+          {!lockedLead && <div className="space-y-1"><Label htmlFor="import-lead" className="text-xs">Liitä olemassa olevaan yhteydenottoon (valinnainen)</Label><select id="import-lead" className="h-9 w-full rounded-md border bg-background px-2 text-sm" value={leadId} onChange={e => setLeadId(e.target.value)}><option value="">Luo uusi yhteydenotto</option>{leads.map(l => <option key={l.id} value={l.id}>{l.name}{l.organization ? ` – ${l.organization}` : ''}</option>)}</select></div>}
           <div className="space-y-1"><Label htmlFor="import-close" className="text-xs">Arvioitu päätöspäivä</Label><Input id="import-close" type="date" value={expectedClose} onChange={e => setExpectedClose(e.target.value)} /></div>
         </div>
-        <div className="flex flex-wrap justify-between gap-2"><Button variant="outline" disabled={busy} onClick={() => setStep('input')}>Takaisin</Button><Button onClick={confirm} disabled={busy}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Vahvista ja kirjaa</Button></div>
+        <div className="flex flex-wrap justify-between gap-2"><Button variant="outline" disabled={busy} onClick={() => setStep('input')}>Takaisin</Button><Button className="h-11" onClick={confirm} disabled={busy || !!lockConflict}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Vahvista ja kirjaa</Button></div>
       </div>}
     </DialogContent>
   </Dialog>;

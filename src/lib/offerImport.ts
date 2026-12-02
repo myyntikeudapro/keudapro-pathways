@@ -124,6 +124,8 @@ export interface ImportForm {
   expectedClose: string;
   serviceKey: string | null;
   sourceText: string;
+  /** Card-started import: the database rejects it unless the card's linked customer has this business ID. */
+  lockedToLead?: boolean;
 }
 
 export type ImportCheck = { ok: boolean; errors: string[] };
@@ -175,6 +177,8 @@ export function buildImportCommand(f: ImportForm, opKey: string) {
     approval_suggested: parseApproval(v.approved) === true,
     approval_evidence: v.approval_evidence.trim() || null,
     source_text: f.sourceText,
+    // Only present when true, so earlier replay hashes stay identical.
+    ...(f.lockedToLead ? { locked_to_lead: true } : {}),
   };
   return { rpc: IMPORT_RPC, args: { p, p_op_key: opKey } };
 }
@@ -195,6 +199,9 @@ export const IMPORT_ERRORS: Record<string, string> = {
   SOURCES_INVALID: "Lähdeaineisto on puutteellinen. Mitään ei kirjattu.",
   BILLING_TOTAL_MISMATCH: "Laskutuserien summa ei vastaa kokonaishintaa.",
   CONFIRMED_BUYER_CONFLICT: "Yhteydenotolla on jo vahvistettu tilaus toiselle ostajalle.",
+  LEAD_NOT_LINKED: "Korttia ei ole liitetty asiakkaaseen. Valitse asiakas ensin.",
+  LEAD_LOCK_INVALID: "Kortin tietoja ei löytynyt. Mitään ei kirjattu.",
+  CALL_INVALID: "Puhelun yhteenveto tai jatkotoimet ovat puutteellisia. Mitään ei kirjattu.",
 };
 export function importErrorMessage(message: string | undefined): string {
   const key = Object.keys(IMPORT_ERRORS).find((k) => message?.includes(k));
@@ -203,13 +210,74 @@ export function importErrorMessage(message: string | undefined): string {
 
 /** Import with separately stored sources; wraps crm_import_offer in the same transaction. */
 export const SOURCE_RPC = "crm_import_offer_with_sources" as const;
-export type SourceDocInput = { kind: "pdf" | "email"; name: string | null; text: string; storage_path: string | null };
+export type SourceDocInput = { kind: "pdf" | "email" | "call"; name: string | null; text: string; storage_path: string | null };
 /** Private storage path, deterministic per import so a retried upload cannot create a second file. */
 export const sourceFilePath = (opKey: string) => `${opKey}/tarjous.pdf`;
 /** PDF and email are separate sources; the email text is kept exactly as entered (only outer whitespace trimmed). */
-export function buildSourceDocs(input: { pdf: { name: string; text: string; storagePath: string | null } | null; email: string }): SourceDocInput[] {
+export function buildSourceDocs(input: { pdf: { name: string; text: string; storagePath: string | null } | null; email: string; call?: string }): SourceDocInput[] {
   const out: SourceDocInput[] = [];
   if (input.pdf && input.pdf.text.trim()) out.push({ kind: "pdf", name: input.pdf.name.slice(0, 255), text: input.pdf.text, storage_path: input.pdf.storagePath });
   if (input.email.trim()) out.push({ kind: "email", name: null, text: input.email.trim(), storage_path: null });
+  // The dictated call is stored as reviewed text only; audio is never stored.
+  if (input.call?.trim()) out.push({ kind: "call", name: null, text: input.call.trim(), storage_path: null });
   return out;
 }
+
+/** Card-locked import: a business ID in the source that differs from the card's customer blocks saving. */
+export function lockedBusinessIdConflict(lockedBusinessId: string, extracted: string | null | undefined): string | null {
+  const locked = normalizeBusinessId(lockedBusinessId);
+  const found = (extracted ?? "").trim();
+  if (!found) return null;
+  const norm = normalizeBusinessId(found);
+  if (norm && norm === locked) return null;
+  return `Lähteessä on eri Y-tunnus (${found}) kuin kortin asiakkaalla (${lockedBusinessId}). Tietoja ei voi kirjata tälle kortille.`;
+}
+
+// ---- Dictated call notes: summary and agreed next steps (advisory until the seller confirms) ----
+export type CallSummary = { value: string | null; confidence: Confidence; quote: string | null };
+export type CallStep = { title: string; due_on: string | null; quote: string; include: boolean };
+export type CallExtras = { summary: CallSummary; next_steps: CallStep[] };
+export const MAX_CALL_STEPS = 10;
+export const MAX_CALL_SUMMARY = 1800;
+
+const isIsoDate = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T12:00:00Z`)) && new Date(`${s}T12:00:00Z`).toISOString().slice(0, 10) === s;
+
+/**
+ * Normalises the model's call proposal. A next step whose quote is not found in the
+ * transcript is dropped (no invented tasks); a summary without a matching quote is uncertain.
+ */
+export function normalizeCallExtras(raw: unknown, source: string): CallExtras {
+  const obj = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const rs = (obj.call_summary && typeof obj.call_summary === "object" ? obj.call_summary : {}) as Partial<CallSummary>;
+  const value = typeof rs.value === "string" && rs.value.trim() ? rs.value.trim().slice(0, MAX_CALL_SUMMARY) : null;
+  const quote = typeof rs.quote === "string" && rs.quote.trim() ? rs.quote.trim().slice(0, 300) : null;
+  const confidence: Confidence = value !== null && rs.confidence === "varma" && quoteInSource(quote, source) ? "varma" : "epavarma";
+  const steps: CallStep[] = [];
+  for (const r of Array.isArray(obj.next_steps) ? obj.next_steps : []) {
+    if (steps.length >= MAX_CALL_STEPS || !r || typeof r !== "object") continue;
+    const step = r as Record<string, unknown>;
+    const title = typeof step.title === "string" ? step.title.trim().slice(0, 200) : "";
+    const q = typeof step.quote === "string" ? step.quote.trim().slice(0, 300) : "";
+    if (!title || !quoteInSource(q, source)) continue;
+    steps.push({ title, due_on: isIsoDate(step.due_date) ? step.due_date : null, quote: q, include: true });
+  }
+  return { summary: { value, confidence, quote }, next_steps: steps };
+}
+
+/** Builds the call extras the database stores; included steps need a title and a date. */
+export function buildCallPayload(summary: string, includeSummary: boolean, steps: CallStep[]): { ok: true; payload: { summary: string | null; next_steps: { title: string; due_on: string }[] } } | { ok: false; errors: string[] } {
+  const errors: string[] = [];
+  const s = includeSummary ? summary.trim() : "";
+  if (s.length > MAX_CALL_SUMMARY) errors.push(`Puhelun yhteenveto on liian pitkä (enintään ${MAX_CALL_SUMMARY} merkkiä)`);
+  const chosen = steps.filter((x) => x.include);
+  if (chosen.length > MAX_CALL_STEPS) errors.push(`Jatkotoimia voi kirjata enintään ${MAX_CALL_STEPS}`);
+  chosen.forEach((x, i) => {
+    if (!x.title.trim() || x.title.trim().length > 200) errors.push(`Jatkotoimi ${i + 1}: otsikko puuttuu tai on liian pitkä`);
+    if (!isIsoDate(x.due_on)) errors.push(`Jatkotoimi ${i + 1}: päivämäärä puuttuu`);
+  });
+  if (errors.length) return { ok: false, errors };
+  return { ok: true, payload: { summary: s || null, next_steps: chosen.map((x) => ({ title: x.title.trim(), due_on: x.due_on as string })) } };
+}
+
+/** The extraction text for a dictated call, marked so the card can show it as its own source. */
+export const callSourceText = (transcript: string) => `--- Puhelun muistiinpanot ---\n${transcript.trim()}`;
