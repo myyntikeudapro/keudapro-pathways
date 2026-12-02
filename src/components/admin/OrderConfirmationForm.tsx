@@ -6,10 +6,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Check, Plus, Trash2 } from 'lucide-react';
 import { CustomerLinkDialog } from './CustomerLinkDialog';
+import { OfferVersionApproval } from './OfferVersionApproval';
 import { confirmCompanyOrder, orderInputErrors } from '@/lib/companyOrder';
 import { VAT_OPTIONS, CONTRACT_LABELS, contractDifferences, contractErrors, contractValue, type Contract, type ContractLine, type VatBasis } from '@/lib/orderReview';
 import { BILLING_MODES, installmentErrors } from '@/lib/contractBilling';
-export type AcceptedOffer = { id:string; title:string; versionId:string|null; contract:Contract|null; approvalMethod:string|null; approvalNote:string|null };
+export type AcceptedOffer = { id:string; title:string; versionId:string|null; contract:Contract|null; approvalMethod:string|null; approvalNote:string|null; pending?:{id:string;versionNo:number;contract:Contract}|null };
 const METHODS=[['sahkoposti','Sähköposti'],['allekirjoitus','Allekirjoitus'],['suullinen_muistio','Suullinen, muistio']] as const;
 function Select({id,label,value,onChange,options}:{id:string;label:string;value:string;onChange:(v:string)=>void;options:readonly (readonly [string,string])[]}) {
  return <div className="min-w-0"><label htmlFor={id} className="text-xs text-muted-foreground">{label}</label><select id={id} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={value} onChange={e=>onChange(e.target.value)}><option value="">Valitse</option>{options.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select></div>;
@@ -19,7 +20,7 @@ export function OrderConfirmationForm({lead,buyer,buyerContact,offers,busy,run,o
  const offer=offers.find(o=>o.id===offerId);
  return <section className="space-y-3 rounded-lg border p-3"><h3 className="font-semibold text-keuda-blue">Vahvista tilaus hyväksytystä tarjouksesta</h3><Select id="order-offer" label="Hyväksytty tarjous" value={offerId} onChange={setOfferId} options={offers.map(o=>[o.id,o.title])}/>
  <div className="space-y-2 border-y py-3 text-sm"><p className="text-xs text-muted-foreground">Ostaja ja tilaajan yhteyshenkilö (vahvistettu asiakasvalinta)</p><p className="break-words">{buyer?`${buyer.name} · ${buyer.business_id??'ei Y-tunnusta'}`:'Ostajaa ei ole valittu'} · {buyerContact?`${buyerContact.name} (${buyerContact.email})`:'Yhteyshenkilö puuttuu'}</p><CustomerLinkDialog lead={lead} label={buyer?'Vaihda asiakasvalinta':'Valitse asiakas'} onLinked={onLinked}/></div>
- {offer?.contract&&offer.versionId?<Review key={offer.versionId} offer={offer} lead={lead} buyer={buyer} buyerContact={buyerContact} busy={busy} run={run}/>:<p role="alert" className="text-sm text-destructive">Asiakkaan hyväksymä tarjousversio ja sen rivit puuttuvat. Tilausta ei voi vahvistaa pelkän tarjouksen tilamerkinnän perusteella.</p>}</section>;
+ {offer?.contract&&offer.versionId?<Review key={offer.versionId} offer={offer} lead={lead} buyer={buyer} buyerContact={buyerContact} busy={busy} run={run}/>:offer?.pending?<OfferVersionApproval key={offer.pending.id} version={offer.pending} busy={busy} run={run}/>:<p role="alert" className="text-sm text-destructive">Tarjouksesta ei ole tallennettu sisältöä eikä hinnoiteltuja rivejä. Tuo tarjous Lisää uusi → Tuo tarjous tai keskustelu -toiminnolla, niin sen voi merkitä asiakkaan hyväksymäksi. Tilausta ei voi vahvistaa pelkän tarjouksen tilamerkinnän perusteella.</p>}</section>;
 }
 function Review({offer,lead,buyer,buyerContact,busy,run}:{offer:AcceptedOffer;lead:any;buyer:any;buyerContact:any;busy:boolean;run:(fn:()=>Promise<unknown>,ok:string)=>void}) {
  const original=offer.contract;

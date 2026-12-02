@@ -9,3 +9,4 @@
 - Promise suggestions are deterministic sentence quotes (explicit commitment verb; negative, conditional and question sentences skipped) and are appended to the programme form only by a user action — no AI, no automatic save.
 - Workspace surfaces use scoped CSS in src/index.css (.ws-page main / .ws-dialog) and shared Card data-ui markers: area-coloured title bars, tinted cards and alternating sections — one visual rule without changing public pages or business logic.
 - Staff add sales work only through crm_create_sales_work (role-checked, idempotent op key, no customer email, owner validated by trigger); booking_requests stays without client INSERT.
+- Customer approval of an offer version is recorded by staff in OfferVersionApproval (method + reference, dates/terms completed on the unapproved version) before the order form opens; the DB trigger stamps approver/time and locks the version — AI import never approves, so the order flow needs this explicit human step.
