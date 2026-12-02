@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Building2, Loader2, Save } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { RegistryResults } from './RegistryLookup';
+import { registryByBusinessId } from '@/lib/ytj';
+import { findOrganizations, normalizeBusinessId } from '@/lib/customerLink';
+import { Building2, Loader2, Save, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -29,12 +33,15 @@ function OrganizationForm({ organization: o, locked, focus, team, me, onSaved, o
   const [c, setC] = useState<ContactForm>(EMPTY_CONTACT);
   const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [existing, setExisting] = useState<string | null>(null);
   useEffect(() => { if (focus) window.setTimeout(() => document.getElementById(focus === 'owner' ? 'org-owner' : 'org-bid')?.focus(), 50); }, [focus]);
+  const [lookup, setLookup] = useState('');
+  const known = useQuery({ queryKey: ['org_candidates', lookup], enabled: lookup.length >= 3, queryFn: () => findOrganizations(lookup) });
+  const startLookup = () => setLookup((normalizeBusinessId(f.businessId) ?? f.name).trim());
   const missing = [...organizationFormErrors(f), ...(o ? [] : contactFormErrors(c, true))];
   const save = async () => {
     setBusy(true); setError(''); setExisting(null);
     try {
-      if (o) { await updateOrganization(o.id, o.updated_at, f); toast.success('Asiakkaan tiedot tallennettu.'); onSaved(o.id); }
-      else { const r = await createOrganization(f, c, key); toast.success(r.contact_id ? 'Asiakas ja yhteyshenkilö lisätty.' : 'Asiakas lisätty.'); onSaved(r.organization_id); }
+      if (o) { await updateOrganization(o.id, o.updated_at, f); if (normalizeBusinessId(f.businessId) && normalizeBusinessId(f.businessId) !== o.business_id) await registryByBusinessId(f.businessId, o.id).catch(() => undefined); toast.success('Asiakkaan tiedot tallennettu.'); onSaved(o.id); }
+      else { const r = await createOrganization(f, c, key); await registryByBusinessId(f.businessId, r.organization_id).catch(() => toast.warning('Virallisia osoitetietoja ei saatu tallennettua. Päivitä ne asiakaskortilta.')); toast.success(r.contact_id ? 'Asiakas ja yhteyshenkilö lisätty.' : 'Asiakas lisätty.'); onSaved(r.organization_id); }
     } catch (e) { setError(registerErrorText(e)); setExisting(existingId(e)); }
     finally { setBusy(false); }
   };
@@ -46,6 +53,8 @@ function OrganizationForm({ organization: o, locked, focus, team, me, onSaved, o
         <div className="space-y-1"><Label htmlFor="org-bid">Y-tunnus</Label><Input id="org-bid" placeholder="1234567-8" disabled={locked} value={f.businessId} onChange={e => setF({ ...f, businessId: e.target.value })} /></div>
         <div className="sm:col-span-2"><Choice id="org-owner" label="Asiakkuusvastaava" value={f.ownerId || NONE} onChange={v => setF({ ...f, ownerId: v === NONE ? '' : v })} options={ownerOptions(team, me, o?.owner_id)} /></div>
       </div>
+      {!locked && <div className="space-y-2"><Button type="button" variant="outline" size="sm" onClick={startLookup} disabled={!normalizeBusinessId(f.businessId) && f.name.trim().length < 3}><Search className="mr-2 h-4 w-4" />Hae viralliset tiedot (YTJ)</Button>
+        {lookup && known.isSuccess && <RegistryResults query={lookup} known={known.data.filter(k => k.id !== o?.id)} selected={normalizeBusinessId(f.businessId)} onPick={co => setF({ ...f, name: co.name, businessId: co.businessId })} onPickExisting={k => onOpenExisting(k.id)} />}</div>}
       {locked && <p className="text-sm text-muted-foreground">Asiakkaalla on vahvistettu tilaus tai hyväksytty tarjous, joten nimi ja Y-tunnus on lukittu sopimushistorian säilyttämiseksi. Asiakkuusvastaavan voi vaihtaa.</p>}
       {!o && <section className="space-y-3 border-t pt-4"><h3 className="text-base font-semibold"><Building2 className="mr-2 inline h-4 w-4" />Ensimmäinen yhteyshenkilö (valinnainen)</h3><ContactFields value={c} onChange={setC} prefix="oc" /></section>}
       {missing.length > 0 && <p className="text-xs text-muted-foreground">Puuttuu: {missing.join(', ')}</p>}

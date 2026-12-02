@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { EMPTY_CUSTOMERS, customerRecord, filterCustomers, unlinkedLeads, type CustomerData, type Organization } from './customerRegister';
 
-const org: Organization = { id: 'org', name: 'Testiakatemia Oy', business_id: '1234567-1', owner_id: 'heikki', created_at: '2026-11-26', updated_at: '2026-11-26' };
+const org: Organization = { id: 'org', name: 'Testiakatemia Oy', business_id: '1234567-1', owner_id: 'heikki', created_at: '2026-11-26', updated_at: '2026-11-26', registry_name: null, registry_company_form: null, registry_business_line: null, registry_street: null, registry_postal_code: null, registry_city: null, registry_website: null, registry_status: null, registry_checked_at: null };
 const lead = (id: string, organization_id: string | null = org.id) => ({ id, name: 'Testihenkilö', organization: org.name, organization_id, contact_id: null, mt_personal: false, status: 'uusi', service_key: 'aly', owner_id: 'myyja', created_at: '2026-11-26' });
 const data = (patch: Partial<CustomerData>): CustomerData => ({ ...EMPTY_CUSTOMERS, organizations: [org], ...patch });
 const order = { id: 'order', lead_id: 'lead', organization_id: org.id, offer_version_id: 'version', total_net: 1700, service_key: 'aly', confirmed_at: '2026-11-26' } as CustomerData['orders'][number];

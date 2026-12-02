@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { RegistryResults } from './RegistryLookup';
+import { registryByBusinessId } from '@/lib/ytj';
 import { findOrganizations, linkErrorText, linkLeadCustomer, normalizeBusinessId, type LinkChoice, type OrganizationCandidate } from '@/lib/customerLink';
 
 export type LinkableLead = { id: string; name: string; email?: string | null; organization: string | null; organization_id: string | null; contact_id: string | null };
@@ -13,10 +15,10 @@ type Contact = { id: string; name: string; email: string; phone: string | null }
 const db = supabase as any;
 
 /** Staff-confirmed customer choice. Nothing is saved before the confirmation step; the server re-validates everything. */
-export function CustomerLinkDialog({ lead, label = 'Valitse asiakas', onLinked }: { lead: LinkableLead; label?: string; onLinked?: () => void }) {
+export function CustomerLinkDialog({ lead, label = 'Valitse asiakas', onLinked, triggerId }: { lead: LinkableLead; label?: string; onLinked?: () => void; triggerId?: string }) {
   const [open, setOpen] = useState(false);
   return <Dialog open={open} onOpenChange={setOpen}>
-    <DialogTrigger asChild><Button variant="outline" size="sm"><Building2 className="mr-2 h-4 w-4" />{label}</Button></DialogTrigger>
+    <DialogTrigger asChild><Button id={triggerId} variant="outline" size="sm"><Building2 className="mr-2 h-4 w-4" />{label}</Button></DialogTrigger>
     <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">{open && <LinkFlow lead={lead} onClose={() => setOpen(false)} onLinked={onLinked} />}</DialogContent>
   </Dialog>;
 }
@@ -51,6 +53,8 @@ function LinkFlow({ lead, onClose, onLinked }: { lead: LinkableLead; onClose: ()
     setBusy(true); setError('');
     try {
       const r = await linkLeadCustomer(choice(confirmKey));
+      // Official address and company facts are fetched and stored on the server by the saved business ID.
+      if (r.organization_created && bid) await registryByBusinessId(bid, r.organization_id).catch(() => undefined);
       await Promise.all([qc.invalidateQueries({ queryKey: ['customer_register'] }), qc.invalidateQueries({ queryKey: ['company_case'] }), qc.invalidateQueries({ queryKey: ['org_contacts'] })]);
       setDone(r.contact_pending ? 'Yhteydenotto liitetty organisaatioon. Yhteyshenkilö jäi keskeneräiseksi.' : 'Yhteydenotto liitetty organisaatioon ja yhteyshenkilöön.');
       onLinked?.();
@@ -77,10 +81,11 @@ function LinkFlow({ lead, onClose, onLinked }: { lead: LinkableLead; onClose: ()
         {candidates.isError && <p role="alert" className="text-xs text-destructive">{linkErrorText(candidates.error)}</p>}
         {candidates.isSuccess && <ul className="divide-y rounded-md border">{candidates.data.length === 0 && <li className="p-2 text-xs text-muted-foreground">Ei osumia. Nimen samankaltaisuus ei yhdistä yrityksiä automaattisesti.</li>}
           {candidates.data.map(c => <li key={c.id}><button type="button" aria-pressed={org?.id === c.id} onClick={() => { setOrg(c); setNewOrg(null); setContactId(''); setContactMode('existing'); }} className={`flex w-full items-center justify-between gap-2 p-2 text-left text-sm hover:bg-muted ${org?.id === c.id ? 'bg-muted' : ''}`}><span>{c.name}<span className="block text-xs text-muted-foreground">{c.business_id ?? 'Ei Y-tunnusta'}</span></span>{c.match === 'business_id' && <Badge>Y-tunnus täsmää</Badge>}</button></li>)}</ul>}
+        {candidates.isSuccess && searched.length >= 3 && <RegistryResults query={searched} known={candidates.data} selected={newOrg ? bid : null} onPick={c => { setOrg(null); setNewOrg({ name: c.name, businessId: c.businessId }); setContactMode('new'); }} onPickExisting={c => { setOrg(c); setNewOrg(null); setContactId(''); setContactMode('existing'); }} />}
         {!newOrg ? <Button type="button" variant="ghost" size="sm" onClick={() => { setOrg(null); setNewOrg({ name: lead.organization ?? '', businessId: normalizeBusinessId(term) ?? '' }); setContactMode('new'); }}>+ Perusta uusi organisaatio</Button>
         : <div className="grid gap-2 rounded-md border p-2 sm:grid-cols-2"><div><label htmlFor="cl-oname" className="text-xs text-muted-foreground">Uuden organisaation nimi</label><Input id="cl-oname" value={newOrg.name} onChange={e => setNewOrg({ ...newOrg, name: e.target.value })} /></div>
           <div><label htmlFor="cl-bid" className="text-xs text-muted-foreground">Y-tunnus (pakollinen)</label><Input id="cl-bid" value={newOrg.businessId} onChange={e => setNewOrg({ ...newOrg, businessId: e.target.value })} placeholder="1234567-8" /></div>
-          <p className="text-xs text-muted-foreground sm:col-span-2">{newOrg.businessId && !bid ? 'Y-tunnus ei ole kelvollinen.' : 'Tarkista Y-tunnus YTJ:stä: tarkistusnumero ei yksin todista yrityksen olemassaoloa. Ilman Y-tunnusta (esim. ulkomainen organisaatio) yhteydenotto jää jonoon käsiteltäväksi.'}</p></div>}
+          <p className="text-xs text-muted-foreground sm:col-span-2">{newOrg.businessId && !bid ? 'Y-tunnus ei ole kelvollinen.' : 'Viralliset osoite- ja yritystiedot haetaan yritysrekisteristä tällä Y-tunnuksella tallennuksen jälkeen. Ilman Y-tunnusta (esim. ulkomainen organisaatio) yhteydenotto jää jonoon käsiteltäväksi.'}</p></div>}
       </section>
       {orgReady && <section className="space-y-2">
         <p className="text-sm font-medium">2. Yhteyshenkilö</p>

@@ -102,8 +102,8 @@ export function preferredTiming(f: CardFacts): string | null {
 
 export function cardIssues(f: CardFacts): CardIssue[] {
   const out: CardIssue[] = [];
-  if (!f.organizationLinked) out.push({ key: 'org', kind: 'missing', text: 'Organisaatiota ei ole liitetty' });
-  if (!f.contactLinked) out.push({ key: 'contact', kind: 'missing', text: 'Yhteyshenkilöä ei ole liitetty' });
+  if (!f.organizationLinked) out.push({ key: 'org', kind: 'missing', text: 'Asiakasta ei ole valittu asiakasrekisteristä (Y-tunnus)' });
+  if (!f.contactLinked) out.push({ key: 'contact', kind: 'missing', text: 'Tilaajan yhteyshenkilöä ei ole valittu' });
   if (!f.ownerSet) out.push({ key: 'owner', kind: 'missing', text: 'Myyntivastaava puuttuu' });
   if (!f.valueSet && !f.offer) out.push({ key: 'value', kind: 'missing', text: 'Arvo puuttuu' });
   const offerVat = f.offer?.vatRate ?? null;
@@ -152,10 +152,12 @@ export function issueTarget(issue: CardIssue, f: CardFacts): IssueTarget | null 
     case 'trainer': return { tab: 'tuotanto', task: null, fieldId: 'ct-Vastuukouluttaja', action: 'Korjaa kouluttaja', note: 'Muutos tallentuu ohjelman uutena revisiona vasta tallennuspainikkeella.' };
     case 'promises': return { tab: 'tuotanto', task: null, fieldId: 'promise-suggestion', action: 'Tarkista ehdotus', note: null };
     case 'timing': return { tab: 'tuotanto', task: null, fieldId: 'ct-start', action: 'Kirjaa ajankohta', note: 'Toteutuspäivä tallentuu ohjelman revisiona vasta tallennuspainikkeella.' };
+    case 'org': return { tab: 'yhteenveto', task: null, fieldId: 'customer-link', action: 'Valitse asiakas', note: '– hae Y-tunnuksella tai nimellä; uuden asiakkaan viralliset tiedot haetaan yritysrekisteristä. Mitään ei tallennu ennen vahvistusta.' };
+    case 'contact': return { tab: 'yhteenveto', task: null, fieldId: 'customer-link', action: 'Valitse yhteyshenkilö', note: '– tilaus vaatii asiakkaan yhteyshenkilön. Mitään ei tallennu ennen vahvistusta.' };
     case 'owner': return { tab: 'yhteenveto', task: null, fieldId: 'lead-owner', action: 'Valitse vastuuhenkilö', note: null };
     case 'value': return { tab: 'yhteenveto', task: null, fieldId: 'deal-value', action: 'Kirjaa arvo', note: null };
     default: return null;
   }
 }
 /** Only these field ids may be addressed from the URL. */
-export const FIX_FIELDS = ['order-review', 'order-vat', 'order-offer', 'ct-Vastuukouluttaja', 'promise-suggestion', 'ct-start', 'lead-owner', 'deal-value', 'card-issues'] as const;
+export const FIX_FIELDS = ['order-review', 'order-vat', 'order-offer', 'ct-Vastuukouluttaja', 'promise-suggestion', 'ct-start', 'lead-owner', 'deal-value', 'card-issues', 'customer-link'] as const;

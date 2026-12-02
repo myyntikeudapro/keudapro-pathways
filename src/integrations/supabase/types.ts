@@ -1764,6 +1764,15 @@ export type Database = {
           id: string
           name: string
           owner_id: string | null
+          registry_business_line: string | null
+          registry_checked_at: string | null
+          registry_city: string | null
+          registry_company_form: string | null
+          registry_name: string | null
+          registry_postal_code: string | null
+          registry_status: string | null
+          registry_street: string | null
+          registry_website: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -1773,6 +1782,15 @@ export type Database = {
           id?: string
           name: string
           owner_id?: string | null
+          registry_business_line?: string | null
+          registry_checked_at?: string | null
+          registry_city?: string | null
+          registry_company_form?: string | null
+          registry_name?: string | null
+          registry_postal_code?: string | null
+          registry_status?: string | null
+          registry_street?: string | null
+          registry_website?: string | null
           updated_at?: string
         }
         Update: {
@@ -1781,6 +1799,15 @@ export type Database = {
           id?: string
           name?: string
           owner_id?: string | null
+          registry_business_line?: string | null
+          registry_checked_at?: string | null
+          registry_city?: string | null
+          registry_company_form?: string | null
+          registry_name?: string | null
+          registry_postal_code?: string | null
+          registry_status?: string | null
+          registry_street?: string | null
+          registry_website?: string | null
           updated_at?: string
         }
         Relationships: []

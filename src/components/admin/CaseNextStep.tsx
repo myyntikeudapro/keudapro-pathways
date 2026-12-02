@@ -27,8 +27,7 @@ export function LeadNextStep({ leadId, person }: { leadId: string; person: (id: 
   if (!org) {
     const lead = data.leads.find(l => l.id === leadId);
     const step = caseNextStep({ leadId, ownerId: lead?.owner_id, company: !!lead?.organization, personal: lead?.mt_personal,
-      offers: data.offers.filter(o => o.lead_id === leadId), orders: [] });
-    step.issues.push('Vahvistettu organisaatiolinkki puuttuu');
+      offers: data.offers.filter(o => o.lead_id === leadId), orders: [], customer: { organization: false, contact: !!lead?.contact_id } });
     return <NextStep step={step} owner={lead?.owner_id ? person(lead.owner_id) : null} />;
   }
   return <CaseNextStep leadId={leadId} record={customerRecord(data, org)} person={person} />;
@@ -59,7 +58,7 @@ export function CaseNextStep({ leadId, record: r, person, offerId, orderId }: { 
   const deliveries = r.deliveries.filter(d => d.order_id === order?.id && d.production_status !== 'peruttu');
   const d = deliveries.length === 1 ? deliveries[0] : null;
   const step = caseNextStep({ leadId, ownerId: lead.owner_id, personal: lead.mt_personal, company: !!lead.organization,
-    viewerId: user?.id, offers, orders, offerId: selectedOfferId, orderId: orderId ?? params.get('tilaus'),
+    viewerId: user?.id, offers, orders, customer: { organization: !!lead.organization_id, contact: !!lead.contact_id }, offerId: selectedOfferId, orderId: orderId ?? params.get('tilaus'),
     programme: s ? { id: s.id, approved: s.state === 'approved', missing: s.readiness.missing, ownerId: s.production_owner_id, trainerId: s.responsible_trainer_id } : null,
     handoff: h ? { id: h.id, state: h.company_state, ownerId: h.production_owner_id, reason: h.company_return_reason, stale: h.company_programme_id !== s?.id || h.company_revision !== s?.revision } : null, delivery: d });
   if (handoffs.length > 1 || deliveries.length > 1) { step.action = undefined; step.stage = 'Useita toimituksia – valitse koulutuskortti'; step.issues.push('Avaa kyseinen tilaus tai koulutus asiakaskortilta'); }

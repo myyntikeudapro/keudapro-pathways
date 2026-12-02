@@ -52,8 +52,13 @@ describe('ristiriidan korjauskohteet', () => {
     expect(t.fieldId).toBe('order-review');
     expect(t.note).toContain('ei voi muokata');
   });
-  it('keeps unrelated missing basics out of the target list where no safe form exists', () => {
-    expect(issueTarget({ key: 'org', kind: 'missing', text: '' }, base)).toBeNull();
+  it('missing customer or contact opens the customer choice on the summary tab', () => {
+    expect(issueTarget({ key: 'org', kind: 'missing', text: '' }, base)?.fieldId).toBe('customer-link');
+    expect(issueTarget({ key: 'contact', kind: 'missing', text: '' }, base)?.fieldId).toBe('customer-link');
+    expect(FIX_FIELDS).toContain('customer-link');
+  });
+  it('keeps issues without a safe form out of the target list', () => {
+    expect(issueTarget({ key: 'unknown', kind: 'missing', text: '' }, base)).toBeNull();
   });
 });
 

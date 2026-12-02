@@ -6,6 +6,7 @@ import { BillingPlanPanel } from './BillingPlanPanel';
 import { contactHref } from '@/lib/contactRegister';
 import { useState, type ReactNode } from 'react';
 import { CustomerCardActions } from './CustomerActions';
+import { RegistryInfo } from './RegistryLookup';
 import { issueField } from '@/lib/customerActions';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, AlertTriangle, Building2, Check, Clock } from 'lucide-react';
@@ -34,7 +35,7 @@ export function CustomerCard({ record: r, person, data, team, me, onSaved }: { r
   return <div className="space-y-3 sm:space-y-6">
     <Button asChild variant="ghost" className="px-0"><Link to={listHref}><ArrowLeft className="mr-2 h-4 w-4" />Asiakkaat</Link></Button>
     <div className="flex flex-wrap items-start justify-between gap-2 border-b pb-3 sm:gap-4 sm:pb-5">
-      <div className="min-w-0"><div className="flex items-start gap-3"><Building2 className="mt-1 h-7 w-7 shrink-0 text-primary" /><h2 className="break-words text-2xl text-keuda-navy-section">{r.organization.name}</h2></div><p className="mt-2 text-sm text-muted-foreground">Y-tunnus {r.organization.business_id || 'puuttuu'} · Asiakkuusvastaava {person(r.organization.owner_id)}</p></div>
+      <div className="min-w-0"><div className="flex items-start gap-3"><Building2 className="mt-1 h-7 w-7 shrink-0 text-primary" /><h2 className="break-words text-2xl text-keuda-navy-section">{r.organization.name}</h2></div><p className="mt-2 text-sm text-muted-foreground">Y-tunnus {r.organization.business_id || 'puuttuu'} · Asiakkuusvastaava {person(r.organization.owner_id)}</p><div className="mt-2"><RegistryInfo organization={r.organization} onSaved={onSaved} /></div></div>
       <div className="flex flex-wrap gap-2"><Badge variant={r.state === 'unknown' ? 'outline' : 'secondary'}>{CUSTOMER_STATES[r.state]}</Badge>{r.openOffers.length > 0 && <Badge variant="outline">{r.openOffers.length} avointa tarjousta</Badge>}{r.needsContact && <Badge variant="destructive">Yhteydenotto tarpeen</Badge>}</div>
     </div>
     <CustomerCardActions record={r} data={data} team={team} me={me} onSaved={onSaved} edit={edit} setEdit={setEdit} />

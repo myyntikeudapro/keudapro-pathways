@@ -11,6 +11,8 @@ export function salesTaskHref(leadId: string, task: NextTask, offerId?: string, 
   return `/admin/myynti?${new URLSearchParams({ tab: 'leads', asiakas: leadId, tehtava: task,
     ...(offerId ? { tarjous: offerId } : {}), ...(orderId ? { tilaus: orderId } : {}) })}`;
 }
+/** Opens the sales card summary with the customer choice (organisation by business ID + contact) focused. Navigation only. */
+export const customerLinkHref = (leadId: string) => `/admin/myynti?${new URLSearchParams({ tab: 'leads', asiakas: leadId, kortti: 'yhteenveto', korjaa: 'customer-link' })}`;
 export const receiveHref = (id: string) => `/admin/tuotanto?${new URLSearchParams({ osio: 'luovutukset', luovutus: id })}`;
 export const trainingTaskHref = (id: string, tab: string) => `/admin/tuotanto?${new URLSearchParams({ toteutus: id, valilehti: tab })}`;
 export function importedCustomerHref(r: { organization_id?: string; lead_id?: string; offer_id?: string }) {
@@ -32,6 +34,8 @@ export type CaseStepInput = {
   programme?: { id: string; approved: boolean; missing: string[]; ownerId?: string | null; trainerId?: string | null } | null;
   handoff?: { id: string; state: string | null; ownerId?: string | null; reason?: string | null; stale?: boolean } | null;
   delivery?: { id: string } | null;
+  /** Company cases only: whether a register customer (business ID) and its contact are linked. Omitted = not checked. */
+  customer?: { organization: boolean; contact: boolean };
 };
 export function caseNextStep(i: CaseStepInput): NextStepState {
   const base: NextStepState = { stage: 'Tarjouksen tarkistus', role: 'Myyjä', ownerId: i.ownerId, waiting: !!i.ownerId && !!i.viewerId && i.ownerId !== i.viewerId, issues: i.ownerId ? [] : ['Myyntivastuuhenkilö puuttuu'] };
@@ -42,6 +46,16 @@ export function caseNextStep(i: CaseStepInput): NextStepState {
   if (i.offers.length > 1 && !offer) return { ...base, stage: 'Valitse käsiteltävä tarjous', issues: ['Tapauksella on useita tarjouksia'] };
   if (orders.length > 1 && !order) return { ...base, stage: 'Valitse käsiteltävä tilaus', issues: ['Tarjouksella on useita tilauksia'] };
   const task = (key: NextTask, label: string) => ({ label, href: salesTaskHref(i.leadId, key, offer?.id, order?.id) });
+  // The customer is chosen first: offers and the order go to a register customer with a business ID and a contact.
+  const companyCase = !!i.company && !i.personal;
+  if (companyCase && !order && i.customer && !i.customer.organization) return { ...base, stage: 'Asiakas valitsematta',
+    issues: [...base.issues, 'Valitse asiakas Y-tunnuksella – tilaus vahvistetaan vain Y-tunnukselliselle asiakkaalle'],
+    action: { label: 'Valitse asiakas', href: customerLinkHref(i.leadId) } };
+  if (companyCase && !order && i.customer && !i.customer.contact) {
+    if (offer?.status === 'accepted') return { ...base, stage: 'Tilaajan yhteyshenkilö puuttuu',
+      issues: [...base.issues, 'Tilaus vaatii asiakkaan yhteyshenkilön'], action: { label: 'Valitse yhteyshenkilö', href: customerLinkHref(i.leadId) } };
+    base.issues.push('Tilaajan yhteyshenkilö puuttuu – valitse ennen tilausta');
+  }
   if (!order && (!offer || offer.status !== 'accepted')) return { ...base,
     stage: !offer ? 'Tarjous puuttuu' : ({ draft: 'Tarjousluonnos', sent: 'Odottaa asiakkaan hyväksyntää', declined: 'Tarjous hylätty' }[offer.status] ?? 'Tarjouksen tila tuntematon'),
     action: task('offers', offer?.imported ? 'Tarkista tuotu tarjous' : offer?.status === 'sent' ? 'Tarkista asiakkaan hyväksyntä' : 'Tarkista tarjous') };

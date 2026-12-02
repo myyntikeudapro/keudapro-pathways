@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { caseNextStep, chooseRelated, importedCustomerHref, productionNextStep, salesTaskHref, type CaseStepInput } from './workspaceNextStep';
+import { caseNextStep, chooseRelated, customerLinkHref, importedCustomerHref, productionNextStep, salesTaskHref, type CaseStepInput } from './workspaceNextStep';
 import type { BoardRow } from './productionBoard';
 const base: CaseStepInput = { leadId: 'lead-1', ownerId: 'seller', viewerId: 'seller', company: true, offers: [{ id: 'offer-1', status: 'draft', imported: true }], orders: [] };
 const accepted: CaseStepInput = { ...base, offers: [{ id: 'offer-1', status: 'accepted' }] };
@@ -57,5 +57,27 @@ describe('next task navigation, not approval commands', () => {
   it('cancelled production offers no next execution task', () => {
     const row = { id: 'd-1', stage: 'peruttu', ownerId: 'producer', reason: 'Peruttu' } as BoardRow;
     expect(productionNextStep(row).action).toBeUndefined(); expect(productionNextStep(row).complete).toBe(true);
+  });
+});
+describe('asiakas valitaan ennen tarjousta ja tilausta', () => {
+  const linked = { organization: true, contact: true };
+  it('company case without a register customer asks to choose the customer first', () => {
+    const s = caseNextStep({ ...base, offers: [], customer: { organization: false, contact: false } });
+    expect(s.stage).toBe('Asiakas valitsematta'); expect(s.action?.href).toBe(customerLinkHref('lead-1'));
+  });
+  it('accepted offer without a contact asks for the contact instead of the order form', () => {
+    const s = caseNextStep({ ...accepted, customer: { organization: true, contact: false } });
+    expect(s.action?.href).toBe(customerLinkHref('lead-1'));
+  });
+  it('missing contact before acceptance is a warning, not a stop', () => {
+    const s = caseNextStep({ ...base, customer: { organization: true, contact: false } });
+    expect(s.action?.href).toBe(salesTaskHref('lead-1', 'offers', 'offer-1')); expect(s.issues.join(' ')).toContain('yhteyshenkilö');
+  });
+  it('linked customer continues to the order form', () => expect(caseNextStep({ ...accepted, customer: linked }).action?.href).toBe(salesTaskHref('lead-1', 'order', 'offer-1')));
+  it('personal case is never sent to the company register', () => expect(caseNextStep({ ...base, personal: true, customer: { organization: false, contact: false } }).stage).not.toBe('Asiakas valitsematta'));
+  it('confirmed order is not sent back to customer choice', () => expect(caseNextStep({ ...ordered, customer: { organization: false, contact: false } }).stage).not.toBe('Asiakas valitsematta'));
+  it('customer link opens the summary tab with the customer choice focused', () => {
+    const p = new URL(customerLinkHref('lead-1'), 'https://example.com').searchParams;
+    expect(p.get('kortti')).toBe('yhteenveto'); expect(p.get('korjaa')).toBe('customer-link');
   });
 });
