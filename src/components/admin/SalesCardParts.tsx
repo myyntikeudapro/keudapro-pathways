@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 import { issueTarget, promiseDraft, promiseSuggestions, sourceLabel, type CardFacts, type CardIssue, type IssueTarget } from '@/lib/salesCard';
 
 const db = supabase as any;
-const OFFER_STATUS: Record<string, string> = { draft: 'Luonnos', sent: 'Lähetetty', accepted: 'Hyväksytty', declined: 'Hylätty' };
+const OFFER_STATUS: Record<string, string> = { draft: 'Luonnos', sent: 'Lähetetty', accepted: 'Hyväksytty', declined: 'Hylätty', withdrawn: 'Peruttu' };
 const HANDOFF: Record<string, string> = { submitted: 'Luovutettu, odottaa vastaanottoa', accepted: 'Tuotanto vastaanotti', returned: 'Palautettu täydennettäväksi' };
 export const SOURCE_BUCKET = 'crm-source-files';
 

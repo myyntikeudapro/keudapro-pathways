@@ -17,7 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CUSTOMER_STATES, leadHref, deliveryHref, serviceLabel, shortDate, type CustomerData, type CustomerRecord } from '@/lib/customerRegister';
 import { dateTime, money } from '@/lib/crm';
 
-const offerLabels: Record<string, string> = { draft: 'Luonnos', sent: 'Lähetetty', accepted: 'Hyväksytty', declined: 'Hylätty' };
+const offerLabels: Record<string, string> = { draft: 'Luonnos', sent: 'Lähetetty', accepted: 'Hyväksytty', declined: 'Hylätty', withdrawn: 'Peruttu' };
 const programmeLabels: Record<string, string> = { draft: 'Luonnos', approved: 'Hyväksytty', submitted: 'Vastaanottoa odottava', accepted: 'Vastaanotettu', returned: 'Palautettu' };
 const historyLabels: Record<string, string> = { call: 'Puhelu', email: 'Sähköposti', meeting: 'Tapaaminen', note: 'Muistiinpano' };
 function Empty({ children }: { children: ReactNode }) { return <p className="py-8 text-sm text-muted-foreground">{children}</p>; }

@@ -38,7 +38,7 @@ const newestFirst = (a: any, b: any) => String(b.created_at).localeCompare(Strin
 /** Pure: the facts the conflict rules see for one lead. */
 export function buildCardFacts(lead: FactsLead, raw: CardRaw, team: Team) {
   const offers = raw.offers.filter(o => o.lead_id === lead.id).sort(newestFirst);
-  const offer = offers.find(o => o.status === 'accepted') ?? offers[0] ?? null;
+  const offer = offers.find(o => o.status === 'accepted') ?? offers.find(o => o.status !== 'withdrawn') ?? offers[0] ?? null;
   const version = offer ? raw.versions.filter(v => v.offer_id === offer.id).sort((a, b) => b.version_no - a.version_no)[0] ?? null : null;
   const order = raw.orders.filter(o => o.lead_id === lead.id).sort(newestFirst)[0] ?? null;
   const sources = cardSources(raw.docs.filter(d => d.lead_id === lead.id), raw.importRows.filter(r => r.lead_id === lead.id));

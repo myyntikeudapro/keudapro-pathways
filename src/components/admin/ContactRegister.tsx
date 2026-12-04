@@ -14,7 +14,7 @@ import { deliveryHref, leadHref, serviceLabel, shortDate } from '@/lib/customerR
 import { money } from '@/lib/crm';
 
 const withBack = (href: string, params: URLSearchParams) => `${href}${params.size ? `?${new URLSearchParams({ paluu: params.toString() })}` : ''}`;
-const offerLabels: Record<string, string> = { draft: 'Luonnos', sent: 'Lähetetty', accepted: 'Hyväksytty', declined: 'Hylätty' };
+const offerLabels: Record<string, string> = { draft: 'Luonnos', sent: 'Lähetetty', accepted: 'Hyväksytty', declined: 'Hylätty', withdrawn: 'Peruttu' };
 
 export function ContactList({ records, organizations }: { records: ContactRecord[]; organizations: { id: string; name: string }[] }) {
   const [params, setParams] = useSearchParams();

@@ -4280,6 +4280,32 @@ export type Database = {
         Returns: Json
       }
       crm_normalize_business_id: { Args: { p: string }; Returns: string }
+      crm_offer_delete_draft: { Args: { p_offer: string }; Returns: undefined }
+      crm_offer_require_free: {
+        Args: { p_offer: string }
+        Returns: {
+          amount: number
+          copied_from_offer_id: string | null
+          created_at: string
+          created_by: string | null
+          expected_close: string
+          id: string
+          lead_id: string
+          probability: number
+          status: string
+          title: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "crm_offers"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      crm_offer_withdraw: {
+        Args: { p_offer: string; p_restore?: boolean }
+        Returns: undefined
+      }
       crm_read_billing_plan: { Args: { p_order_id: string }; Returns: Json }
       crm_save_billing_plan: {
         Args: {
@@ -4461,6 +4487,7 @@ export type Database = {
           sessions_unrecorded: number
         }[]
       }
+      prod_blocker_remove: { Args: { p_blocker: string }; Returns: undefined }
       prod_create_delivery: {
         Args: {
           p_order_id: string
@@ -4495,6 +4522,14 @@ export type Database = {
           id: string
           title: string
         }[]
+      }
+      prod_participant_remove: {
+        Args: { p_participant: string }
+        Returns: string
+      }
+      prod_participant_restore: {
+        Args: { p_participant: string }
+        Returns: undefined
       }
       prod_recompute: { Args: { _delivery: string }; Returns: undefined }
       prod_record_attendance: {

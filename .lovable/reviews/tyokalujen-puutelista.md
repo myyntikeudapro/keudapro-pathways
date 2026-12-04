@@ -10,14 +10,14 @@ Lista perustuu toteutuksen läpikäyntiin. Tehtävien osuus on nyt rakennettu ja
 | Tuotanto → koulutuskortti → Tehtävät ja esteet (lista ja kanban) | Lisää tehtävä, muokkaa, poista itse lisätty, merkitse pohjatehtävä tarpeettomaksi perustelulla |
 | Tuotanto → suppilon kortti | Valikko: avaa, lisää tehtävä |
 | Myynti → tehtävät | Valikko: muokkaa nimeä, vastuuhenkilöä ja määräaikaa, poista avoin tehtävä |
+| Tuotanto → koulutuskortti → Estävät tekijät | Lisää este, valikko: muokkaa tekstiä ja vastuuhenkilöä, merkitse ratkaistuksi, avaa uudelleen, poista virheellinen (ratkaistua ei poisteta) |
+| Tuotanto → koulutuskortti → Osallistujat | Lisää osallistuja, valikko: muokkaa nimeä ja sähköpostia, poista; kirjauksia sisältävä vain piilotetaan ja sen voi palauttaa listalle |
+| Myynti → Tarjoukset ja myyntikortti | Valikko: muokkaa nimeä, kopioi, peru tarjous (jää historiaan, pois ennusteesta), palauta luonnokseksi, poista luonnos (ei hyväksyttyä tai tilattua) |
 
 ## Puuttuu vielä
 
 | Sivu | Kohta | Nyt voi | Puuttuu | Tärkeys |
 |---|---|---|---|---|
-| Tuotanto | Esteet | lisätä, merkitä ratkaistuksi | muokata tekstiä, poistaa virheellinen | suuri |
-| Tuotanto | Osallistujat | lisätä, muokata | poistaa väärin lisätty (ei, jos läsnäolo on kirjattu) | suuri |
-| Myynti | Tarjousluonnokset | lisätä, nimetä, kopioida | poistaa tai perua luonnos (ei hyväksyttyä) | suuri |
 | Tuotanto | Viestiluonnokset | lisätä, muokata | poistaa luonnos | keskitaso |
 | Tuotanto | Laatupoikkeamat | lisätä, sulkea | muokata, poistaa virheellinen | keskitaso |
 | Myynti | Yhteydenpitomerkinnät | lisätä | korjata tai poistaa virheellinen merkintä | keskitaso |

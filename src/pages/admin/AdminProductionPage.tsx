@@ -22,6 +22,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Choice } from '@/components/admin/CrmWorkspace';
+import { BlockerList, ParticipantList } from '@/components/admin/CorrectionTools';
+import { correctionError } from '@/lib/correctionRules';
 import { SEO } from '@/components/seo/SEO';
 import { dateTime, readAll } from '@/lib/crm';
 import { EMPTY_PRODUCTION, EXCEPTION_LABEL, PRODUCTION_QUEUES, exceptions, productionQueue, readiness, withoutArchived, type Delivery } from '@/lib/productionCenter';
@@ -75,7 +77,7 @@ function useAct() {
   return useMutation({
     mutationFn: async (fn: () => PromiseLike<{ error: { message: string } | null }>) => { const { error } = await fn(); if (error) throw new Error(error.message); },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['production_data'] }); qc.invalidateQueries({ queryKey: ['prod_detail'] }); qc.invalidateQueries({ queryKey: ['trainer_view'] }); qc.invalidateQueries({ queryKey: ['attendance'] }); qc.invalidateQueries({ queryKey: ['company_handoffs'] }); qc.invalidateQueries({ queryKey: ['flow_board'] }); qc.invalidateQueries({ queryKey: ['customer_register'] }); },
-    onError: (e: Error) => toast({ title: 'Tallennus ei onnistunut', description: e.message.includes('PROD_SESSION_NOT_ENDED') ? 'Toteuman voi kirjata vasta session päätyttyä.' : e.message.includes('PROD_BILLING_ACTUALS_REQUIRED') ? 'Laskutusvalmius vaatii kaikkien päättyneiden sessioiden toteumat.' : e.message.includes('PROD_ARCHIVE_BILLING_OPEN') ? 'Laskutus on kesken. Merkitse laskutetuksi ennen arkistointia.' : e.message.includes('PROD_ARCHIVE_NOT_ENDED') ? 'Arkistoida voi vasta, kun kaikki sessiot ovat päättyneet ja toteumat on kirjattu.' : e.message.includes('PROD_ARCHIVE') ? 'Arkistointi ei onnistunut. Tarkista käyttöoikeus ja yritä uudelleen.' : e.message, variant: 'destructive' }),
+    onError: (e: Error) => toast({ title: 'Tallennus ei onnistunut', description: correctionError(e.message) ?? (e.message.includes('PROD_SESSION_NOT_ENDED') ? 'Toteuman voi kirjata vasta session päätyttyä.' : e.message.includes('PROD_BILLING_ACTUALS_REQUIRED') ? 'Laskutusvalmius vaatii kaikkien päättyneiden sessioiden toteumat.' : e.message.includes('PROD_ARCHIVE_BILLING_OPEN') ? 'Laskutus on kesken. Merkitse laskutetuksi ennen arkistointia.' : e.message.includes('PROD_ARCHIVE_NOT_ENDED') ? 'Arkistoida voi vasta, kun kaikki sessiot ovat päättyneet ja toteumat on kirjattu.' : e.message.includes('PROD_ARCHIVE') ? 'Arkistointi ei onnistunut. Tarkista käyttöoikeus ja yritä uudelleen.' : e.message), variant: 'destructive' }),
   });
 }
 
@@ -266,11 +268,11 @@ function DeliveryDetail({ id, data, team, email, back }: { id: string; data: typ
     const [p, m, f] = await Promise.all(['prod_participants', 'prod_message_drafts', 'prod_feedback'].map(t => db.from(t).select('*').eq('delivery_id', id).order('created_at')));
     for (const r of [p, m, f]) if (r.error) throw r.error; return { participants: p.data as any[], drafts: m.data as any[], feedback: f.data as any[] };
   } });
-  const [s, setS] = useState({ title: '', start: '', end: '' }); const [editingSession, setEditingSession] = useState<string | null>(null); const [blk, setBlk] = useState(''); const [q, setQ] = useState({ severity: 'keskitaso', description: '' });
+  const [s, setS] = useState({ title: '', start: '', end: '' }); const [editingSession, setEditingSession] = useState<string | null>(null); const [q, setQ] = useState({ severity: 'keskitaso', description: '' });
   const [params, setParams] = useSearchParams();
   const tab = (params.get('valilehti') as CardTab | null) ?? 'yhteenveto';
   const goTab = (t: CardTab) => { const n = new URLSearchParams(params); n.set('valilehti', t); setParams(n); };
-  const [part, setPart] = useState(''); const [draft, setDraft] = useState({ audience: 'Osallistujat', subject: '', body: '' }); const [fb, setFb] = useState({ score: '5', comment: '' });
+  const [draft, setDraft] = useState({ audience: 'Osallistujat', subject: '', body: '' }); const [fb, setFb] = useState({ score: '5', comment: '' });
   if (!d) return <div><Button variant="ghost" onClick={back}><ArrowLeft className="mr-2 h-4 w-4" />Takaisin</Button><p>Toteutusta ei löydy tai sinulla ei ole siihen oikeutta.</p></div>;
   const sessions = data.sessions.filter(x => x.delivery_id === id).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const tasks = data.tasks.filter(x => x.delivery_id === id).sort((a, b) => (a.due_at ?? '9').localeCompare(b.due_at ?? '9'));
@@ -324,9 +326,8 @@ function DeliveryDetail({ id, data, team, email, back }: { id: string; data: typ
       onState={(t, to) => { const u = stateUpdate(t, to, new Date().toISOString()); if (u) act.mutate(() => db.from('prod_tasks').update(u).eq('id', t.id)); }}
       onDue={(t, v) => act.mutate(() => db.from('prod_tasks').update({ due_at: v ? local(`${v}T12:00`) : null }).eq('id', t.id))} />
 
-    <div id={BLOCKERS_ID} className="scroll-mt-4"><Section open={data.blockers.some(b => b.delivery_id === id && !b.resolved_at)} title="Estävät tekijät">
-      <ul className="text-sm">{data.blockers.filter(b => b.delivery_id === id).map(b => <li key={b.id} className="flex items-center justify-between py-1"><span className={b.resolved_at ? 'line-through text-muted-foreground' : ''}>{b.description} · <WorkspacePerson person={team.find(m => m.id === b.owner_id)} name={email(b.owner_id)} size="xs" /></span>{!b.resolved_at && <Button size="sm" variant="ghost" onClick={() => act.mutate(() => db.from('prod_blockers').update({ resolved_at: new Date().toISOString() }).eq('id', b.id))}>Ratkaistu</Button>}</li>)}</ul>
-      <form className="flex gap-2" onSubmit={e => { e.preventDefault(); act.mutate(() => db.from('prod_blockers').insert({ delivery_id: id, description: blk, owner_id: d.production_owner_id })); setBlk(''); }}><Input aria-label="Estävä tekijä" placeholder="Kuvaa estävä tekijä" value={blk} onChange={e => setBlk(e.target.value)} required /><Button variant="secondary">Lisää</Button></form>
+    <div id={BLOCKERS_ID} className="scroll-mt-4"><Section open title="Estävät tekijät">
+      <BlockerList deliveryId={id} ownerId={d.production_owner_id} blockers={data.blockers} team={team} email={email} act={act} />
     </Section></div></>}
 
     {show('tiedostot') && (() => { const order = data.orders?.find(o => o.id === d.order_id); return <div className="rounded-xl border bg-card p-4 shadow-card sm:p-5"><CustomerFiles scope={{ organizationId: order?.organization_id ?? null, deliveryId: id }} deliveries={[{ id, label: d.title }]} defaultGroup="ohjelma" person={email} /></div>; })()}
@@ -336,8 +337,7 @@ function DeliveryDetail({ id, data, team, email, back }: { id: string; data: typ
     </Section>
     </>}
     {show('osallistujat') && <><Section open title="Osallistujat – suoritus ja todistus">
-      <ul className="divide-y text-sm">{extra.data?.participants.filter(p => !p.removed_at).map(p => <li key={p.id} className="grid items-end gap-2 py-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_2rem]"><WorkspacePerson name={p.name} /><Choice label="Suoritus" value={p.completion_status} onChange={v => act.mutate(() => db.from('prod_participants').update({ completion_status: v }).eq('id', p.id))} options={COMPLETION} /><Choice label="Todistus" value={p.certificate_status} onChange={v => act.mutate(() => db.from('prod_participants').update({ certificate_status: v }).eq('id', p.id))} options={CERT} /><Button size="icon" variant="ghost" title="Poista osallistujalistalta" aria-label={`Poista osallistujalistalta: ${p.name}`} disabled={act.isPending} onClick={() => { if (window.confirm("Poistetaanko osallistuja tältä listalta? Aiemmat kirjaukset säilyvät.")) act.mutate(() => db.from("prod_participants").update({ removed_at: new Date().toISOString() }).eq("id", p.id)); }}><Trash2 className="h-4 w-4" /></Button></li>)}</ul>
-      <form className="flex gap-2" onSubmit={e => { e.preventDefault(); act.mutate(() => db.from('prod_participants').insert({ delivery_id: id, name: part })); setPart(''); }}><Input aria-label="Osallistujan nimi" placeholder="Osallistujan nimi" value={part} onChange={e => setPart(e.target.value)} required /><Button variant="secondary">Lisää</Button></form>
+      <ParticipantList deliveryId={id} participants={extra.data?.participants ?? []} act={act} completion={COMPLETION} certificate={CERT} />
     </Section>
     <Section title="Läsnäolo"><AttendancePanel deliveryId={id} sessions={sessions} /></Section></>}
 

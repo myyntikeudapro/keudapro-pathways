@@ -1,4 +1,5 @@
 import { salesFlow, type FlowState } from './companyFlow';
+import { liveOffers } from './correctionRules';
 import type { BoardRow } from './productionBoard';
 import { caseProgress, productionProgress, type WorkspaceProgress } from './workspaceProgress';
 import { capacityPending } from './stepChecks';
@@ -41,7 +42,8 @@ export type CaseStepInput = {
   /** Company cases only: whether a register customer (business ID) and its contact are linked. Omitted = not checked. */
   customer?: { organization: boolean; contact: boolean };
 };
-export function caseNextStep(i: CaseStepInput): NextStepState {
+export function caseNextStep(input: CaseStepInput): NextStepState {
+  const i = { ...input, offers: liveOffers(input.offers, input.offerId) };
   const step = resolveCaseNextStep(i);
   return { ...step, progress: caseProgress(i, step) };
 }
@@ -65,7 +67,7 @@ function resolveCaseNextStep(i: CaseStepInput): NextStepState {
     base.issues.push('Tilaajan yhteyshenkilö puuttuu – valitse ennen tilausta');
   }
   if (!order && (!offer || offer.status !== 'accepted')) return { ...base,
-    stage: !offer ? 'Tarjous puuttuu' : ({ draft: 'Tarjousluonnos', sent: 'Odottaa asiakkaan hyväksyntää', declined: 'Tarjous hylätty' }[offer.status] ?? 'Tarjouksen tila tuntematon'),
+    stage: !offer ? 'Tarjous puuttuu' : ({ draft: 'Tarjousluonnos', sent: 'Odottaa asiakkaan hyväksyntää', declined: 'Tarjous hylätty', withdrawn: 'Tarjous peruttu' }[offer.status] ?? 'Tarjouksen tila tuntematon'),
     action: task('offers', offer?.imported ? 'Tarkista tuotu tarjous' : offer?.status === 'sent' ? 'Tarkista asiakkaan hyväksyntä' : 'Tarkista tarjous') };
   if (i.personal || !i.company) return { ...base, stage: 'Myynnin jatkotoimet', action: task('offers', 'Avaa tarjouksen jatkotoimet') };
   if (!order) return { ...base, stage: 'Tarjous hyväksytty – tilaus puuttuu', action: task('order', 'Vahvista tilaus') };
