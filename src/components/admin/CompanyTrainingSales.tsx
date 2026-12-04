@@ -1,8 +1,6 @@
 import { LeadNextStep } from './CaseNextStep';
 import { useSearchParams } from 'react-router-dom';
 import { BillingPlanPanel } from './BillingPlanPanel';
-import { salesFlow } from '@/lib/companyFlow';
-import { FlowStepper } from './FlowStepper';
 import { WorkspacePerson } from "./WorkspacePerson";
 import { useEffect, useState } from 'react';
 import { PROMISE_EVENT } from './SalesCardParts';
@@ -131,12 +129,10 @@ function ProgrammeForm({ hasOffer, lead, snapshot, team, orders, handoffs, deliv
   const handoff = handoffs.find((h: any) => h.order_id === order);
   const handoffText = handoff?.company_programme_id === s?.id ? ({ submitted: 'Luovutettu, odottaa vastaanottoa', accepted: 'Tuotanto vastaanotti', returned: 'Palautettu täydennettäväksi' } as Record<string, string>)[handoff?.company_state] : undefined;
   const save = () => run(() => workflow.save(nextRevisionInput({ caseId: lead.id, current: s, text, promises, startsAt: start, endsAt: end, receiverId: receiver, trainerId: trainer, trainers: [email(trainer)] })), s ? 'Uusi revisio tallennettu ja luettu takaisin' : 'Ohjelmaluonnos tallennettu ja luettu takaisin');
-  const flow = salesFlow({ hasOffer, hasOrder: orders.length > 0, programmeSaved: !!s, programmeApproved: s?.state === 'approved', missing: s?.readiness.missing ?? [], attached: !!delivery, handoff: handoff?.company_programme_id === s?.id ? handoff?.company_state : null });
   const unsaved = !!s && (text.trim() !== (s.programme?.text ?? '').trim() || promises.trim() !== (s.promises ?? '').trim() || start !== local(s.programme?.startsAt) || end !== local(s.programme?.endsAt) || receiver !== (s.production_owner_id ?? '') || trainer !== (s.responsible_trainer_id ?? ''));
   const awaitingApproval = !!s && s.state !== 'approved';
   const submitted = handoff?.company_programme_id === s?.id && ['submitted', 'accepted'].includes(handoff?.company_state);
   return <div data-flow-task={awaitingApproval ? undefined : 'programme'} className="space-y-4">
-    <details className="text-sm"><summary className="cursor-pointer text-muted-foreground">Vaiheiden tilanne</summary><FlowStepper title="Yrityskoulutuksen eteneminen" flow={flow} showNext={false} /></details>
     <div className="flex flex-wrap items-center gap-2 text-sm">
       {s ? <><Badge variant="outline">Revisio {s.revision}</Badge><Badge variant={s.state === 'approved' ? 'default' : 'secondary'}>{s.state === 'approved' ? 'Ohjelma hyväksytty' : 'Luonnos'}</Badge>{s.readiness.ready ? <Badge>Aloitusvalmis</Badge> : <span className="text-muted-foreground">Aloitukselta puuttuu {s.readiness.missing.length}</span>}</> : <span className="text-muted-foreground">Ohjelmaa ei ole vielä tallennettu.</span>}
     </div>

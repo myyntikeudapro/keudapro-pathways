@@ -1,3 +1,7 @@
+## Visuaalinen prosessiohjaus
+- [x] Yhteinen etenemisjana ja puhelimella avattavat vaiheet; ei hyväksyntä- tai laskutusmuutoksia
+- [x] 60 vaihe-/regressiotestiä ja kirjautunut Attendon tietokone-/puhelintarkistus: kapasiteettikohde, toistopainallus, vaiheiden avaus, ei tallennuksia tai julkaisua
+
 ## Myyntikortti UX-2 (luonnos, ei Acceptia eikä julkaisua)
 - [x] 1) Asiakkaalle luvattu -ehdotus lähdelainauksin (PDF/sähköposti), ei automaattitallennusta, siirto nykyiseen lomakkeeseen
 - [x] 2) Ristiriidan Korjaa/Tarkista-kohde oikeaan välilehteen, lomakkeeseen ja kenttään (fokus), totuudenmukaiset esteet

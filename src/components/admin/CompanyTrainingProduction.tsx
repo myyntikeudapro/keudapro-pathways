@@ -1,7 +1,7 @@
 import { StepButton } from './StepButton';
 import { useAuth } from '@/hooks/useAuth';
 import { NextStep } from './NextStep';
-import { receiveHref, salesTaskHref, trainingTaskHref } from '@/lib/workspaceNextStep';
+import { caseNextStep, receiveHref, salesTaskHref, trainingTaskHref } from '@/lib/workspaceNextStep';
 import { useFlowTaskFocus } from '@/hooks/useFlowTaskFocus';
 import { WorkspacePerson } from "./WorkspacePerson";
 import { useState } from 'react';
@@ -89,8 +89,9 @@ function CapacityForm({ snap, onSaved, reload, canSave = true, onBehalf = false 
   const s0Machine = (ids?: string[]) => ids?.[0] ?? '';
   const shortId = (m: string) => `Kone ${m.slice(-4)}`;
   const capacityMissing = snap.readiness.missing.filter(m => !['handoff_not_accepted', 'preparation_tasks_open', 'blockers_open', 'confirmed_order_delivery_missing', 'programme_unapproved'].includes(m));
+  const capacityDone = !snap.readiness.missing.some(m => ['capacity_unapproved', 'capacity_shape', 'capacity_empty', 'stale_approval'].includes(m));
   return <div data-flow-task="capacity" className="space-y-4 border-t pt-3">
-    {!isEditor && <NextStep owner={snap.programme?.trainers?.[0]} step={{ stage: 'Kapasiteetin valmistelu', role: 'Vastuukouluttaja', ownerId: trainerId, issues: capacityMissing, action: { label: 'Tarkista osallistujamäärä ja kapasiteetti', href: capacityHref } }} />}
+    {!isEditor && <NextStep owner={snap.programme?.trainers?.[0]} step={{ stage: capacityDone ? 'Kapasiteetti hyväksytty' : 'Kapasiteetin valmistelu', role: 'Vastuukouluttaja', ownerId: trainerId, issues: capacityMissing, progress: { current: capacityDone ? -1 : 0, steps: [{ key: 'capacity', label: 'Kapasiteetti', done: capacityDone }] }, action: { label: 'Tarkista osallistujamäärä ja kapasiteetti', href: capacityHref } }} />}
     {snap.company_name !== undefined && <h3 className="break-words text-base font-semibold text-keuda-blue">{snap.company_name ?? 'Yrityksen nimi puuttuu'}</h3>}
     <div className="flex flex-wrap items-center gap-2 text-sm"><Badge variant="outline">Revisio {snap.revision}</Badge><span>{fmt(snap.programme?.startsAt)} – {fmt(snap.programme?.endsAt)}</span></div>
     <div className="text-sm"><WorkspacePerson person={{ id: trainerId }} name={snap.programme?.trainers?.[0] ?? "Vastuukouluttaja"} role="Vastuukouluttaja" /></div><p className="whitespace-pre-wrap text-sm">{snap.programme?.text}</p>
@@ -169,8 +170,11 @@ function HandoffCard({ item, mine, refresh }: { item: any; mine: boolean; refres
   const state = ({ submitted: 'Odottaa vastaanottoa', accepted: 'Vastaanotettu', returned: 'Palautettu' } as Record<string, string>)[row.company_state] ?? row.company_state;
   const stale = row.company_revision !== snap.revision;
   const critical = tasks.filter((t: any) => t.blocks_start);
+  const progress = caseNextStep({ leadId: snap.case_lead_id, company: true, offers: [], orders: [{ id: row.order_id }],
+    programme: { id: snap.id, approved: snap.state === 'approved', missing, ownerId: snap.production_owner_id, trainerId: snap.responsible_trainer_id },
+    handoff: { id: row.id, state: row.company_state, stale }, delivery: delivery ? { id: delivery.id } : null }).progress;
   return <article data-flow-task={`handoff-${row.id}`} className="space-y-3 rounded border p-3">
-    <NextStep owner={mine ? 'Oma tuotantovastuu' : null} step={{ stage: stale ? 'Luovutus koskee aiempaa revisiota' : state, role: row.company_state === 'returned' || stale ? 'Myyjä' : 'Tuotantovastaava', ownerId: row.company_state === 'returned' || stale ? snap.sales_owner_id : row.production_owner_id, waiting: !mine && row.company_state === 'submitted', issues: row.company_state === 'returned' ? [row.company_return_reason || 'Palautuksen syy puuttuu'] : missing, action: row.company_state === 'returned' || stale ? { label: 'Korjaa luovutuksen ohjelma', href: salesTaskHref(snap.case_lead_id, 'programme', undefined, row.order_id) } : row.company_state === 'accepted' && delivery ? { label: 'Avaa koulutuksen valmistelu', href: trainingTaskHref(delivery.id, 'aikataulu') } : { label: 'Tarkista vastaanoton tiedot', href: receiveHref(row.id) + '&tehtava=receive-review' } }} />
+    <NextStep owner={mine ? 'Oma tuotantovastuu' : null} step={{ progress, stage: stale ? 'Luovutus koskee aiempaa revisiota' : state, role: row.company_state === 'returned' || stale ? 'Myyjä' : 'Tuotantovastaava', ownerId: row.company_state === 'returned' || stale ? snap.sales_owner_id : row.production_owner_id, waiting: !mine && row.company_state === 'submitted', issues: row.company_state === 'returned' ? [row.company_return_reason || 'Palautuksen syy puuttuu'] : missing, action: row.company_state === 'returned' || stale ? { label: 'Korjaa luovutuksen ohjelma', href: salesTaskHref(snap.case_lead_id, 'programme', undefined, row.order_id) } : row.company_state === 'accepted' && delivery ? { label: 'Avaa koulutuksen valmistelu', href: trainingTaskHref(delivery.id, 'aikataulu') } : { label: 'Tarkista vastaanoton tiedot', href: receiveHref(row.id) + '&tehtava=receive-review' } }} />
     <div className="flex flex-wrap items-center gap-2"><strong>{delivery?.title ?? 'Toteutus'}</strong><Badge variant="outline">Revisio {row.company_revision}</Badge><Badge variant={row.company_state === 'accepted' ? 'default' : row.company_state === 'returned' ? 'destructive' : 'secondary'}>{state}</Badge>{snap.readiness.ready ? <Badge>Aloitusvalmis</Badge> : null}</div>
     {stale && <p className="text-sm text-destructive">Ohjelmasta on uudempi revisio {snap.revision}; tämä luovutus vaatii uuden luovutuksen.</p>}
     <div className="text-sm"><WorkspacePerson person={{ id: snap.responsible_trainer_id }} name={snap.programme?.trainers?.[0] ?? "Vastuukouluttaja"} role="Vastuukouluttaja" /></div><p className="whitespace-pre-wrap text-sm">{snap.programme?.text}</p>

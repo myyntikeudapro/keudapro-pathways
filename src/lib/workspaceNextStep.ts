@@ -1,11 +1,13 @@
 import { salesFlow, type FlowState } from './companyFlow';
 import type { BoardRow } from './productionBoard';
+import { caseProgress, productionProgress, type WorkspaceProgress } from './workspaceProgress';
 
 export type NextTask = 'offers' | 'order' | 'programme' | 'capacity' | 'attach' | 'handoff' | 'receive';
 export type NextStepState = {
   stage: string; role: string; ownerId?: string | null; waiting?: boolean;
   action?: { label: string; href: string }; issues: string[]; flow?: FlowState;
   billingHref?: string; complete?: boolean;
+  progress?: WorkspaceProgress;
 };
 export function salesTaskHref(leadId: string, task: NextTask, offerId?: string, orderId?: string) {
   return `/admin/myynti?${new URLSearchParams({ tab: 'leads', asiakas: leadId, tehtava: task,
@@ -38,6 +40,10 @@ export type CaseStepInput = {
   customer?: { organization: boolean; contact: boolean };
 };
 export function caseNextStep(i: CaseStepInput): NextStepState {
+  const step = resolveCaseNextStep(i);
+  return { ...step, progress: caseProgress(i, step) };
+}
+function resolveCaseNextStep(i: CaseStepInput): NextStepState {
   const base: NextStepState = { stage: 'Tarjouksen tarkistus', role: 'Myyjä', ownerId: i.ownerId, waiting: !!i.ownerId && !!i.viewerId && i.ownerId !== i.viewerId, issues: i.ownerId ? [] : ['Myyntivastuuhenkilö puuttuu'] };
   const offer = chooseRelated(i.offers, i.offerId);
   const orders = offer ? i.orders.filter(o => o.offerId === offer.id) : i.orders;
@@ -89,7 +95,7 @@ export function caseNextStep(i: CaseStepInput): NextStepState {
 /** Production guidance uses the existing board calculation, not a new readiness rule. */
 export function productionNextStep(row: BoardRow, billingHref?: string): NextStepState {
   const labels: Record<string, string> = { aikataulu: 'Lisää sessiot ja kouluttajat', tehtavat: 'Tarkista valmistelutehtävät', toteumat: 'Avaa toteumien tarkistus', laatu: 'Tarkista laatu ja palaute', yhteenveto: 'Tarkista koulutuksen aikataulu' };
-  return { stage: row.stage, role: 'Tuotantovastaava', ownerId: row.ownerId, issues: [row.reason], billingHref,
+  return { stage: row.stage, role: 'Tuotantovastaava', ownerId: row.ownerId, issues: [row.reason], billingHref, progress: productionProgress(row),
     complete: row.stage === 'peruttu', action: row.stage === 'peruttu' ? undefined : {
       label: labels[row.tab], href: trainingTaskHref(row.id, row.tab === 'yhteenveto' ? 'aikataulu' : row.tab) } };
 }
