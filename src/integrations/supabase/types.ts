@@ -3495,6 +3495,8 @@ export type Database = {
           owner_id: string | null
           owner_role: string
           scope: string
+          started_at: string | null
+          started_by: string | null
           template_task_id: string | null
           title: string
         }
@@ -3514,6 +3516,8 @@ export type Database = {
           owner_id?: string | null
           owner_role: string
           scope: string
+          started_at?: string | null
+          started_by?: string | null
           template_task_id?: string | null
           title: string
         }
@@ -3532,6 +3536,8 @@ export type Database = {
           owner_id?: string | null
           owner_role?: string
           scope?: string
+          started_at?: string | null
+          started_by?: string | null
           template_task_id?: string | null
           title?: string
         }

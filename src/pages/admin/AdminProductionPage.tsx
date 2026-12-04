@@ -7,6 +7,7 @@ import { BillingPlanPanel } from '@/components/admin/BillingPlanPanel';
 import { WorkspaceHeader, headerGhost } from '@/components/admin/WorkspaceHeader';
 import { WorkspaceNav } from "@/components/admin/WorkspaceNav";
 import { AttendancePanel } from '@/components/admin/AttendancePanel';
+import { stateUpdate } from '@/lib/prepTasks';
 import { PrepTasks, BLOCKERS_ID, gapAction, gapTab } from '@/components/admin/PrepTasks';
 import { WorkspaceIdentity, WorkspacePerson } from "@/components/admin/WorkspacePerson";
 import { useState, type FormEvent, type ReactNode } from 'react';
@@ -316,6 +317,7 @@ function DeliveryDetail({ id, data, team, email, back }: { id: string; data: typ
 
     {show('tehtavat') && <><PrepTasks tasks={tasks} gaps={r.gaps} team={team} email={email} pending={act.isPending} goTab={goTab}
       onToggle={t => act.mutate(() => db.from('prod_tasks').update({ completed_at: t.completed_at ? null : new Date().toISOString() }).eq('id', t.id))}
+      onState={(t, to) => { const u = stateUpdate(t, to, new Date().toISOString()); if (u) act.mutate(() => db.from('prod_tasks').update(u).eq('id', t.id)); }}
       onDue={(t, v) => act.mutate(() => db.from('prod_tasks').update({ due_at: v ? local(`${v}T12:00`) : null }).eq('id', t.id))} />
 
     <div id={BLOCKERS_ID} className="scroll-mt-4"><Section open={data.blockers.some(b => b.delivery_id === id && !b.resolved_at)} title="Estävät tekijät">
