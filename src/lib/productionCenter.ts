@@ -67,18 +67,26 @@ export function exceptions(d: ProductionData, now: Date): ProductionException[] 
   return out;
 }
 
-export type Readiness = { ready: boolean; missing: string[]; firstStart: string | null };
+/** One open start condition and where it is fixed: the schedule, a preparation task or an open blocker. */
+export type StartGap = { kind: 'schedule' | 'trainer' | 'task' | 'blocker'; label: string; taskId?: string };
+export function startGaps(d: ProductionData, deliveryId: string): StartGap[] {
+  const sessions = d.sessions.filter(s => s.delivery_id === deliveryId);
+  const booked = new Set(activeBookings(d).map(b => b.session_id));
+  const gaps: StartGap[] = [];
+  if (!sessions.length) gaps.push({ kind: 'schedule', label: 'Sessioita ei ole aikataulutettu' });
+  const noTrainer = sessions.filter(s => !booked.has(s.id)).length;
+  if (noTrainer) gaps.push({ kind: 'trainer', label: `${noTrainer} sessiolta puuttuu kouluttaja` });
+  const open = d.tasks.filter(t => t.delivery_id === deliveryId && t.blocks_start && !t.completed_at).sort((a, b) => (a.due_at ?? '9').localeCompare(b.due_at ?? '9') || a.title.localeCompare(b.title, 'fi'));
+  for (const t of open) gaps.push({ kind: 'task', label: t.title, taskId: t.id });
+  const blockers = d.blockers.filter(b => b.delivery_id === deliveryId && !b.resolved_at).length;
+  if (blockers) gaps.push({ kind: 'blocker', label: `${blockers} avointa estävää tekijää` });
+  return gaps;
+}
+export type Readiness = { ready: boolean; missing: string[]; firstStart: string | null; gaps: StartGap[] };
 export function readiness(d: ProductionData, deliveryId: string): Readiness {
   const sessions = d.sessions.filter(s => s.delivery_id === deliveryId).sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
-  const booked = new Set(activeBookings(d).map(b => b.session_id));
-  const missing: string[] = [];
-  if (!sessions.length) missing.push('Sessioita ei ole aikataulutettu');
-  const noTrainer = sessions.filter(s => !booked.has(s.id)).length;
-  if (noTrainer) missing.push(`${noTrainer} sessiolta puuttuu kouluttaja`);
-  for (const t of d.tasks) if (t.delivery_id === deliveryId && t.blocks_start && !t.completed_at) missing.push(t.title);
-  const blockers = d.blockers.filter(b => b.delivery_id === deliveryId && !b.resolved_at).length;
-  if (blockers) missing.push(`${blockers} avointa estävää tekijää`);
-  return { ready: missing.length === 0, missing, firstStart: sessions[0]?.starts_at ?? null };
+  const gaps = startGaps(d, deliveryId);
+  return { ready: gaps.length === 0, missing: gaps.map(g => g.label), firstStart: sessions[0]?.starts_at ?? null, gaps };
 }
 
 export const PRODUCTION_QUEUES: Record<string, string> = {

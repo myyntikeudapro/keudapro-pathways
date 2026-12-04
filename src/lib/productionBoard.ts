@@ -42,7 +42,8 @@ export function boardRow(d: ProductionData, id: string, now: Date): BoardRow {
   if (r.ready) return { ...base, stage: 'aloitusvalmis', tone: exc.length ? 'warn' : 'ok', reason: exc.length ? `Valmis, ${exc.length} poikkeamaa` : 'Kaikki aloitusehdot kunnossa', next: exc.length ? 'Tarkista poikkeamat' : 'Odottaa aloitusta', tab: exc.length ? 'tehtavat' : 'yhteenveto' };
   const tone: Tone = exc.length || daysTo <= TRAINER_LEAD_DAYS ? 'risk' : daysTo <= 2 * TRAINER_LEAD_DAYS ? 'warn' : 'ok';
   const first = r.missing[0] ?? '';
-  const tab: CardTab = /kouluttaja|Sessio/.test(first) ? 'aikataulu' : 'tehtavat';
+  const firstKind = r.gaps[0]?.kind;
+  const tab: CardTab = firstKind === 'schedule' || firstKind === 'trainer' ? 'aikataulu' : 'tehtavat';
   return { ...base, stage: 'valmistelu', tone, reason: `${r.missing.length} aloitusehtoa puuttuu${Number.isFinite(daysTo) ? `, alkuun ${Math.max(0, Math.ceil(daysTo))} pv` : ''}`, next: first, tab };
 }
 

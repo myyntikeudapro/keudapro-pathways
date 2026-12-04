@@ -7,7 +7,7 @@ import { BillingPlanPanel } from '@/components/admin/BillingPlanPanel';
 import { WorkspaceHeader, headerGhost } from '@/components/admin/WorkspaceHeader';
 import { WorkspaceNav } from "@/components/admin/WorkspaceNav";
 import { AttendancePanel } from '@/components/admin/AttendancePanel';
-import { WorkspaceSummary as SummaryCard } from "@/components/admin/WorkspaceSummary";
+import { PrepTasks, BLOCKERS_ID, gapAction, gapTab } from '@/components/admin/PrepTasks';
 import { WorkspaceIdentity, WorkspacePerson } from "@/components/admin/WorkspacePerson";
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
@@ -22,7 +22,7 @@ import { Choice } from '@/components/admin/CrmWorkspace';
 import { SEO } from '@/components/seo/SEO';
 import { dateTime, readAll } from '@/lib/crm';
 import { EMPTY_PRODUCTION, EXCEPTION_LABEL, PRODUCTION_QUEUES, exceptions, productionQueue, readiness, withoutArchived, type Delivery } from '@/lib/productionCenter';
-import { AlertTriangle, ArrowLeft, CheckCircle2, ClipboardList, Activity, ArchiveRestore, Loader2, LogOut, RefreshCw, ChevronDown, UserRound, Users, Layers, Pencil, Trash2, X, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, ClipboardList, Activity, ArchiveRestore, Loader2, LogOut, RefreshCw, ChevronDown, Users, Layers, Pencil, Trash2, X, type LucideIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { ProductionDaily, TrainerLoad } from '@/components/admin/ProductionDaily';
 import { PAYMENT_LABEL, PRODUCTION_SECTIONS, productionSection } from '@/lib/productionStatus';
@@ -282,18 +282,25 @@ function DeliveryDetail({ id, data, team, email, back }: { id: string; data: typ
   return <article className="space-y-5">
     <Button variant="ghost" onClick={back}><ArrowLeft className="mr-2 h-4 w-4" />Kaikki toteutukset</Button>
     <NextStep step={productionNextStep(row, data.orders.find(o => o.id === d.order_id) ? `/admin/tuotanto?${new URLSearchParams({ toteutus: id, valilehti: 'toteumat' })}` : undefined)} owner={email(d.production_owner_id)} />
-    <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border bg-card p-4 shadow-card sm:p-5"><div><h2 className="text-2xl font-bold text-keuda-navy-section">{d.title}</h2>{d.archived_at && <Badge variant="outline" className="mt-1">Arkistoitu {dateTime(d.archived_at)}</Badge>}<p className="mt-1 text-sm text-muted-foreground">Pohja {d.template_key} · luotu {dateTime(d.created_at)} · myynnin vastuu {email(d.sales_owner_id)}</p></div>
-      <div className="grid w-full gap-2 sm:w-auto sm:grid-cols-2"><Choice label="Tuotannon tila" value={d.production_status} onChange={v => act.mutate(() => db.from('prod_deliveries').update({ production_status: v }).eq('id', id))} options={STATUS} /><Choice label="Tuotannon vastuuhenkilö" value={d.production_owner_id} onChange={v => act.mutate(() => db.from('prod_deliveries').update({ production_owner_id: v }).eq('id', id))} options={staff.length ? staff : [[d.production_owner_id, email(d.production_owner_id)]]} /></div></div>
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <SummaryCard icon={Activity} label="Tuotannon tila" value={STATUS.find(x => x[0] === d.production_status)?.[1] ?? d.production_status} meta={r.firstStart ? `Alkaa ${dateTime(r.firstStart)}` : 'Ei aikataulua'} />
-      <SummaryCard icon={UserRound} tone="accent" label="Vastuuhenkilö" person={team.find(m => m.id === d.production_owner_id) ?? { id: d.production_owner_id, email: email(d.production_owner_id) }} value={email(d.production_owner_id)} meta="Tuotannon vastuu" />
-      <SummaryCard icon={CheckCircle2} tone={r.ready ? 'ok' : 'warn'} label="Aloitusvalmius" value={r.ready ? 'Valmis' : 'Ei valmis'} meta={r.ready ? 'Kaikki edellytykset kunnossa' : `${r.missing.length} puuttuu`} />
-      <SummaryCard icon={AlertTriangle} tone={exc.length ? 'risk' : 'ok'} label="Poikkeamat" value={exc.length} meta={exc.length ? 'Vaatii toimenpiteitä' : 'Ei avoimia'} />
-    </div>
+    <header className="rounded-xl border border-l-4 border-l-keuda-blue bg-card p-4 shadow-card sm:p-5">
+      <h2 className="break-words text-xl font-bold text-keuda-navy-section sm:text-2xl">{d.title}</h2>
+      {d.archived_at && <Badge variant="outline" className="mt-1">Arkistoitu {dateTime(d.archived_at)}</Badge>}
+      <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-3 text-sm">
+        <div><dt className="text-xs text-muted-foreground">Alkaa</dt><dd className="font-medium">{r.firstStart ? dateTime(r.firstStart) : 'Ei aikataulua'}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Tuotannon tila</dt><dd className="font-medium">{STATUS.find(x => x[0] === d.production_status)?.[1] ?? d.production_status}</dd></div>
+        <div><dt className="text-xs text-muted-foreground">Vastuuhenkilö</dt><dd className="font-medium"><WorkspacePerson person={team.find(m => m.id === d.production_owner_id)} name={email(d.production_owner_id)} size="xs" /></dd></div>
+        <div><dt className="text-xs text-muted-foreground">Aloitusvalmius</dt><dd>{r.ready ? <span className="inline-flex items-center gap-1 font-medium text-ws-ok"><CheckCircle2 className="h-4 w-4" />Valmis</span>
+          : <Button variant="link" className="h-auto p-0 font-semibold text-ws-warn" onClick={() => goTab(gapTab(r.gaps[0]))}><AlertTriangle className="mr-1 h-4 w-4" />{r.gaps.length} puuttuu – näytä</Button>}</dd></div>
+        {exc.length > 0 && <div><dt className="text-xs text-muted-foreground">Poikkeamat</dt><dd><Button variant="link" className="h-auto p-0 font-semibold text-destructive" onClick={() => goTab('yhteenveto')}>{exc.length} avointa – näytä</Button></dd></div>}
+      </dl>
+      <details className="mt-3 border-t pt-3 text-sm"><summary className="cursor-pointer text-muted-foreground">Muuta tilaa tai vastuuhenkilöä</summary>
+        <div className="mt-3 grid max-w-xl gap-2 sm:grid-cols-2"><Choice label="Tuotannon tila" value={d.production_status} onChange={v => act.mutate(() => db.from('prod_deliveries').update({ production_status: v }).eq('id', id))} options={STATUS} /><Choice label="Tuotannon vastuuhenkilö" value={d.production_owner_id} onChange={v => act.mutate(() => db.from('prod_deliveries').update({ production_owner_id: v }).eq('id', id))} options={staff.length ? staff : [[d.production_owner_id, email(d.production_owner_id)]]} /></div>
+        <p className="mt-2 text-xs text-muted-foreground">Pohja {d.template_key} · luotu {dateTime(d.created_at)} · myynnin vastuu {email(d.sales_owner_id)}</p></details>
+    </header>
 
     <div role="tablist" aria-label="Koulutuskortin osiot" className="flex gap-1 overflow-x-auto rounded-xl border bg-card p-1 shadow-card">{TABS.map(([k, label]) => <Button key={k} role="tab" aria-selected={tab === k} size="sm" variant={tab === k ? 'default' : 'ghost'} className="shrink-0" onClick={() => goTab(k)}>{label}</Button>)}</div>
     {show('yhteenveto') && <>
-    <div className={`rounded-xl border border-l-4 p-4 shadow-card sm:p-5 ${r.ready ? 'border-l-ws-ok bg-ws-ok-light' : 'border-l-ws-warn bg-ws-warn-light'}`}><h3 className={`flex items-center gap-2 text-lg font-semibold ${r.ready ? 'text-ws-ok' : 'text-ws-warn'}`}>{r.ready ? <CheckCircle2 className="h-5 w-5" /> : <AlertTriangle className="h-5 w-5" />}{r.ready ? 'Aloitusvalmis' : 'Ei aloitusvalmis'}</h3>{!r.ready && <ul className="mt-2 list-disc space-y-0.5 pl-6 text-sm text-foreground">{r.missing.map(m => <li key={m}>{m}</li>)}</ul>}</div>
+    <div className={`rounded-xl border border-l-4 p-4 shadow-card sm:p-5 ${r.ready ? 'border-l-ws-ok bg-ws-ok-light' : 'border-l-ws-warn bg-ws-warn-light'}`}><h3 className={`flex items-center gap-2 text-lg font-semibold ${r.ready ? 'text-ws-ok' : 'text-ws-warn'}`}>{r.ready ? <CheckCircle2 className="h-5 w-5" /> : <AlertTriangle className="h-5 w-5" />}{r.ready ? 'Aloitusvalmis' : 'Ei aloitusvalmis'}</h3>{!r.ready && <ul className="mt-3 space-y-1.5 text-sm text-foreground">{r.gaps.map((g, i) => <li key={i} className="flex flex-wrap items-center justify-between gap-2 border-t border-ws-warn/20 pt-1.5 first:border-t-0 first:pt-0"><span className="min-w-0 break-words">{g.label}</span><Button size="sm" variant="outline" className="bg-background" onClick={() => goTab(gapTab(g))}>{gapAction(g)}</Button></li>)}</ul>}</div>
     {exc.length > 0 && <div className="rounded-xl border border-destructive/40 border-l-4 border-l-destructive bg-ws-risk-light p-4 shadow-card sm:p-5"><h3 className="flex items-center gap-2 text-lg font-semibold text-destructive"><AlertTriangle className="h-5 w-5" />Poikkeamat ({exc.length})</h3><ul className="mt-2 space-y-1.5 text-sm">{exc.map(e => <li key={e.key}><Badge variant="destructive" className="mr-2">{EXCEPTION_LABEL[e.kind]}</Badge>{e.label} <span className="text-xs text-muted-foreground">· <WorkspacePerson person={team.find(m => m.id === e.ownerId)} name={email(e.ownerId)} size="xs" /></span></li>)}</ul></div>}
     </>}
     {show('aikataulu') && <Section open title="Sessiot ja kouluttajavaraukset">
@@ -307,14 +314,14 @@ function DeliveryDetail({ id, data, team, email, back }: { id: string; data: typ
         <Input aria-label="Session nimi" placeholder="Session nimi" value={s.title} onChange={e => setS({ ...s, title: e.target.value })} required /><Input aria-label="Alkaa" type="datetime-local" value={s.start} onChange={e => setS({ ...s, start: e.target.value })} required /><Input aria-label="Päättyy" type="datetime-local" value={s.end} onChange={e => setS({ ...s, end: e.target.value })} required /><Button variant="secondary" disabled={act.isPending}>{editingSession ? 'Tallenna sessio' : 'Lisää sessio'}</Button>{editingSession && <Button type="button" variant="ghost" onClick={() => { setEditingSession(null); setS({ title: '', start: '', end: '' }); }}>Peruuta muokkaus</Button>}</form>
     </Section>}
 
-    {show('tehtavat') && <><Section open title="Valmistelutehtävät">
-      {(['general', 'specific'] as const).map(scope => <div key={scope}><h4 className="text-xs font-medium uppercase text-muted-foreground">{scope === 'general' ? 'Yleinen prosessisääntö' : 'Toteutustyypin erityisvaatimus'}</h4><ul className="divide-y text-sm">{tasks.filter(t => t.scope === scope).map(t => { const late = !t.completed_at && t.due_at && Date.parse(t.due_at) < Date.now(); return <li key={t.id} className="grid grid-cols-[1rem_minmax(0,1fr)] items-center gap-3 py-2 sm:flex"><input type="checkbox" aria-label={`Merkitse tehdyksi: ${t.title}`} checked={!!t.completed_at} onChange={() => act.mutate(() => db.from('prod_tasks').update({ completed_at: t.completed_at ? null : new Date().toISOString() }).eq('id', t.id))} className="h-4 w-4" /><span className="min-w-0 flex-1 break-words"><span className={t.completed_at ? 'line-through' : ''}>{t.title}</span>{t.blocks_start && <Badge variant="outline" className="ml-2">Estää aloituksen</Badge>}<span className={`block text-xs ${late ? 'text-destructive' : 'text-muted-foreground'}`}><WorkspacePerson person={team.find(m => m.id === t.owner_id)} name={email(t.owner_id)} size="xs" /> · {t.due_at ? `määräaika ${dateTime(t.due_at)}` : 'määräaika lasketaan, kun sessiot on aikataulutettu'}{(t as any).due_manual ? ' · asetettu käsin' : ''}</span></span><input key={t.due_at ?? 'none'} type="date" aria-label={`Määräaika: ${t.title}`} className="col-start-2 h-8 w-full min-w-0 rounded-md border border-input bg-background px-2 text-xs sm:w-36" defaultValue={t.due_at ? new Date(t.due_at).toLocaleDateString('sv-SE', { timeZone: 'Europe/Helsinki' }) : ''} onChange={e => { const v = e.target.value; const cur = t.due_at ? new Date(t.due_at).toLocaleDateString('sv-SE', { timeZone: 'Europe/Helsinki' }) : ''; if (!v || v === cur) return; act.mutate(() => db.from('prod_tasks').update({ due_at: local(`${v}T12:00`) }).eq('id', t.id)); }} />{(t as any).due_manual && <Button size="sm" variant="ghost" onClick={() => act.mutate(() => db.from('prod_tasks').update({ due_at: null }).eq('id', t.id))}>Palauta automaattinen</Button>}</li>; })}</ul></div>)}
-    </Section>
+    {show('tehtavat') && <><PrepTasks tasks={tasks} gaps={r.gaps} team={team} email={email} pending={act.isPending} goTab={goTab}
+      onToggle={t => act.mutate(() => db.from('prod_tasks').update({ completed_at: t.completed_at ? null : new Date().toISOString() }).eq('id', t.id))}
+      onDue={(t, v) => act.mutate(() => db.from('prod_tasks').update({ due_at: v ? local(`${v}T12:00`) : null }).eq('id', t.id))} />
 
-    <Section title="Estävät tekijät">
+    <div id={BLOCKERS_ID} className="scroll-mt-4"><Section open={data.blockers.some(b => b.delivery_id === id && !b.resolved_at)} title="Estävät tekijät">
       <ul className="text-sm">{data.blockers.filter(b => b.delivery_id === id).map(b => <li key={b.id} className="flex items-center justify-between py-1"><span className={b.resolved_at ? 'line-through text-muted-foreground' : ''}>{b.description} · <WorkspacePerson person={team.find(m => m.id === b.owner_id)} name={email(b.owner_id)} size="xs" /></span>{!b.resolved_at && <Button size="sm" variant="ghost" onClick={() => act.mutate(() => db.from('prod_blockers').update({ resolved_at: new Date().toISOString() }).eq('id', b.id))}>Ratkaistu</Button>}</li>)}</ul>
       <form className="flex gap-2" onSubmit={e => { e.preventDefault(); act.mutate(() => db.from('prod_blockers').insert({ delivery_id: id, description: blk, owner_id: d.production_owner_id })); setBlk(''); }}><Input aria-label="Estävä tekijä" placeholder="Kuvaa estävä tekijä" value={blk} onChange={e => setBlk(e.target.value)} required /><Button variant="secondary">Lisää</Button></form>
-    </Section></>}
+    </Section></div></>}
 
     {show('laatu') && <><Section open title="Laatupoikkeamat">
       <ul className="text-sm">{data.quality.filter(x => x.delivery_id === id).map(x => <li key={x.id} className="flex items-center justify-between py-1"><span className={x.closed_at ? 'line-through text-muted-foreground' : ''}><Badge variant="outline" className="mr-2">{x.severity}</Badge>{x.description}</span>{!x.closed_at && <Button size="sm" variant="ghost" onClick={() => act.mutate(() => db.from('prod_quality_issues').update({ closed_at: new Date().toISOString(), corrective_action: 'Korjattu' }).eq('id', x.id))}>Sulje</Button>}</li>)}</ul>
