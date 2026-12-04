@@ -135,3 +135,10 @@
 
 ## Tuotannon luovutukset vaiheittain
 - [x] Luovutuskortti numeroituna vaihelistana (vastaanotto, kouluttaja, osallistujamäärä, asiakasviesti, valmistelu), yksinkertaistettu kapasiteettilomake ja liian aikaisen etenemisen ilmoitukset; 7 sääntötestiä ja selainkoe 1280/390 px ilman tallennuksia. Esikatselussa, ei julkaistu.
+
+## Kopiointi ja koulutuksen nimi (4.12.2026)
+- [x] 1) Tarjous → uusi tarjousluonnos (ei hyväksyntää, päiviä eikä tilausta); painikkeet tarkistettu Attendon kortilla, kopiota ei tallennettu oikeaan dataan
+- [x] 2) Koulutusohjelma: tekstin kopiointi aiemmasta ohjelmasta lomakkeelle (tallennus ja hyväksyntä ennallaan); ei selaintestattu, koska Attendon ohjelma on jo luovutettu
+- [x] 3) Koulutustoteutus: sessiorunko aiemmasta toteutuksesta valitulle alkamispäivälle; työtilassa vasta yksi toteutus, joten vain tyhjä tila ja laskenta testattu
+- [x] 4) Nimen muokkaus: koulutuskortti (ehdotus tarjouksen nimestä) ja tarjous; uudet toteutukset nimetään tarjouksen mukaan
+- [ ] Myöhemmin: laskutussuunnitelman eräjaon ja viestiluonnosten kopiointi

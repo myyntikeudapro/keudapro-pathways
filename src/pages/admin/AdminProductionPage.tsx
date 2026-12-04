@@ -8,6 +8,7 @@ import { WorkspaceHeader, headerGhost } from '@/components/admin/WorkspaceHeader
 import { WorkspaceNav } from "@/components/admin/WorkspaceNav";
 import { AttendancePanel } from '@/components/admin/AttendancePanel';
 import { stateUpdate } from '@/lib/prepTasks';
+import { SessionCopy, TrainingNameEdit } from '@/components/admin/TrainingCopyTools';
 import { PrepTasks, BLOCKERS_ID, gapAction, gapTab } from '@/components/admin/PrepTasks';
 import { WorkspaceIdentity, WorkspacePerson } from "@/components/admin/WorkspacePerson";
 import { useState, type FormEvent, type ReactNode } from 'react';
@@ -284,7 +285,8 @@ function DeliveryDetail({ id, data, team, email, back }: { id: string; data: typ
     <Button variant="ghost" onClick={back}><ArrowLeft className="mr-2 h-4 w-4" />Kaikki toteutukset</Button>
     <NextStep step={productionNextStep(row, data.orders.find(o => o.id === d.order_id) ? `/admin/tuotanto?${new URLSearchParams({ toteutus: id, valilehti: 'toteumat' })}` : undefined)} owner={email(d.production_owner_id)} />
     <header className="rounded-xl border border-l-4 border-l-keuda-blue bg-card p-4 shadow-card sm:p-5">
-      <h2 className="break-words text-xl font-bold text-keuda-navy-section sm:text-2xl">{d.title}</h2>
+      <div className="flex flex-wrap items-start justify-between gap-2"><h2 className="min-w-0 break-words text-xl font-bold text-keuda-navy-section sm:text-2xl">{d.title}</h2>
+        {!d.archived_at && <TrainingNameEdit key={d.title} delivery={d} pending={act.isPending} onSave={title => act.mutate(() => db.from('prod_deliveries').update({ title }).eq('id', id))} />}</div>
       {d.archived_at && <Badge variant="outline" className="mt-1">Arkistoitu {dateTime(d.archived_at)}</Badge>}
       <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-3 text-sm">
         <div><dt className="text-xs text-muted-foreground">Alkaa</dt><dd className="font-medium">{r.firstStart ? dateTime(r.firstStart) : 'Ei aikataulua'}</dd></div>
@@ -311,6 +313,7 @@ function DeliveryDetail({ id, data, team, email, back }: { id: string; data: typ
           <Button size="sm" variant="outline" aria-label={`Muokkaa sessiota: ${x.title}`} disabled={held || act.isPending} onClick={() => { setEditingSession(x.id); setS({ title: x.title, start: helsinkiLocal(x.starts_at), end: helsinkiLocal(x.ends_at) }); }}><Pencil className="mr-1.5 h-4 w-4" aria-hidden />Muokkaa nimeä ja aikaa</Button>
           <Button size="icon" variant="outline" title="Poista sessio" aria-label={`Poista sessio: ${x.title}`} disabled={held || act.isPending} onClick={() => { if (window.confirm('Poistetaanko sessio ja sen varaukset? Kirjattua toteumaa ei voi poistaa tästä.')) act.mutate(() => db.from('prod_sessions').delete().eq('id', x.id)); }}><Trash2 className="h-4 w-4" /></Button>
           {!held && Date.parse(x.ends_at) < Date.now() && <Button size="sm" variant="outline" onClick={() => act.mutate(() => db.from('prod_actuals').insert({ session_id: x.id, held: true, hours: (Date.parse(x.ends_at) - Date.parse(x.starts_at)) / 3_600_000, attendees: extra.data?.participants.filter(p => !p.removed_at).length ?? 0 }))}>Kirjaa toteuma</Button>}</span></li>; })}</ul>
+      {!d.archived_at && <SessionCopy deliveryId={id} deliveries={data.deliveries} sessions={data.sessions} pending={act.isPending} onAdd={async plan => { try { const seq = Math.max(0, ...sessions.map(x => x.seq)); await act.mutateAsync(() => db.from('prod_sessions').insert(plan.map((p, i) => ({ delivery_id: id, seq: seq + i + 1, ...p })))); } catch { /* The mutation shows the error. */ } }} />}
       <form className="grid gap-2 sm:grid-cols-4" onSubmit={async e => { e.preventDefault(); try { await act.mutateAsync(() => { const input = sessionInput(s.title, s.start, s.end); return editingSession ? db.from('prod_sessions').update(input).eq('id', editingSession) : db.from('prod_sessions').insert({ delivery_id: id, seq: Math.max(0, ...sessions.map(x => x.seq)) + 1, ...input }); }); setS({ title: '', start: '', end: '' }); setEditingSession(null); } catch { /* The mutation shows the error and preserves the input. */ } }}>
         <Input aria-label="Session nimi" placeholder="Session nimi" value={s.title} onChange={e => setS({ ...s, title: e.target.value })} required /><Input aria-label="Alkaa" type="datetime-local" value={s.start} onChange={e => setS({ ...s, start: e.target.value })} required /><Input aria-label="Päättyy" type="datetime-local" value={s.end} onChange={e => setS({ ...s, end: e.target.value })} required /><Button variant="secondary" disabled={act.isPending}>{editingSession ? 'Tallenna sessio' : 'Lisää sessio'}</Button>{editingSession && <Button type="button" variant="ghost" onClick={() => { setEditingSession(null); setS({ title: '', start: '', end: '' }); }}>Peruuta muokkaus</Button>}</form>
     </Section>}

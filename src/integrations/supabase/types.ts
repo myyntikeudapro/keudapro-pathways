@@ -1513,6 +1513,7 @@ export type Database = {
       crm_offers: {
         Row: {
           amount: number
+          copied_from_offer_id: string | null
           created_at: string
           created_by: string | null
           expected_close: string
@@ -1525,6 +1526,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           amount: number
+          copied_from_offer_id?: string | null
           created_at?: string
           created_by?: string | null
           expected_close: string
@@ -1536,6 +1538,7 @@ export type Database = {
         }
         Update: {
           amount?: number
+          copied_from_offer_id?: string | null
           created_at?: string
           created_by?: string | null
           expected_close?: string
@@ -4085,6 +4088,10 @@ export type Database = {
       }
       crm_contract_lines: { Args: { p: Json }; Returns: Json }
       crm_contract_text: { Args: { p: string }; Returns: string }
+      crm_copy_offer: {
+        Args: { p_lead: string; p_offer: string }
+        Returns: string
+      }
       crm_create_contact: {
         Args: { p: Json; p_op_key: string; p_organization_id: string }
         Returns: Json

@@ -1,4 +1,5 @@
 import { LeadNextStep } from './CaseNextStep';
+import { ProgrammeCopy } from './TrainingCopyTools';
 import { useSearchParams } from 'react-router-dom';
 import { BillingPlanPanel } from './BillingPlanPanel';
 import { WorkspacePerson } from "./WorkspacePerson";
@@ -146,6 +147,7 @@ function ProgrammeForm({ hasOffer, lead, snapshot, team, orders, handoffs, deliv
       <div><label htmlFor="ct-start" className="text-xs text-muted-foreground">Alkaa</label><Input id="ct-start" type="datetime-local" value={start} onChange={e => setStart(e.target.value)} /></div>
       <div><label htmlFor="ct-end" className="text-xs text-muted-foreground">Päättyy</label><Input id="ct-end" type="datetime-local" value={end} onChange={e => setEnd(e.target.value)} /></div>
     </div>
+    {!submitted && <ProgrammeCopy caseId={lead.id} hasText={!!text.trim()} onCopy={(t, p) => { setText(t); if (p !== null) setPromises(p); window.setTimeout(() => document.getElementById('ct-text')?.focus(), 0); }} />}
     <div><label htmlFor="ct-text" className="text-xs text-muted-foreground">Ohjelma</label><Textarea id="ct-text" rows={6} maxLength={20000} value={text} onChange={e => setText(e.target.value)} /></div>
     <div><label htmlFor="ct-promises" className="text-xs text-muted-foreground">Asiakkaalle luvattu (näkyy tuotannolle)</label><Textarea id="ct-promises" rows={2} maxLength={4000} value={promises} onChange={e => setPromises(e.target.value)} /></div>
     <StepButton id="ct-save" busy={busy} missing={programmeSaveGaps({ text, start, end, receiver, trainer })} onRun={save}><Save className="mr-2 h-4 w-4" />{s ? 'Tallenna uusi revisio' : 'Tallenna ohjelmaluonnos'}</StepButton>
