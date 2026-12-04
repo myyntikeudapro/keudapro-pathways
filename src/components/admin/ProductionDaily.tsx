@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { WorkspacePerson } from '@/components/admin/WorkspacePerson';
+import { AddTaskButton, TaskMenu } from '@/components/admin/TaskTools';
 import type { ProductionData } from '@/lib/productionCenter';
 import { helsinkiLocal } from '@/lib/helsinkiTime';
 import { TASK_GROUP_LABEL, addDays, daySessions, groupTasks, hkiDay, taskKpis, trainerLoad, type TaskGroup } from '@/lib/productionDaily';
@@ -30,6 +31,7 @@ export function ProductionDaily({ data, team, userId, email, open }: { data: Pro
     onSuccess: () => qc.invalidateQueries({ queryKey: ['production_data'] }),
     onError: (e: Error) => toast({ title: 'Tallennus ei onnistunut', description: e.message, variant: 'destructive' }),
   });
+  const options = [...data.deliveries].sort((a, b) => a.title.localeCompare(b.title, 'fi')).map(d => ({ id: d.id, title: d.title }));
   const people = [userId, ...team.map(m => m.id).filter(id => id !== userId)];
   const nowMin = minutes(now.toISOString());
   const kpis: [string, number, string, boolean?][] = [['Valmistuneet tehtävät tässä kuussa', k.doneThisMonth, 'tehtävää'], ['Määräaika 2 viikon sisällä', k.dueIn2Weeks, 'määräaikaa'], ['Myöhässä olevat tehtävät', k.late, 'myöhässä', true], ['Tämän päivän avoimet tehtävät', k.openToday, 'tehtävää']];
@@ -46,7 +48,7 @@ export function ProductionDaily({ data, team, userId, email, open }: { data: Pro
     <TrainerLoad data={data} team={team} email={email} collapsible />
     <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
       <div data-ui="card" className="rounded-xl border bg-card shadow-card">
-        <div data-ui="card-header" className="p-4"><h3 data-ui="card-title" className="text-lg font-semibold">Suunnitellut tehtävät</h3></div>
+        <div data-ui="card-header" className="flex flex-wrap items-center justify-between gap-2 p-4"><h3 data-ui="card-title" className="text-lg font-semibold">Suunnitellut tehtävät</h3><AddTaskButton variant="default" deliveries={options} team={team} defaultOwner={who || userId} /></div>
         {(Object.keys(groups) as TaskGroup[]).map(g => groups[g].length > 0 && <div key={g}>
           <p className={`border-y bg-muted/50 px-4 py-2 text-xs font-semibold uppercase tracking-wide ${g === 'myohassa' ? 'text-destructive' : 'text-muted-foreground'}`}>{TASK_GROUP_LABEL[g]} ({groups[g].length})</p>
           <ul className="divide-y">{groups[g].map(t => <li key={t.id} className={`flex items-start gap-3 border-l-4 px-4 py-3 ${g === 'myohassa' ? 'border-l-destructive' : t.blocks_start ? 'border-l-ws-warn' : 'border-l-primary'}`}>
@@ -54,8 +56,8 @@ export function ProductionDaily({ data, team, userId, email, open }: { data: Pro
             <button className="grid min-w-0 flex-1 gap-0.5 text-left sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] sm:gap-3" onClick={() => open(t.delivery_id)}>
               <span><span className="block font-medium text-foreground">{t.title}{t.blocks_start && <span className="ml-2 text-xs text-ws-warn">estää aloituksen</span>}</span><span className="block text-xs text-muted-foreground">{t.due_at ? helsinkiLocal(t.due_at).slice(0, 10).split('-').reverse().join('.') : 'Ei määräaikaa'} · {t.owner_id ? email(t.owner_id) : `rooli: ${t.owner_role}`}</span></span>
               <span className="truncate text-sm text-primary">{title(t.delivery_id)}</span>
-            </button></li>)}</ul></div>)}
-        {Object.values(groups).every(x => x.length === 0) && <p className="p-4 text-sm text-muted-foreground">Ei avoimia tehtäviä.</p>}
+            </button><TaskMenu task={t} team={team} /></li>)}</ul></div>)}
+        {Object.values(groups).every(x => x.length === 0) && <div className="flex flex-wrap items-center gap-x-2 gap-y-1 p-4 text-sm text-muted-foreground"><span>Ei avoimia tehtäviä.</span><AddTaskButton variant="link" className="h-auto p-0" label="Lisää ensimmäinen tehtävä" deliveries={options} team={team} defaultOwner={who || userId} /></div>}
       </div>
       <div data-ui="card" className="rounded-xl border bg-card p-4 shadow-card">
         <div data-ui="card-header" className="p-3"><h3 data-ui="card-title" className="text-lg font-semibold">Kalenteri</h3></div>

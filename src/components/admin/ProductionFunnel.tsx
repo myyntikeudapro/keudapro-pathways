@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Archive, ArrowRight } from 'lucide-react';
+import { Archive, ArrowRight, ExternalLink, Plus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -11,6 +11,8 @@ import { boardRows, isMine, type Tone } from '@/lib/productionBoard';
 import type { ProductionData } from '@/lib/productionCenter';
 import { archiveGaps, funnelColumns, openHandoff, type OpenHandoff } from '@/lib/productionFunnel';
 import { StepButton } from './StepButton';
+import { RowActions } from './RowActions';
+import { TaskDialog } from './TaskTools';
 import { WorkspacePerson } from './WorkspacePerson';
 
 const DOT: Record<Tone, string> = { ok: 'bg-ws-ok', warn: 'bg-ws-warn', risk: 'bg-destructive' };
@@ -19,7 +21,8 @@ const LABEL: Record<Tone, string> = { ok: 'Kunnossa', warn: 'Seurattava', risk: 
 
 /** Production funnel, the default view of the training list; it follows the list's search, owner and "own" filters. */
 export function ProductionFunnel({ data, now, mineId, team, email, onArchive, busy }: { data: ProductionData; now: Date; mineId?: string; team: { id: string; email: string }[]; email: (id: string | null) => string; onArchive: (id: string) => void; busy: boolean }) {
-  const [params] = useSearchParams();
+  const [params] = useSearchParams(); const navigate = useNavigate();
+  const [taskFor, setTaskFor] = useState<{ id: string; title: string } | null>(null);
   const [confirm, setConfirm] = useState<{ id: string; title: string } | null>(null);
   const handoffs = useCompanyHandoffs();
   const orgs = useQuery({ queryKey: ['funnel_organizations'], queryFn: async () => new Map((await readAll((f, t) => (supabase as any).from('crm_organizations').select('id,name').order('id').range(f, t)) as { id: string; name: string }[]).map(o => [o.id, o.name])) });
@@ -39,7 +42,8 @@ export function ProductionFunnel({ data, now, mineId, team, email, onArchive, bu
         {c.cards.length === 0 && <li className="py-6 text-center text-xs text-muted-foreground">Ei koulutuksia</li>}
         {c.cards.map(card => { const client = customer(card.orderId); const gaps = c.key === 'paattyneet' && card.deliveryId ? archiveGaps(data, card.deliveryId, now) : [];
           return <li key={card.key} data-ui="card" className="space-y-2 rounded-md border bg-background p-3">
-            <div><p className="break-words text-sm font-medium leading-snug">{card.title}</p>{client && client !== card.title && <p className="break-words text-xs text-primary">{client}</p>}</div>
+            <div className="flex items-start justify-between gap-1"><div className="min-w-0"><p className="break-words text-sm font-medium leading-snug">{card.title}</p>{client && client !== card.title && <p className="break-words text-xs text-primary">{client}</p>}</div>
+              <RowActions label={card.title} className="-mr-1 -mt-1" actions={[{ key: 'open', label: 'Avaa', icon: ExternalLink, onSelect: () => navigate(card.href) }, ...(card.deliveryId ? [{ key: 'task', label: 'Lisää tehtävä', icon: Plus, onSelect: () => setTaskFor({ id: card.deliveryId as string, title: card.title }) }] : [])]} /></div>
             <p className={`flex items-start gap-1.5 text-xs font-medium ${TEXT[card.tone]}`}><span className={`mt-1 inline-block h-2 w-2 shrink-0 rounded-full ${DOT[card.tone]}`} aria-hidden /><span className="break-words"><span className="sr-only">{LABEL[card.tone]}: </span>{card.reason}</span></p>
             <p className="text-xs"><WorkspacePerson person={team.find(m => m.id === card.ownerId)} name={email(card.ownerId)} size="xs" /></p>
             <Button asChild size="sm" variant={c.key === 'paattyneet' ? 'outline' : 'default'} className="h-auto w-full justify-between whitespace-normal py-1.5 text-left"><Link to={card.href}>{card.action}<ArrowRight className="ml-2 h-4 w-4 shrink-0" aria-hidden /></Link></Button>
@@ -50,6 +54,7 @@ export function ProductionFunnel({ data, now, mineId, team, email, onArchive, bu
           </li>; })}
       </ul>
     </section>)}</div>
+    <TaskDialog open={!!taskFor} onOpenChange={o => { if (!o) setTaskFor(null); }} deliveries={taskFor ? [taskFor] : []} deliveryId={taskFor?.id} team={team} />
     <AlertDialog open={!!confirm} onOpenChange={o => { if (!o) setConfirm(null); }}>
       <AlertDialogContent className="ws-dialog">
         <AlertDialogHeader><AlertDialogTitle>Arkistoidaanko koulutus?</AlertDialogTitle>

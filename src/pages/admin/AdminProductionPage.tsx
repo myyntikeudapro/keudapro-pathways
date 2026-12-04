@@ -318,7 +318,7 @@ function DeliveryDetail({ id, data, team, email, back }: { id: string; data: typ
         <Input aria-label="Session nimi" placeholder="Session nimi" value={s.title} onChange={e => setS({ ...s, title: e.target.value })} required /><Input aria-label="Alkaa" type="datetime-local" value={s.start} onChange={e => setS({ ...s, start: e.target.value })} required /><Input aria-label="Päättyy" type="datetime-local" value={s.end} onChange={e => setS({ ...s, end: e.target.value })} required /><Button variant="secondary" disabled={act.isPending}>{editingSession ? 'Tallenna sessio' : 'Lisää sessio'}</Button>{editingSession && <Button type="button" variant="ghost" onClick={() => { setEditingSession(null); setS({ title: '', start: '', end: '' }); }}>Peruuta muokkaus</Button>}</form>
     </Section>}
 
-    {show('tehtavat') && <><PrepTasks tasks={tasks} gaps={r.gaps} team={team} email={email} pending={act.isPending} goTab={goTab}
+    {show('tehtavat') && <><PrepTasks deliveryId={id} deliveryTitle={d.title} archived={!!d.archived_at} tasks={tasks} gaps={r.gaps} team={team} email={email} pending={act.isPending} goTab={goTab}
       onToggle={t => act.mutate(() => db.from('prod_tasks').update({ completed_at: t.completed_at ? null : new Date().toISOString() }).eq('id', t.id))}
       onState={(t, to) => { const u = stateUpdate(t, to, new Date().toISOString()); if (u) act.mutate(() => db.from('prod_tasks').update(u).eq('id', t.id)); }}
       onDue={(t, v) => act.mutate(() => db.from('prod_tasks').update({ due_at: v ? local(`${v}T12:00`) : null }).eq('id', t.id))} />

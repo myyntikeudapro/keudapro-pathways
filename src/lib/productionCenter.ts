@@ -6,7 +6,7 @@ import { billingEligible } from './billingReadiness';
 export type Delivery = { id: string; order_id: string; template_key: string; title: string; production_status: string; production_owner_id: string; sales_owner_id: string; created_at: string; archived_at?: string | null };
 export type Session = { id: string; delivery_id: string; seq: number; title: string; starts_at: string; ends_at: string; location?: string | null };
 export type Booking = { id: string; session_id: string; trainer_id: string; status: string };
-export type Task = { id: string; delivery_id: string; code: string; title: string; scope: string; owner_role: string; owner_id: string | null; due_at: string | null; blocks_start: boolean; completed_at: string | null; started_at?: string | null };
+export type Task = { id: string; delivery_id: string; code: string; title: string; scope: string; owner_role: string; owner_id: string | null; due_at: string | null; blocks_start: boolean; completed_at: string | null; started_at?: string | null; manual?: boolean; owner_manual?: boolean; due_manual?: boolean; skip_reason?: string | null };
 export type Blocker = { id: string; delivery_id: string; description: string; owner_id: string; resolved_at: string | null };
 export type QualityIssue = { id: string; delivery_id: string; severity: string; description: string; owner_id: string; closed_at: string | null };
 export type Actual = { id: string; session_id: string; held?: boolean };

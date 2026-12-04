@@ -1,4 +1,5 @@
 import { LeadNextStep } from './CaseNextStep';
+import { SalesTaskMenu } from './SalesTaskMenu';
 import { CustomerLinkDialog } from './CustomerLinkDialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SalesCardHeader, IssueList, SourceMaterial, PromiseSuggestionPanel, useSalesCardFacts, cardTitle } from './SalesCardParts';
@@ -116,7 +117,7 @@ function TaskForm({leadId,team,defaultOwner,onSaved}:{leadId:string;team:TeamMem
 function TaskRow({task,team,onSaved}:{task:Task;team:TeamMember[];onSaved:()=>void}) {
  const [busy,setBusy]=useState(false);
  const complete=async()=>{setBusy(true);const {data,error}=await supabase.from('crm_tasks').update({completed_at:task.completed_at?null:new Date().toISOString()}).eq('id',task.id).select('id');setBusy(false);if(error||!data?.length)return toast.error('Tehtävän päivitys epäonnistui.');onSaved()};
- return <div className="flex items-center gap-3 border-b py-3"><Button variant="outline" size="icon" aria-label={task.completed_at?'Avaa tehtävä uudelleen':'Merkitse tehtävä valmiiksi'} disabled={busy} onClick={complete}>{task.completed_at?<Check className="h-4 w-4"/>:<ClipboardList className="h-4 w-4"/>}</Button><div className="min-w-0"><p className={`text-sm ${task.completed_at?'line-through text-muted-foreground':'font-medium'}`}>{task.title}</p><p className={`text-xs ${taskOverdue(task)?'text-destructive':'text-muted-foreground'}`}>{dateTime(task.due_at)} · {team.find(t=>t.id===task.owner_id)?.email??'Tuntematon vastuuhenkilö'}</p></div></div>;
+ return <div className="flex items-center gap-3 border-b py-3"><Button variant="outline" size="icon" aria-label={task.completed_at?'Avaa tehtävä uudelleen':'Merkitse tehtävä valmiiksi'} disabled={busy} onClick={complete}>{task.completed_at?<Check className="h-4 w-4"/>:<ClipboardList className="h-4 w-4"/>}</Button><div className="min-w-0"><p className={`text-sm ${task.completed_at?'line-through text-muted-foreground':'font-medium'}`}>{task.title}</p><p className={`text-xs ${taskOverdue(task)?'text-destructive':'text-muted-foreground'}`}>{dateTime(task.due_at)} · {team.find(t=>t.id===task.owner_id)?.email??'Tuntematon vastuuhenkilö'}</p></div><SalesTaskMenu task={task} team={team} onSaved={onSaved}/></div>;
 }
 export function TasksPanel({tasks,leads,team,me,onSaved}:{tasks:Task[];leads:Lead[];team:TeamMember[];me:TeamMember;onSaved:()=>void}) {
  const [params,setParams]=useSearchParams();const filter=params.get('tehtavat')??'mine';const setFilter=(v:string)=>{const n=new URLSearchParams(params);n.set('tehtavat',v);setParams(n,{replace:true});}; const visible=tasks.filter(t=>leads.some(l=>l.id===t.lead_id)&&(filter==='done'?!!t.completed_at:!t.completed_at&&(filter==='mine'?t.owner_id===me.id:filter==='overdue'?taskOverdue(t):true))).sort((a,b)=>a.due_at.localeCompare(b.due_at));

@@ -3490,14 +3490,20 @@ export type Database = {
           completed_at: string | null
           completed_by: string | null
           created_at: string
+          created_by: string | null
           delivery_id: string
           due_at: string | null
           due_manual: boolean
           id: string
+          manual: boolean
           offset_days: number
           owner_id: string | null
+          owner_manual: boolean
           owner_role: string
           scope: string
+          skip_reason: string | null
+          skipped_at: string | null
+          skipped_by: string | null
           started_at: string | null
           started_by: string | null
           template_task_id: string | null
@@ -3511,14 +3517,20 @@ export type Database = {
           completed_at?: string | null
           completed_by?: string | null
           created_at?: string
+          created_by?: string | null
           delivery_id: string
           due_at?: string | null
           due_manual?: boolean
           id?: string
+          manual?: boolean
           offset_days: number
           owner_id?: string | null
+          owner_manual?: boolean
           owner_role: string
           scope: string
+          skip_reason?: string | null
+          skipped_at?: string | null
+          skipped_by?: string | null
           started_at?: string | null
           started_by?: string | null
           template_task_id?: string | null
@@ -3531,14 +3543,20 @@ export type Database = {
           completed_at?: string | null
           completed_by?: string | null
           created_at?: string
+          created_by?: string | null
           delivery_id?: string
           due_at?: string | null
           due_manual?: boolean
           id?: string
+          manual?: boolean
           offset_days?: number
           owner_id?: string | null
+          owner_manual?: boolean
           owner_role?: string
           scope?: string
+          skip_reason?: string | null
+          skipped_at?: string | null
+          skipped_by?: string | null
           started_at?: string | null
           started_by?: string | null
           template_task_id?: string | null
@@ -4395,6 +4413,68 @@ export type Database = {
         Returns: string
       }
       prod_sync_participants: { Args: { p_delivery: string }; Returns: number }
+      prod_task_add: {
+        Args: {
+          p_blocks: boolean
+          p_delivery: string
+          p_due: string
+          p_op: string
+          p_owner: string
+          p_title: string
+        }
+        Returns: string
+      }
+      prod_task_owner_ok: { Args: { p_owner: string }; Returns: boolean }
+      prod_task_remove: { Args: { p_task: string }; Returns: undefined }
+      prod_task_require: {
+        Args: { p_task: string }
+        Returns: {
+          anchor: string
+          blocks_start: boolean
+          code: string
+          completed_at: string | null
+          completed_by: string | null
+          created_at: string
+          created_by: string | null
+          delivery_id: string
+          due_at: string | null
+          due_manual: boolean
+          id: string
+          manual: boolean
+          offset_days: number
+          owner_id: string | null
+          owner_manual: boolean
+          owner_role: string
+          scope: string
+          skip_reason: string | null
+          skipped_at: string | null
+          skipped_by: string | null
+          started_at: string | null
+          started_by: string | null
+          template_task_id: string | null
+          title: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "prod_tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      prod_task_skip: {
+        Args: { p_reason: string; p_task: string }
+        Returns: undefined
+      }
+      prod_task_update: {
+        Args: {
+          p_blocks: boolean
+          p_due: string
+          p_owner: string
+          p_task: string
+          p_title: string
+        }
+        Returns: undefined
+      }
       public_ai_consume: {
         Args: { p_scope: string; p_visitor: string }
         Returns: boolean
