@@ -400,6 +400,20 @@
       "when": 1796400149105,
       "tag": "0056_prod_task_tools",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1796402264147,
+      "tag": "0057_crm_customer_files",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1796402556322,
+      "tag": "0058_crm_files_tighten_grants",
+      "breakpoints": true
     }
   ]
 }

@@ -1267,6 +1267,74 @@ export type Database = {
         }
         Relationships: []
       }
+      crm_files: {
+        Row: {
+          category: string
+          created_at: string
+          created_by: string
+          delivery_id: string | null
+          file_size: number
+          id: string
+          lead_id: string | null
+          mime_type: string | null
+          name: string
+          organization_id: string | null
+          storage_path: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string
+          created_at?: string
+          created_by: string
+          delivery_id?: string | null
+          file_size?: number
+          id: string
+          lead_id?: string | null
+          mime_type?: string | null
+          name: string
+          organization_id?: string | null
+          storage_path: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          created_by?: string
+          delivery_id?: string | null
+          file_size?: number
+          id?: string
+          lead_id?: string | null
+          mime_type?: string | null
+          name?: string
+          organization_id?: string | null
+          storage_path?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_files_delivery_id_fkey"
+            columns: ["delivery_id"]
+            isOneToOne: false
+            referencedRelation: "prod_deliveries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_files_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "booking_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_files_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "crm_organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crm_interactions: {
         Row: {
           created_at: string
@@ -4149,6 +4217,33 @@ export type Database = {
           p_title: string
         }
         Returns: string
+      }
+      crm_file_add: {
+        Args: {
+          p_category: string
+          p_delivery: string
+          p_id: string
+          p_lead: string
+          p_name: string
+          p_organization: string
+          p_path: string
+        }
+        Returns: string
+      }
+      crm_file_parent: {
+        Args: { p_delivery: string; p_lead: string; p_organization: string }
+        Returns: string
+      }
+      crm_file_remove: { Args: { p_id: string }; Returns: string }
+      crm_file_update: {
+        Args: {
+          p_category: string
+          p_delivery: string
+          p_id: string
+          p_lead: string
+          p_name: string
+        }
+        Returns: undefined
       }
       crm_find_organization_candidates: {
         Args: { p_query: string }

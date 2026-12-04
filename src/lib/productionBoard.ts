@@ -5,7 +5,7 @@ import { billingEligible } from './billingReadiness';
 import { DAY, TRAINER_LEAD_DAYS, exceptions, readiness, type ProductionData } from './productionCenter';
 
 export type Tone = 'ok' | 'warn' | 'risk';
-export type CardTab = 'yhteenveto' | 'aikataulu' | 'tehtavat' | 'osallistujat' | 'toteumat' | 'laatu';
+export type CardTab = 'yhteenveto' | 'aikataulu' | 'tehtavat' | 'osallistujat' | 'toteumat' | 'laatu' | 'tiedostot';
 export type Stage = 'aikatauluttamatta' | 'valmistelu' | 'aloitusvalmis' | 'kaynnissa' | 'toteumat' | 'laskutusvalmis' | 'laskutettu' | 'paattynyt' | 'peruttu';
 export const STAGE_LABEL: Record<Stage, string> = {
   aikatauluttamatta: 'Aikatauluttamatta', valmistelu: 'Valmistelu', aloitusvalmis: 'Aloitusvalmis', kaynnissa: 'Käynnissä',

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, ChevronDown, ClipboardList, Loader2, Pencil, Plus, Sparkles, UserPlus } from 'lucide-react';
+import { Building2, ChevronDown, ClipboardList, Loader2, Paperclip, Pencil, Plus, Sparkles, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -53,6 +53,7 @@ export function CustomerCardActions({ record: r, data, team, me, onSaved, edit, 
   return <div className="flex flex-wrap items-center gap-2">
     <Button variant="secondary" size="sm" className="font-semibold" onClick={() => setDialog('work')}><Plus className="mr-2 h-4 w-4" />Lisää myyntityö</Button>
     <Button variant="outline" size="sm" onClick={() => setDialog('contact')}><UserPlus className="mr-2 h-4 w-4" />Lisää yhteyshenkilö</Button>
+    <Button variant="outline" size="sm" onClick={() => navigate(`${orgHref(r.organization.id)}?osio=tiedostot&lisaa=tiedosto`)}><Paperclip className="mr-2 h-4 w-4" />Lisää tiedosto</Button>
     <DropdownMenu>
       <DropdownMenuTrigger asChild><Button variant="outline" size="sm"><ClipboardList className="mr-2 h-4 w-4" />Kirjaa tehtävä tai yhteydenpito<ChevronDown className="ml-2 h-4 w-4" /></Button></DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-72">

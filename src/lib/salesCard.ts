@@ -126,10 +126,10 @@ export function cardIssues(f: CardFacts): CardIssue[] {
   return out;
 }
 
-export type CardTab = 'yhteenveto' | 'tarjous' | 'tuotanto';
+export type CardTab = 'yhteenveto' | 'tarjous' | 'tuotanto' | 'tiedostot';
 /** Flow-task URLs from the next-step guidance land on the tab that holds the task. */
 export function tabForTask(task: string | null, explicit: string | null): CardTab {
-  if (explicit === 'tarjous' || explicit === 'tuotanto' || explicit === 'yhteenveto') return explicit;
+  if (explicit === 'tarjous' || explicit === 'tuotanto' || explicit === 'yhteenveto' || explicit === 'tiedostot') return explicit;
   if (task === 'offers' || task === 'order') return 'tarjous';
   if (task && ['programme', 'capacity', 'attach', 'handoff', 'receive'].includes(task)) return 'tuotanto';
   return 'yhteenveto';

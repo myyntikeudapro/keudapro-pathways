@@ -1,4 +1,5 @@
 import { NextStep } from '@/components/admin/NextStep';
+import { CustomerFiles } from '@/components/admin/CustomerFiles';
 import { ProductionFunnel } from '@/components/admin/ProductionFunnel';
 import { productionNextStep } from '@/lib/workspaceNextStep';
 import { productionTotals } from '@/lib/productionTotals';
@@ -277,7 +278,7 @@ function DeliveryDetail({ id, data, team, email, back }: { id: string; data: typ
   const billing = data.billing.find(b => b.delivery_id === id);
   const canBill = billingEligible(sessions, data.actuals);
   const row = boardRow(data, id, new Date());
-  const TABS: [CardTab, string][] = [['yhteenveto', 'Yhteenveto'], ['aikataulu', `Aikataulu ja kouluttajat (${sessions.length})`], ['tehtavat', `Tehtävät ja esteet (${tasks.filter(t => !t.completed_at).length})`], ['osallistujat', 'Osallistujat'], ['toteumat', 'Toteumat ja laskutus'], ['laatu', 'Laatu, viestit ja palaute']];
+  const TABS: [CardTab, string][] = [['yhteenveto', 'Yhteenveto'], ['aikataulu', `Aikataulu ja kouluttajat (${sessions.length})`], ['tehtavat', `Tehtävät ja esteet (${tasks.filter(t => !t.completed_at).length})`], ['osallistujat', 'Osallistujat'], ['toteumat', 'Toteumat ja laskutus'], ['laatu', 'Laatu, viestit ja palaute'], ['tiedostot', 'Tiedostot']];
   const show = (t: CardTab) => tab === t;
   const people: [string, string][] = team.map(m => [m.id, `${m.email}${m.kind === 'trainer' ? ' (kouluttaja)' : ''}`]);
   const staff: [string, string][] = team.filter(m => m.kind !== 'trainer').map(m => [m.id, m.email]);
@@ -328,6 +329,7 @@ function DeliveryDetail({ id, data, team, email, back }: { id: string; data: typ
       <form className="flex gap-2" onSubmit={e => { e.preventDefault(); act.mutate(() => db.from('prod_blockers').insert({ delivery_id: id, description: blk, owner_id: d.production_owner_id })); setBlk(''); }}><Input aria-label="Estävä tekijä" placeholder="Kuvaa estävä tekijä" value={blk} onChange={e => setBlk(e.target.value)} required /><Button variant="secondary">Lisää</Button></form>
     </Section></div></>}
 
+    {show('tiedostot') && (() => { const order = data.orders?.find(o => o.id === d.order_id); return <div className="rounded-xl border bg-card p-4 shadow-card sm:p-5"><CustomerFiles scope={{ organizationId: order?.organization_id ?? null, deliveryId: id }} deliveries={[{ id, label: d.title }]} defaultGroup="ohjelma" person={email} /></div>; })()}
     {show('laatu') && <><Section open title="Laatupoikkeamat">
       <ul className="text-sm">{data.quality.filter(x => x.delivery_id === id).map(x => <li key={x.id} className="flex items-center justify-between py-1"><span className={x.closed_at ? 'line-through text-muted-foreground' : ''}><Badge variant="outline" className="mr-2">{x.severity}</Badge>{x.description}</span>{!x.closed_at && <Button size="sm" variant="ghost" onClick={() => act.mutate(() => db.from('prod_quality_issues').update({ closed_at: new Date().toISOString(), corrective_action: 'Korjattu' }).eq('id', x.id))}>Sulje</Button>}</li>)}</ul>
       <form className="grid gap-2 sm:grid-cols-[10rem_1fr_auto]" onSubmit={e => { e.preventDefault(); act.mutate(() => db.from('prod_quality_issues').insert({ delivery_id: id, severity: q.severity, description: q.description, owner_id: d.production_owner_id })); setQ({ ...q, description: '' }); }}><Choice label="Vakavuus" value={q.severity} onChange={v => setQ({ ...q, severity: v })} options={[['matala', 'Matala'], ['keskitaso', 'Keskitaso'], ['korkea', 'Korkea']]} /><Input aria-label="Laatupoikkeama" placeholder="Kuvaus" value={q.description} onChange={e => setQ({ ...q, description: e.target.value })} required className="self-end" /><Button variant="secondary" className="self-end">Kirjaa</Button></form>
