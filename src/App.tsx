@@ -105,6 +105,7 @@ const App = () => (
               <Route path="/admin/asiakkaat/henkilot/:contactId" element={<AdminCustomersPage />} />
               <Route path="/admin/asiakkaat/:organizationId" element={<AdminCustomersPage />} />
               <Route path="/admin/kurssiluettelo" element={<AdminCatalogPage />} />
+              <Route path="/admin/tuoteluettelo" element={<Navigate to="/admin/kurssiluettelo" replace />} />
               <Route path="/kurssit/:slug" element={<CatalogProductPage />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />

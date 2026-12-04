@@ -11,26 +11,13 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { buildCallPayload, buildSourceDocs, callSourceText, lockedBusinessIdConflict, normalizeCallExtras, sourceFilePath, SOURCE_RPC, type CallStep } from '@/lib/offerImport';
 import { CallNotesRecorder } from './CallNotesRecorder';
+import { pdfText } from '@/lib/documentText';
 import { BILLING_LABELS, FIELD_LABELS, IMPORT_FIELDS, buildImportCommand, fieldsToValues, importErrorMessage, normalizeExtraction, validateForm, type ImportFieldKey, type ImportFields } from '@/lib/offerImport';
 
 type LeadOption = { id: string; name: string; organization: string | null };
 /** A card-started import is locked to the card and its already linked customer. */
 export type LockedLead = { id: string; organizationName: string; businessId: string };
 const MAX_TEXT = 60000;
-
-async function pdfText(file: File): Promise<string> {
-  const pdfjs = await import('pdfjs-dist');
-  const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
-  pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-  const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
-  const pages: string[] = [];
-  for (let i = 1; i <= Math.min(doc.numPages, 30); i++) {
-    const page = await doc.getPage(i);
-    const content = await page.getTextContent();
-    pages.push(content.items.map(it => ('str' in it ? it.str + (it.hasEOL ? '\n' : ' ') : '')).join(''));
-  }
-  return pages.join('\n\n');
-}
 
 const defaultClose = () => { const d = new Date(); d.setDate(d.getDate() + 30); return d.toISOString().slice(0, 10); };
 

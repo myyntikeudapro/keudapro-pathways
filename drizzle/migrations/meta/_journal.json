@@ -421,6 +421,13 @@
       "when": 1796405702777,
       "tag": "0059_correction_tools_blockers_participants_offers",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1796409883993,
+      "tag": "0060_product_register",
+      "breakpoints": true
     }
   ]
 }

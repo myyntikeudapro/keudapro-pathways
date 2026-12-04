@@ -13,7 +13,7 @@ const GROUPS = [
   ] },
   { title: "Markkinointi ja ylläpito", items: [
     { to: MARKETING_PATH, label: "Markkinointi", icon: Megaphone, area: "ws-area-marketing" },
-    { to: "/admin/kurssiluettelo", label: "Kurssiluettelo", icon: BookOpen, area: "ws-area-content" },
+    { to: "/admin/kurssiluettelo", label: "Tuoteluettelo", icon: BookOpen, area: "ws-area-content" },
     { to: "/admin/sisallot", label: "Sisällöt", icon: FileText, area: "ws-area-content" },
     { to: SETTINGS_PATH, label: "Asetukset", icon: Settings, area: "ws-area-content", adminOnly: true },
   ] },

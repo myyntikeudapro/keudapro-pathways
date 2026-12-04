@@ -474,55 +474,101 @@ export type Database = {
       }
       cat_products: {
         Row: {
+          archived_at: string | null
+          archived_by: string | null
+          copied_from_id: string | null
           created_at: string
+          delivery_mode: string | null
           description: string
+          duration_text: string | null
           id: string
+          listing_kind: string
           name: string
+          price_text: string | null
           production_owner_id: string
+          public_path: string | null
           published_at: string | null
           published_by: string | null
+          review_interval_months: number
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
           sales_owner_id: string
           service_key: string
           slug: string
           status: string
+          target_group: string | null
           template_key: string | null
           training_card_id: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
+          archived_by?: string | null
+          copied_from_id?: string | null
           created_at?: string
+          delivery_mode?: string | null
           description?: string
+          duration_text?: string | null
           id?: string
+          listing_kind?: string
           name: string
+          price_text?: string | null
           production_owner_id: string
+          public_path?: string | null
           published_at?: string | null
           published_by?: string | null
+          review_interval_months?: number
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           sales_owner_id: string
           service_key: string
           slug: string
           status?: string
+          target_group?: string | null
           template_key?: string | null
           training_card_id?: string | null
           updated_at?: string
         }
         Update: {
+          archived_at?: string | null
+          archived_by?: string | null
+          copied_from_id?: string | null
           created_at?: string
+          delivery_mode?: string | null
           description?: string
+          duration_text?: string | null
           id?: string
+          listing_kind?: string
           name?: string
+          price_text?: string | null
           production_owner_id?: string
+          public_path?: string | null
           published_at?: string | null
           published_by?: string | null
+          review_interval_months?: number
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           sales_owner_id?: string
           service_key?: string
           slug?: string
           status?: string
+          target_group?: string | null
           template_key?: string | null
           training_card_id?: string | null
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "cat_products_copied_from_id_fkey"
+            columns: ["copied_from_id"]
+            isOneToOne: false
+            referencedRelation: "cat_products"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "cat_products_template_key_fkey"
             columns: ["template_key"]
@@ -3931,6 +3977,73 @@ export type Database = {
       cat_insert_party: { Args: { kind: string; p: Json }; Returns: string }
       cat_offer_from_waitlist: {
         Args: { p_offering_id: string }
+        Returns: string
+      }
+      cat_product_apply: {
+        Args: {
+          p: Json
+          r: Omit<
+            Database["public"]["Tables"]["cat_products"]["Row"],
+            Database["public"]["Tables"]["cat_products"]["ComputedFields"]
+          >
+        }
+        Returns: {
+          archived_at: string | null
+          archived_by: string | null
+          copied_from_id: string | null
+          created_at: string
+          delivery_mode: string | null
+          description: string
+          duration_text: string | null
+          id: string
+          listing_kind: string
+          name: string
+          price_text: string | null
+          production_owner_id: string
+          public_path: string | null
+          published_at: string | null
+          published_by: string | null
+          review_interval_months: number
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          sales_owner_id: string
+          service_key: string
+          slug: string
+          status: string
+          target_group: string | null
+          template_key: string | null
+          training_card_id: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "cat_products"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      cat_product_archive: { Args: { p_id: string }; Returns: undefined }
+      cat_product_copy: {
+        Args: { p_id: string; p_new_id: string }
+        Returns: string
+      }
+      cat_product_create: {
+        Args: { p_fields: Json; p_id: string }
+        Returns: string
+      }
+      cat_product_delete_draft: { Args: { p_id: string }; Returns: undefined }
+      cat_product_free_slug: {
+        Args: { p_id: string; p_name: string }
+        Returns: string
+      }
+      cat_product_mark_reviewed: {
+        Args: { p_id: string; p_note?: string }
+        Returns: string
+      }
+      cat_product_restore: { Args: { p_id: string }; Returns: undefined }
+      cat_product_update: {
+        Args: { p_expected_updated_at: string; p_fields: Json; p_id: string }
         Returns: string
       }
       cat_program_form: { Args: { p_offering: string }; Returns: Json }
