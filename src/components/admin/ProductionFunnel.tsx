@@ -17,7 +17,7 @@ const DOT: Record<Tone, string> = { ok: 'bg-ws-ok', warn: 'bg-ws-warn', risk: 'b
 const TEXT: Record<Tone, string> = { ok: 'text-ws-ok', warn: 'text-ws-warn', risk: 'text-destructive' };
 const LABEL: Record<Tone, string> = { ok: 'Kunnossa', warn: 'Seurattava', risk: 'Este' };
 
-/** Production funnel under the training list; it follows the list's search, owner and "own" filters. */
+/** Production funnel, the default view of the training list; it follows the list's search, owner and "own" filters. */
 export function ProductionFunnel({ data, now, mineId, team, email, onArchive, busy }: { data: ProductionData; now: Date; mineId?: string; team: { id: string; email: string }[]; email: (id: string | null) => string; onArchive: (id: string) => void; busy: boolean }) {
   const [params] = useSearchParams();
   const [confirm, setConfirm] = useState<{ id: string; title: string } | null>(null);
@@ -30,12 +30,7 @@ export function ProductionFunnel({ data, now, mineId, team, email, onArchive, bu
   const rows = boardRows(data, now, undefined, true).filter(r => (!mineId || isMine(r, mineId)) && match(r.title, r.ownerId, customer(orderOf(r.id))));
   const open = (handoffs.data ?? []).map(openHandoff).filter((h): h is OpenHandoff => !!h && (!mineId || h.ownerId === mineId) && match(h.title, h.ownerId, customer(h.orderId)));
   const columns = funnelColumns(rows, open, orderOf);
-  const filtered = !!owner || !!search || !!mineId;
-  return <section aria-labelledby="production-funnel" className="space-y-3">
-    <div className="flex flex-wrap items-baseline justify-between gap-2">
-      <h3 id="production-funnel" className="text-base font-semibold text-keuda-navy-section">Tuotannon suppilo</h3>
-      <p className="text-xs text-muted-foreground">{filtered ? 'Rajattu samoin kuin koulutuslista (haku, vastuuhenkilö, omat).' : 'Kaikki keskeneräiset koulutukset luovutuksesta arkistointiin.'}</p>
-    </div>
+  return <section aria-label="Tuotannon suppilo" className="space-y-3">
     {handoffs.isPending && <p role="status" className="text-xs text-muted-foreground">Luovutusten tilaa ladataan…</p>}
     {handoffs.isError && <p role="alert" className="text-sm text-destructive">Luovutusten tilaa ei voitu lukea. Luovutuksessa-sarake voi olla vajaa.</p>}
     <div className="flex snap-x gap-3 overflow-x-auto pb-2">{columns.map(c => <section key={c.key} aria-label={c.label} className="min-w-[250px] flex-1 snap-start rounded-lg border bg-muted/50">
@@ -58,7 +53,7 @@ export function ProductionFunnel({ data, now, mineId, team, email, onArchive, bu
     <AlertDialog open={!!confirm} onOpenChange={o => { if (!o) setConfirm(null); }}>
       <AlertDialogContent className="ws-dialog">
         <AlertDialogHeader><AlertDialogTitle>Arkistoidaanko koulutus?</AlertDialogTitle>
-          <AlertDialogDescription>{confirm?.title} poistuu suppilosta ja työlistoilta. Mitään ei poisteta: koulutus säilyy asiakaskortin historiassa, ja sen voi palauttaa koulutuslistan Näytä arkistoidut -valinnalla. Arkistointi ei lähetä viestejä eikä muuta laskutusta.</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogDescription>{confirm?.title} poistuu suppilosta ja työlistoilta. Mitään ei poisteta: koulutus säilyy asiakaskortin historiassa, ja sen voi palauttaa suppilon alla olevalla Näytä arkistoidut -valinnalla. Arkistointi ei lähetä viestejä eikä muuta laskutusta.</AlertDialogDescription></AlertDialogHeader>
         <AlertDialogFooter><AlertDialogCancel>Peruuta</AlertDialogCancel><AlertDialogAction onClick={() => { if (confirm) onArchive(confirm.id); setConfirm(null); }}>Arkistoi</AlertDialogAction></AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

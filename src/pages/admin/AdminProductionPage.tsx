@@ -24,7 +24,7 @@ import { EMPTY_PRODUCTION, EXCEPTION_LABEL, PRODUCTION_QUEUES, exceptions, produ
 import { AlertTriangle, ArrowLeft, CheckCircle2, ClipboardList, Activity, ArchiveRestore, Loader2, LogOut, RefreshCw, ChevronDown, UserRound, Users, Layers, Pencil, Trash2, X, type LucideIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { ProductionDaily, TrainerLoad } from '@/components/admin/ProductionDaily';
-import { PAYMENT_LABEL, PRODUCTION_SECTIONS, productionSection, readinessSummary } from '@/lib/productionStatus';
+import { PAYMENT_LABEL, PRODUCTION_SECTIONS, productionSection } from '@/lib/productionStatus';
 import { daySessions, groupTasks, hkiDay } from '@/lib/productionDaily';
 import { CompanyTrainingSales } from '@/components/admin/CompanyTrainingSales';
 import { CompanyTrainerCapacity, CompanyHandoffsPanel } from '@/components/admin/CompanyTrainingProduction';
@@ -98,42 +98,28 @@ function StaffView({ userId }: { userId: string }) {
   const exc = exceptions(data, now);
   const queueData = { ...data, orders: data.orders?.filter(o => !params.get('palvelu') || params.get('palvelu') === 'all' || o.service_key === params.get('palvelu')) };
   const rows = queue ? productionQueue(queueData, queue, now, mine ? userId : undefined) : null;
-  const active = data.deliveries.filter(d => d.production_status !== 'päättynyt' && d.production_status !== 'peruttu');
-  const readyN = active.filter(d => readiness(data, d.id).ready).length;
-  const running = data.deliveries.filter(d => d.production_status === 'käynnissä').length;
-  const planning = data.deliveries.filter(d => d.production_status === 'suunnittelu').length;
-  const rs = readinessSummary(active.length, readyN);
-  const mineN = boardRows(data, now, userId).length;
   const qn = (k: string) => productionQueue(queueData, k, now, mine ? userId : undefined).length;
-  const archive = (id: string) => act.mutate(() => db.rpc('prod_delivery_archive', { p_delivery: id }), { onSuccess: () => toast({ title: 'Koulutus arkistoitu', description: 'Löydät sen koulutuslistan Näytä arkistoidut -valinnalla.' }) });
+  const archive = (id: string) => act.mutate(() => db.rpc('prod_delivery_archive', { p_delivery: id }), { onSuccess: () => toast({ title: 'Koulutus arkistoitu', description: 'Löydät sen suppilon alla olevalla Näytä arkistoidut -valinnalla.' }) });
   const unarchive = (id: string) => act.mutate(() => db.rpc('prod_delivery_unarchive', { p_delivery: id }), { onSuccess: () => toast({ title: 'Koulutus palautettu arkistosta' }) });
   const openD = (id: string) => { const n = new URLSearchParams(params); n.set('toteutus', id); n.set('valilehti', 'yhteenveto'); setParams(n); };
   const tabs = <nav aria-label="Tuotannon osiot" className="flex gap-1 overflow-x-auto rounded-xl border bg-card p-1 shadow-card">{PRODUCTION_SECTIONS.map(([k, label]) => <Button key={k} size="sm" aria-current={!queue && osio === k ? 'page' : undefined} variant={!queue && osio === k ? 'default' : 'ghost'} className="shrink-0" onClick={() => go(k)}>{label}{k === 'laskutus' && qn('billingReady') > 0 && <span className="ml-1.5 rounded-full bg-muted px-1.5 text-xs tabular-nums text-foreground">{qn('billingReady')}</span>}</Button>)}
     <Button size="sm" variant="outline" className="ml-auto shrink-0 border-ws-bronze/50 text-ws-bronze hover:bg-ws-bronze-light hover:text-ws-bronze" disabled={query.isFetching} onClick={() => query.refetch()}><RefreshCw className={`mr-2 h-4 w-4 ${query.isFetching ? 'animate-spin' : ''}`} />Päivitä</Button></nav>;
-  const queueBar = <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3 shadow-card">{Object.entries(PRODUCTION_QUEUES).map(([k, label]) => <Button key={k} size="sm" variant={queue === k ? 'default' : 'outline'} onClick={() => setParams({ jono: k, ...(mine ? { omat: '1' } : {}) })}>{label} <span className="ml-1.5 rounded-full bg-muted px-1.5 text-xs tabular-nums text-foreground">{qn(k)}</span></Button>)}
-      <Button size="sm" variant={mine ? 'secondary' : 'ghost'} onClick={() => { mine ? params.delete('omat') : params.set('omat', '1'); setParams(params); }}>{mine ? 'Näytä koko tiimi' : 'Vain omat vastuut (jonot ja lista)'}</Button>
-      {queue && <Button size="sm" variant="ghost" onClick={() => setParams({})}>Kaikki toteutukset</Button>}</div>;
+  // Queues stay URL-addressable for links from the operations centre; the main page no longer lists them.
+  const queueBar = <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3 shadow-card"><h2 className="mr-auto text-base font-semibold text-keuda-navy-section">{PRODUCTION_QUEUES[queue ?? ''] ?? 'Jono'}{mine ? ' · omat vastuut' : ''}</h2>
+      <Button size="sm" variant="outline" onClick={() => setParams({})}><ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden />Takaisin suppiloon</Button></div>;
   const queueList = (r: ReturnType<typeof productionQueue>, label?: string) => <section aria-label={label} className="divide-y overflow-hidden rounded-xl border bg-card shadow-card">{r.length === 0 && <p className="p-4 text-sm text-muted-foreground">Ei rivejä.</p>}{r.map(x => <Button variant="ghost" key={x.id} className="h-auto w-full justify-start whitespace-normal rounded-none p-4 text-left" asChild={Boolean(x.href)} onClick={() => { if (!x.href && x.deliveryId) openD(x.deliveryId); }}>{x.href ? <Link to={x.href}><span><span className="block font-semibold text-keuda-navy-section">{x.title}</span><span className="block text-xs text-muted-foreground">{x.detail} · <WorkspacePerson person={team.data?.find(m => m.id === x.ownerId)} name={email(x.ownerId)} size="xs" /></span></span></Link> : <span><span className="block font-semibold text-keuda-navy-section">{x.title}</span><span className="block text-xs text-muted-foreground">{x.detail} · <WorkspacePerson person={team.data?.find(m => m.id === x.ownerId)} name={email(x.ownerId)} size="xs" /></span></span>}</Button>)}</section>;
   if (rows) return <>{tabs}{queueBar}{queueList(rows, PRODUCTION_QUEUES[queue ?? ''])}</>;
   return <>
     {tabs}
     {osio !== 'luovutukset' && <p className="text-sm text-muted-foreground">Valitse koulutus tai luovutus avataksesi sen seuraavan tehtävän.</p>}
     {osio === 'projektit' && <>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <SummaryCard icon={Activity} label="Aktiiviset projektit" value={active.length} meta={`${running} käynnissä · ${planning} suunnittelussa`} />
-        <SummaryCard icon={CheckCircle2} tone={rs.tone} label="Aloitusvalmius" value={rs.value} meta={rs.meta} />
-        <SummaryCard icon={AlertTriangle} tone={exc.length ? 'risk' : 'neutral'} label="Poikkeamat" value={exc.length} meta={exc.length ? 'Vaatii toimenpiteitä' : 'Ei avoimia poikkeamia'} />
-        <SummaryCard icon={UserRound} tone="accent" label="Omat vastuut" person={team.data?.find(m => m.id === userId) ?? { id: userId, email: email(userId) }} value={`${mineN} omaa`} meta={email(userId)} />
-      </div>
-      {queueBar}
       <TodayStrip data={data} now={now} userId={userId} open={openD} more={() => go('paiva')} />
       {exc.length > 0 && <div className="rounded-xl border border-destructive/40 border-l-4 border-l-destructive bg-ws-risk-light p-4 shadow-card sm:p-5">
         <h3 className="flex items-center gap-2 text-lg font-semibold text-destructive"><AlertTriangle className="h-5 w-5" />Poikkeamat ({exc.length})</h3>
         <ul className="mt-3 divide-y divide-destructive/15 text-sm">{exc.slice(0, 8).map(e => <li key={e.key} className="flex flex-wrap items-center gap-2 py-2"><Badge variant="destructive">{EXCEPTION_LABEL[e.kind]}</Badge><button className="font-medium text-foreground underline-offset-2 hover:underline" onClick={() => openD(e.deliveryId)}>{e.label}</button><span className="text-xs text-muted-foreground">· <WorkspacePerson person={team.data?.find(m => m.id === e.ownerId)} name={email(e.ownerId)} size="xs" /></span></li>)}</ul>
         {exc.length > 8 && <Button size="sm" variant="outline" className="mt-2" onClick={() => setParams({ jono: 'exceptions' })}>Näytä kaikki {exc.length}</Button>}
       </div>}
-      <WorkList data={data} now={now} mineId={mine ? userId : undefined} team={team.data ?? []} email={email} open={openD} archived={archived} unarchive={unarchive} busy={act.isPending} />
-      <ProductionFunnel data={data} now={now} mineId={mine ? userId : undefined} team={team.data ?? []} email={email} onArchive={archive} busy={act.isPending} />
+      <WorkList data={data} now={now} mineId={mine ? userId : undefined} team={team.data ?? []} email={email} open={openD} archived={archived} unarchive={unarchive} onArchive={archive} busy={act.isPending} />
     </>}
     {osio === 'paiva' && <ProductionDaily data={data} team={team.data ?? []} userId={userId} email={email} open={openD} />}
     {osio === 'luovutukset' && <>
@@ -170,10 +156,12 @@ const TONE: Record<Tone, { dot: string; text: string; label: string }> = {
 };
 function Light({ tone }: { tone: Tone }) { return <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${TONE[tone].dot}`} aria-label={TONE[tone].label} />; }
 
-function WorkList({ data, now, mineId, team, email, open, fixedView, archived = [], unarchive, busy }: { data: typeof EMPTY_PRODUCTION; now: Date; mineId?: string; team: Member[]; email: (id: string | null) => string; open: (id: string) => void; fixedView?: 'aikajana'; archived?: Delivery[]; unarchive?: (id: string) => void; busy?: boolean }) {
+function WorkList({ data, now, mineId, team, email, open, fixedView, archived = [], unarchive, onArchive, busy }: { data: typeof EMPTY_PRODUCTION; now: Date; mineId?: string; team: Member[]; email: (id: string | null) => string; open: (id: string) => void; fixedView?: 'aikajana'; archived?: Delivery[]; unarchive?: (id: string) => void; onArchive?: (id: string) => void; busy?: boolean }) {
   const [params, setParams] = useSearchParams();
-  const view = fixedView ?? (['gantt', 'aikajana'] as const).find(v => v === params.get('nakyma')) ?? 'lista';
   const onlyUnscheduled = params.get('vaihe') === 'aikatauluttamatta';
+  // The funnel is the main view; list, Gantt and weekly sessions are alternatives of the same filtered set.
+  const view = fixedView ?? (['suppilo', 'lista', 'gantt', 'aikajana'] as const).find(v => v === params.get('nakyma')) ?? (onArchive && !onlyUnscheduled ? 'suppilo' : 'lista');
+  const funnel = view === 'suppilo' && !!onArchive;
   const showDone = params.get('valmiit') === '1';
   const showArchived = !!unarchive && params.get('arkisto') === '1';
   const owner = params.get('vastuu') ?? '';
@@ -184,18 +172,19 @@ function WorkList({ data, now, mineId, team, email, open, fixedView, archived = 
   const owners = [...new Set(all.map(r => r.ownerId).filter(Boolean))];
   const set = (k: string, v: string | null) => { const n = new URLSearchParams(params); v ? n.set(k, v) : n.delete(k); setParams(n, { replace: k === 'haku' }); };
   const person = (id: string) => <WorkspacePerson person={team.find(m => m.id === id)} name={email(id)} size="xs" />;
-  const views = fixedView ? [] : [['lista', 'Lista'], ['gantt', 'Gantt'], ['aikajana', 'Sessiot viikoittain']] as const;
+  const views = fixedView ? [] : [...(onArchive ? [['suppilo', 'Suppilo']] : []), ['lista', 'Lista'], ['gantt', 'Gantt'], ['aikajana', 'Sessiot viikoittain']] as [string, string][];
+  const defaultView = onArchive ? 'suppilo' : 'lista';
   return <section className="rounded-xl border bg-card shadow-card">
-    <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3"><h3 className="mr-auto text-base font-semibold text-keuda-navy-section">Koulutukset <span className="text-xs font-normal text-muted-foreground">{rows.length} kpl{mineId ? ' · omat' : ''}</span></h3>
-      <div className="inline-flex rounded-md border p-0.5" role="group" aria-label="Näkymä">{views.map(([v, l]) => <Button key={v} size="sm" variant={view === v ? 'secondary' : 'ghost'} aria-pressed={view === v} onClick={() => set('nakyma', v === 'lista' ? null : v)}>{l}</Button>)}</div></div>
+    <div className="flex flex-wrap items-center gap-2 border-b px-4 py-3"><h3 className="mr-auto text-base font-semibold text-keuda-navy-section">Koulutukset <span className="text-xs font-normal text-muted-foreground">{funnel ? (mineId ? 'omat' : 'luovutuksesta arkistointiin') : `${rows.length} kpl${mineId ? ' · omat' : ''}`}</span></h3>
+      <div className="inline-flex rounded-md border p-0.5" role="group" aria-label="Näkymä">{views.map(([v, l]) => <Button key={v} size="sm" variant={view === v ? 'secondary' : 'ghost'} aria-pressed={view === v} onClick={() => { const n = new URLSearchParams(params); v === defaultView ? n.delete('nakyma') : n.set('nakyma', v); if (v === 'suppilo') { n.delete('vaihe'); n.delete('valmiit'); } setParams(n); }}>{l}</Button>)}</div></div>
     <div className="flex flex-wrap items-center gap-2 border-b bg-ws-tint/40 px-4 py-2">
       <Input type="search" aria-label="Hae koulutusta" placeholder="Hae koulutusta" className="h-8 w-full sm:w-56" defaultValue={params.get('haku') ?? ''} onChange={e => set('haku', e.target.value || null)} />
       <select aria-label="Vastuuhenkilö" className="h-8 rounded-md border bg-background px-2 text-sm" value={owner} onChange={e => set('vastuu', e.target.value || null)}><option value="">Kaikki vastuuhenkilöt</option>{owners.map(id => <option key={id} value={id}>{email(id)}</option>)}</select>
-      <Button size="sm" variant={onlyUnscheduled ? 'default' : 'outline'} onClick={() => set('vaihe', onlyUnscheduled ? null : 'aikatauluttamatta')}>Aikatauluttamattomat <span className="ml-1.5 rounded-full bg-muted px-1.5 text-xs tabular-nums text-foreground">{unscheduled}</span></Button>
-      <label className="ml-auto flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-primary" checked={showDone} onChange={e => set('valmiit', e.target.checked ? '1' : null)} />Näytä toteumiltaan valmiit</label>
-      {unarchive && <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-primary" checked={showArchived} onChange={e => set('arkisto', e.target.checked ? '1' : null)} />Näytä arkistoidut <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums text-foreground">{archived.length}</span></label>}</div>
-    {rows.length === 0 && <p className="p-4 text-sm text-muted-foreground">Ei koulutuksia tällä rajauksella.</p>}
-    {view === 'gantt' ? rows.length > 0 && <Gantt rows={rows} now={now} open={open} /> : view === 'lista' ? <ul className="divide-y">{rows.map(r => <li key={r.id}><button className="grid w-full gap-1 p-4 text-left hover:bg-ws-tint md:grid-cols-[minmax(0,2fr)_9rem_8rem_minmax(0,1fr)_minmax(0,2fr)] md:items-center md:gap-3" onClick={() => open(r.id)}>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-primary" checked={!!mineId} onChange={e => set('omat', e.target.checked ? '1' : null)} />Vain omat</label>
+      {!funnel && <Button size="sm" variant={onlyUnscheduled ? 'default' : 'outline'} onClick={() => set('vaihe', onlyUnscheduled ? null : 'aikatauluttamatta')}>Aikatauluttamattomat <span className="ml-1.5 rounded-full bg-muted px-1.5 text-xs tabular-nums text-foreground">{unscheduled}</span></Button>}
+      {!funnel && <label className="ml-auto flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-primary" checked={showDone} onChange={e => set('valmiit', e.target.checked ? '1' : null)} />Näytä toteumiltaan valmiit</label>}</div>
+    {!funnel && rows.length === 0 && <p className="p-4 text-sm text-muted-foreground">Ei koulutuksia tällä rajauksella.</p>}
+    {funnel ? <div className="p-3 sm:p-4"><ProductionFunnel data={data} now={now} mineId={mineId} team={team} email={email} onArchive={onArchive} busy={!!busy} /></div> : view === 'gantt' ? rows.length > 0 && <Gantt rows={rows} now={now} open={open} /> : view === 'lista' ? <ul className="divide-y">{rows.map(r => <li key={r.id}><button className="grid w-full gap-1 p-4 text-left hover:bg-ws-tint md:grid-cols-[minmax(0,2fr)_9rem_8rem_minmax(0,1fr)_minmax(0,2fr)] md:items-center md:gap-3" onClick={() => open(r.id)}>
       <span className="flex min-w-0 items-center gap-2"><Light tone={r.tone} /><span className="min-w-0 break-words font-semibold text-keuda-blue">{r.title}</span></span>
       <span><Badge variant="outline">{STAGE_LABEL[r.stage]}</Badge></span>
       <span className="text-xs text-muted-foreground">{r.firstStart ? dateTime(r.firstStart) : 'Ei aikataulua'}</span>
@@ -207,6 +196,7 @@ function WorkList({ data, now, mineId, team, email, open, fixedView, archived = 
         return weeks.map(([wk, items]) => { const trainerCount = new Map<string, number>(); items.forEach(i => i.trainers.forEach(t => trainerCount.set(t, (trainerCount.get(t) ?? 0) + 1)));
           return <div key={wk}><h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Viikko alkaen {new Date(`${wk}T12:00:00`).toLocaleDateString('fi-FI')}</h4>
             <ul className="divide-y rounded-lg border">{items.map(i => { const r = byId.get(i.deliveryId)!; return <li key={i.sessionId}><button className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 p-3 text-left text-sm hover:bg-ws-tint" onClick={() => open(i.deliveryId)}><Light tone={r.tone} /><span className="w-40 shrink-0 text-xs tabular-nums text-muted-foreground">{dateTime(i.starts_at)}–{new Date(i.ends_at).toLocaleTimeString('fi-FI', { timeZone: 'Europe/Helsinki', hour: '2-digit', minute: '2-digit' })}</span><span className="min-w-0 flex-1 break-words"><strong>{r.title}</strong> · {i.title}</span><span className="text-xs">{i.trainers.length ? i.trainers.map(t => <span key={t} className="mr-2">{person(t)}{(trainerCount.get(t) ?? 0) > 1 ? <span className="ml-1 text-muted-foreground">({trainerCount.get(t)} sessiota viikolla)</span> : null}</span>) : <span className="text-destructive">Kouluttaja puuttuu</span>}</span></button></li>; })}</ul></div>; }); })()}</div>}
+    {unarchive && <div className="flex justify-end border-t px-4 py-2"><Button size="sm" variant="link" className="h-auto p-0 text-sm" aria-expanded={showArchived} onClick={() => set('arkisto', showArchived ? null : '1')}>{showArchived ? 'Piilota arkistoidut' : `Näytä arkistoidut (${archived.length})`}</Button></div>}
     {showArchived && <div className="border-t bg-ws-tint/40 p-4"><h4 className="text-sm font-semibold text-keuda-navy-section">Arkistoidut koulutukset</h4>
       {archived.length === 0 ? <p className="mt-1 text-sm text-muted-foreground">Ei arkistoituja koulutuksia.</p> : <ul className="mt-2 divide-y rounded-lg border bg-background">{archived.map(a => <li key={a.id} className="flex flex-wrap items-center gap-2 p-3 text-sm"><span className="min-w-0 flex-1"><span className="block break-words font-medium">{a.title}</span><span className="block text-xs text-muted-foreground">Arkistoitu {a.archived_at ? dateTime(a.archived_at) : ''} · {email(a.production_owner_id)}</span></span><Button size="sm" variant="ghost" onClick={() => open(a.id)}>Avaa</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => unarchive?.(a.id)}><ArchiveRestore className="mr-1.5 h-4 w-4" aria-hidden />Palauta arkistosta</Button></li>)}</ul>}</div>}
   </section>;
