@@ -17,7 +17,7 @@ export function useCustomers(enabled: boolean) {
       readAll((f, t) => supabase.from('crm_offers').select('*').order('id').range(f, t)),
       readAll((f, t) => supabase.from('crm_offer_versions').select('*').order('id').range(f, t)),
       readAll((f, t) => supabase.from('crm_orders').select('*').order('id').range(f, t)),
-      readAll((f, t) => supabase.from('prod_deliveries').select('id,order_id,title,production_status,production_owner_id').order('id').range(f, t)),
+      readAll((f, t) => supabase.from('prod_deliveries').select('id,order_id,title,production_status,production_owner_id,archived_at').order('id').range(f, t)),
       readAll((f, t) => supabase.from('prod_programme_versions').select('id,case_lead_id,state,revision,created_at').order('id').range(f, t)),
       readAll((f, t) => supabase.from('crm_production_handoffs').select('*').order('id').range(f, t)),
       readAll((f, t) => supabase.from('crm_tasks').select('*').order('id').range(f, t)),

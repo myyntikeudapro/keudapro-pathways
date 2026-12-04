@@ -2841,6 +2841,8 @@ export type Database = {
       }
       prod_deliveries: {
         Row: {
+          archived_at: string | null
+          archived_by: string | null
           company_programme_id: string | null
           created_at: string
           created_by: string | null
@@ -2857,6 +2859,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
+          archived_by?: string | null
           company_programme_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -2872,6 +2876,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          archived_at?: string | null
+          archived_by?: string | null
           company_programme_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -4186,6 +4192,11 @@ export type Database = {
       prod_create_group_delivery: {
         Args: { p_offering: string; p_production_owner?: string }
         Returns: string
+      }
+      prod_delivery_archive: { Args: { p_delivery: string }; Returns: string }
+      prod_delivery_unarchive: {
+        Args: { p_delivery: string }
+        Returns: undefined
       }
       prod_has_completed_sessions: {
         Args: { p_delivery: string }

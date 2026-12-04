@@ -1,4 +1,5 @@
 import { StepButton } from './StepButton';
+import { useCompanyHandoffs } from '@/hooks/useCompanyHandoffs';
 import { handoffSteps, handoffStepGaps, participantGaps, HANDOFF_STAGE, type HandoffStepKey } from '@/lib/handoffSteps';
 import { useAuth } from '@/hooks/useAuth';
 import { NextStep } from './NextStep';
@@ -146,18 +147,7 @@ function CapacityForm({ snap, onSaved, reload, canSave = true, onBehalf = false,
 /* ---------- Tuotannon vastaanotto ja aloitusvalmius ---------- */
 export function CompanyHandoffsPanel({ userId, team = [] }: { userId: string; team?: { id: string; email: string }[] }) {
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ['company_handoffs'], queryFn: async () => {
-    const h = await db.from('crm_production_handoffs').select('id,order_id,production_owner_id,company_programme_id,company_state,company_revision,company_return_reason,handed_at,company_deferred_at,company_deferred_reason').not('company_programme_id', 'is', null).order('handed_at', { ascending: false });
-    if (h.error) throw h.error;
-    return Promise.all((h.data as any[]).map(async row => {
-      const snap = await workflow.read(row.company_programme_id).catch(e => ({ error: companyErrorText(e) }));
-      const d = await db.from('prod_deliveries').select('id,title,production_status,company_programme_id').eq('order_id', row.order_id).maybeSingle();
-      if (d.error) throw d.error;
-      const [t, b] = d.data ? await Promise.all([db.from('prod_tasks').select('id,code,title,blocks_start,completed_at,due_at').eq('delivery_id', d.data.id).order('due_at'), db.from('prod_blockers').select('id,description,resolved_at').eq('delivery_id', d.data.id)]) : [{ data: [] }, { data: [] }];
-      if ((t as any).error || (b as any).error) throw (t as any).error ?? (b as any).error;
-      return { row, snap, delivery: d.data, tasks: (t as any).data as any[], blockers: (b as any).data as any[] };
-    }));
-  } });
+  const q = useCompanyHandoffs();
   const [params] = useSearchParams();
   const selectedId = params.get('luovutus');
   return <section className="space-y-3 rounded-lg border bg-background p-4">

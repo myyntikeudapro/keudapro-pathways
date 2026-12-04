@@ -3,7 +3,7 @@ import { orderBillingQueue, type QueueOrder } from './billingQueue';
 // Shared production calculations. The production page and the operations center both use these,
 // so a metric count always equals the rows of its linked queue.
 import { billingEligible } from './billingReadiness';
-export type Delivery = { id: string; order_id: string; template_key: string; title: string; production_status: string; production_owner_id: string; sales_owner_id: string; created_at: string };
+export type Delivery = { id: string; order_id: string; template_key: string; title: string; production_status: string; production_owner_id: string; sales_owner_id: string; created_at: string; archived_at?: string | null };
 export type Session = { id: string; delivery_id: string; seq: number; title: string; starts_at: string; ends_at: string; location?: string | null };
 export type Booking = { id: string; session_id: string; trainer_id: string; status: string };
 export type Task = { id: string; delivery_id: string; code: string; title: string; scope: string; owner_role: string; owner_id: string | null; due_at: string | null; blocks_start: boolean; completed_at: string | null };
@@ -14,6 +14,14 @@ export type Billing = { delivery_id: string; billing_ready: boolean; payment_sta
 export type ProductionData = { deliveries: Delivery[]; sessions: Session[]; bookings: Booking[]; tasks: Task[]; blockers: Blocker[]; quality: QualityIssue[]; actuals: Actual[]; billing: Billing[]; orders?: QueueOrder[]; billingPlans?: BillingPlan[]; billingInstallments?: BillingInstallment[] };
 
 export const EMPTY_PRODUCTION: ProductionData = { deliveries: [], sessions: [], bookings: [], tasks: [], blockers: [], quality: [], actuals: [], billing: [] };
+/** Archived trainings leave every work view; their rows stay in the database and on the customer card. */
+export function withoutArchived(d: ProductionData): ProductionData {
+  const gone = new Set(d.deliveries.filter(x => x.archived_at).map(x => x.id));
+  if (!gone.size) return d;
+  const sessions = d.sessions.filter(s => !gone.has(s.delivery_id)); const kept = new Set(sessions.map(s => s.id));
+  const own = <T extends { delivery_id: string }>(rows: T[]) => rows.filter(r => !gone.has(r.delivery_id));
+  return { ...d, deliveries: d.deliveries.filter(x => !gone.has(x.id)), sessions, bookings: d.bookings.filter(b => kept.has(b.session_id)), actuals: d.actuals.filter(a => kept.has(a.session_id)), tasks: own(d.tasks), blockers: own(d.blockers), quality: own(d.quality), billing: own(d.billing) };
+}
 export const DAY = 86_400_000;
 export const TRAINER_LEAD_DAYS = 14;
 export const UPCOMING_DAYS = 30;

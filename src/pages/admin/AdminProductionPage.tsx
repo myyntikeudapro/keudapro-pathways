@@ -1,4 +1,5 @@
 import { NextStep } from '@/components/admin/NextStep';
+import { ProductionFunnel } from '@/components/admin/ProductionFunnel';
 import { productionNextStep } from '@/lib/workspaceNextStep';
 import { useFlowTaskFocus } from '@/hooks/useFlowTaskFocus';
 import { BillingPlanPanel } from '@/components/admin/BillingPlanPanel';
@@ -19,8 +20,8 @@ import { Badge } from '@/components/ui/badge';
 import { Choice } from '@/components/admin/CrmWorkspace';
 import { SEO } from '@/components/seo/SEO';
 import { dateTime, readAll } from '@/lib/crm';
-import { EMPTY_PRODUCTION, EXCEPTION_LABEL, PRODUCTION_QUEUES, exceptions, productionQueue, readiness } from '@/lib/productionCenter';
-import { AlertTriangle, ArrowLeft, CheckCircle2, ClipboardList, Activity, Loader2, LogOut, RefreshCw, ChevronDown, UserRound, Users, Layers, Pencil, Trash2, X, type LucideIcon } from 'lucide-react';
+import { EMPTY_PRODUCTION, EXCEPTION_LABEL, PRODUCTION_QUEUES, exceptions, productionQueue, readiness, withoutArchived, type Delivery } from '@/lib/productionCenter';
+import { AlertTriangle, ArrowLeft, CheckCircle2, ClipboardList, Activity, ArchiveRestore, Loader2, LogOut, RefreshCw, ChevronDown, UserRound, Users, Layers, Pencil, Trash2, X, type LucideIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { ProductionDaily, TrainerLoad } from '@/components/admin/ProductionDaily';
 import { PAYMENT_LABEL, PRODUCTION_SECTIONS, productionSection, readinessSummary } from '@/lib/productionStatus';
@@ -69,16 +70,20 @@ function useAct() {
   const qc = useQueryClient(); const { toast } = useToast();
   return useMutation({
     mutationFn: async (fn: () => PromiseLike<{ error: { message: string } | null }>) => { const { error } = await fn(); if (error) throw new Error(error.message); },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['production_data'] }); qc.invalidateQueries({ queryKey: ['prod_detail'] }); qc.invalidateQueries({ queryKey: ['trainer_view'] }); qc.invalidateQueries({ queryKey: ['attendance'] }); qc.invalidateQueries({ queryKey: ['company_handoffs'] }); qc.invalidateQueries({ queryKey: ['flow_board'] }); },
-    onError: (e: Error) => toast({ title: 'Tallennus ei onnistunut', description: e.message.includes('PROD_SESSION_NOT_ENDED') ? 'Toteuman voi kirjata vasta session päätyttyä.' : e.message.includes('PROD_BILLING_ACTUALS_REQUIRED') ? 'Laskutusvalmius vaatii kaikkien päättyneiden sessioiden toteumat.' : e.message, variant: 'destructive' }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['production_data'] }); qc.invalidateQueries({ queryKey: ['prod_detail'] }); qc.invalidateQueries({ queryKey: ['trainer_view'] }); qc.invalidateQueries({ queryKey: ['attendance'] }); qc.invalidateQueries({ queryKey: ['company_handoffs'] }); qc.invalidateQueries({ queryKey: ['flow_board'] }); qc.invalidateQueries({ queryKey: ['customer_register'] }); },
+    onError: (e: Error) => toast({ title: 'Tallennus ei onnistunut', description: e.message.includes('PROD_SESSION_NOT_ENDED') ? 'Toteuman voi kirjata vasta session päätyttyä.' : e.message.includes('PROD_BILLING_ACTUALS_REQUIRED') ? 'Laskutusvalmius vaatii kaikkien päättyneiden sessioiden toteumat.' : e.message.includes('PROD_ARCHIVE_BILLING_OPEN') ? 'Laskutus on kesken. Merkitse laskutetuksi ennen arkistointia.' : e.message.includes('PROD_ARCHIVE_NOT_ENDED') ? 'Arkistoida voi vasta, kun kaikki sessiot ovat päättyneet ja toteumat on kirjattu.' : e.message.includes('PROD_ARCHIVE') ? 'Arkistointi ei onnistunut. Tarkista käyttöoikeus ja yritä uudelleen.' : e.message, variant: 'destructive' }),
   });
 }
 
 function StaffView({ userId }: { userId: string }) {
   useFlowTaskFocus();
   const [params, setParams] = useSearchParams();
-  const query = useProductionData(true);
-  const data = query.data ?? EMPTY_PRODUCTION;
+  const query = useProductionData(true, true);
+  const act = useAct(); const { toast } = useToast();
+  // Archived trainings stay readable (card, archive list) but leave every work view.
+  const raw = query.data ?? EMPTY_PRODUCTION;
+  const data = withoutArchived(raw);
+  const archived = raw.deliveries.filter(d => d.archived_at);
   const team = useQuery({ queryKey: ['prod_team'], queryFn: async () => { const { data, error } = await supabase.functions.invoke('admin-users', { body: { action: 'team' } }); if (error) throw error; return data.users as Member[]; } });
   const { user } = useAuth();
   const email = (id: string | null) => (id === user?.id ? user?.email : id && team.data?.find(m => m.id === id)?.email) || (id ? 'Käyttäjä (hakemistotieto puuttuu)' : 'Ei vastuuhenkilöä');
@@ -87,7 +92,7 @@ function StaffView({ userId }: { userId: string }) {
   const queue = params.get('jono'); const mine = params.get('omat') === '1'; const selected = params.get('toteutus');
   if (query.isPending) return <p role="status" className="flex items-center gap-2"><Loader2 className="h-5 w-5 animate-spin" />Ladataan…</p>;
   if (query.isError) return <p role="alert" className="text-destructive">Tuotannon tietoja ei voitu hakea.</p>;
-  if (selected) return <DeliveryDetail id={selected} data={data} team={team.data ?? []} email={email} back={() => { const n = new URLSearchParams(params); n.delete('toteutus'); n.delete('valilehti'); setParams(n); }} />;
+  if (selected) return <DeliveryDetail id={selected} data={raw} team={team.data ?? []} email={email} back={() => { const n = new URLSearchParams(params); n.delete('toteutus'); n.delete('valilehti'); setParams(n); }} />;
   const osio = productionSection(params.get('osio'));
   const go = (k: string) => setParams(k === 'projektit' ? {} : { osio: k });
   const exc = exceptions(data, now);
@@ -100,6 +105,8 @@ function StaffView({ userId }: { userId: string }) {
   const rs = readinessSummary(active.length, readyN);
   const mineN = boardRows(data, now, userId).length;
   const qn = (k: string) => productionQueue(queueData, k, now, mine ? userId : undefined).length;
+  const archive = (id: string) => act.mutate(() => db.rpc('prod_delivery_archive', { p_delivery: id }), { onSuccess: () => toast({ title: 'Koulutus arkistoitu', description: 'Löydät sen koulutuslistan Näytä arkistoidut -valinnalla.' }) });
+  const unarchive = (id: string) => act.mutate(() => db.rpc('prod_delivery_unarchive', { p_delivery: id }), { onSuccess: () => toast({ title: 'Koulutus palautettu arkistosta' }) });
   const openD = (id: string) => { const n = new URLSearchParams(params); n.set('toteutus', id); n.set('valilehti', 'yhteenveto'); setParams(n); };
   const tabs = <nav aria-label="Tuotannon osiot" className="flex gap-1 overflow-x-auto rounded-xl border bg-card p-1 shadow-card">{PRODUCTION_SECTIONS.map(([k, label]) => <Button key={k} size="sm" aria-current={!queue && osio === k ? 'page' : undefined} variant={!queue && osio === k ? 'default' : 'ghost'} className="shrink-0" onClick={() => go(k)}>{label}{k === 'laskutus' && qn('billingReady') > 0 && <span className="ml-1.5 rounded-full bg-muted px-1.5 text-xs tabular-nums text-foreground">{qn('billingReady')}</span>}</Button>)}
     <Button size="sm" variant="outline" className="ml-auto shrink-0 border-ws-bronze/50 text-ws-bronze hover:bg-ws-bronze-light hover:text-ws-bronze" disabled={query.isFetching} onClick={() => query.refetch()}><RefreshCw className={`mr-2 h-4 w-4 ${query.isFetching ? 'animate-spin' : ''}`} />Päivitä</Button></nav>;
@@ -125,7 +132,8 @@ function StaffView({ userId }: { userId: string }) {
         <ul className="mt-3 divide-y divide-destructive/15 text-sm">{exc.slice(0, 8).map(e => <li key={e.key} className="flex flex-wrap items-center gap-2 py-2"><Badge variant="destructive">{EXCEPTION_LABEL[e.kind]}</Badge><button className="font-medium text-foreground underline-offset-2 hover:underline" onClick={() => openD(e.deliveryId)}>{e.label}</button><span className="text-xs text-muted-foreground">· <WorkspacePerson person={team.data?.find(m => m.id === e.ownerId)} name={email(e.ownerId)} size="xs" /></span></li>)}</ul>
         {exc.length > 8 && <Button size="sm" variant="outline" className="mt-2" onClick={() => setParams({ jono: 'exceptions' })}>Näytä kaikki {exc.length}</Button>}
       </div>}
-      <WorkList data={data} now={now} mineId={mine ? userId : undefined} team={team.data ?? []} email={email} open={openD} />
+      <WorkList data={data} now={now} mineId={mine ? userId : undefined} team={team.data ?? []} email={email} open={openD} archived={archived} unarchive={unarchive} busy={act.isPending} />
+      <ProductionFunnel data={data} now={now} mineId={mine ? userId : undefined} team={team.data ?? []} email={email} onArchive={archive} busy={act.isPending} />
     </>}
     {osio === 'paiva' && <ProductionDaily data={data} team={team.data ?? []} userId={userId} email={email} open={openD} />}
     {osio === 'luovutukset' && <>
@@ -162,11 +170,12 @@ const TONE: Record<Tone, { dot: string; text: string; label: string }> = {
 };
 function Light({ tone }: { tone: Tone }) { return <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${TONE[tone].dot}`} aria-label={TONE[tone].label} />; }
 
-function WorkList({ data, now, mineId, team, email, open, fixedView }: { data: typeof EMPTY_PRODUCTION; now: Date; mineId?: string; team: Member[]; email: (id: string | null) => string; open: (id: string) => void; fixedView?: 'aikajana' }) {
+function WorkList({ data, now, mineId, team, email, open, fixedView, archived = [], unarchive, busy }: { data: typeof EMPTY_PRODUCTION; now: Date; mineId?: string; team: Member[]; email: (id: string | null) => string; open: (id: string) => void; fixedView?: 'aikajana'; archived?: Delivery[]; unarchive?: (id: string) => void; busy?: boolean }) {
   const [params, setParams] = useSearchParams();
   const view = fixedView ?? (['gantt', 'aikajana'] as const).find(v => v === params.get('nakyma')) ?? 'lista';
   const onlyUnscheduled = params.get('vaihe') === 'aikatauluttamatta';
   const showDone = params.get('valmiit') === '1';
+  const showArchived = !!unarchive && params.get('arkisto') === '1';
   const owner = params.get('vastuu') ?? '';
   const search = (params.get('haku') ?? '').trim().toLowerCase();
   const all = boardRows(data, now, mineId, showDone);
@@ -183,7 +192,8 @@ function WorkList({ data, now, mineId, team, email, open, fixedView }: { data: t
       <Input type="search" aria-label="Hae koulutusta" placeholder="Hae koulutusta" className="h-8 w-full sm:w-56" defaultValue={params.get('haku') ?? ''} onChange={e => set('haku', e.target.value || null)} />
       <select aria-label="Vastuuhenkilö" className="h-8 rounded-md border bg-background px-2 text-sm" value={owner} onChange={e => set('vastuu', e.target.value || null)}><option value="">Kaikki vastuuhenkilöt</option>{owners.map(id => <option key={id} value={id}>{email(id)}</option>)}</select>
       <Button size="sm" variant={onlyUnscheduled ? 'default' : 'outline'} onClick={() => set('vaihe', onlyUnscheduled ? null : 'aikatauluttamatta')}>Aikatauluttamattomat <span className="ml-1.5 rounded-full bg-muted px-1.5 text-xs tabular-nums text-foreground">{unscheduled}</span></Button>
-      <label className="ml-auto flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-primary" checked={showDone} onChange={e => set('valmiit', e.target.checked ? '1' : null)} />Näytä toteumiltaan valmiit</label></div>
+      <label className="ml-auto flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-primary" checked={showDone} onChange={e => set('valmiit', e.target.checked ? '1' : null)} />Näytä toteumiltaan valmiit</label>
+      {unarchive && <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-primary" checked={showArchived} onChange={e => set('arkisto', e.target.checked ? '1' : null)} />Näytä arkistoidut <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums text-foreground">{archived.length}</span></label>}</div>
     {rows.length === 0 && <p className="p-4 text-sm text-muted-foreground">Ei koulutuksia tällä rajauksella.</p>}
     {view === 'gantt' ? rows.length > 0 && <Gantt rows={rows} now={now} open={open} /> : view === 'lista' ? <ul className="divide-y">{rows.map(r => <li key={r.id}><button className="grid w-full gap-1 p-4 text-left hover:bg-ws-tint md:grid-cols-[minmax(0,2fr)_9rem_8rem_minmax(0,1fr)_minmax(0,2fr)] md:items-center md:gap-3" onClick={() => open(r.id)}>
       <span className="flex min-w-0 items-center gap-2"><Light tone={r.tone} /><span className="min-w-0 break-words font-semibold text-keuda-blue">{r.title}</span></span>
@@ -197,6 +207,8 @@ function WorkList({ data, now, mineId, team, email, open, fixedView }: { data: t
         return weeks.map(([wk, items]) => { const trainerCount = new Map<string, number>(); items.forEach(i => i.trainers.forEach(t => trainerCount.set(t, (trainerCount.get(t) ?? 0) + 1)));
           return <div key={wk}><h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Viikko alkaen {new Date(`${wk}T12:00:00`).toLocaleDateString('fi-FI')}</h4>
             <ul className="divide-y rounded-lg border">{items.map(i => { const r = byId.get(i.deliveryId)!; return <li key={i.sessionId}><button className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 p-3 text-left text-sm hover:bg-ws-tint" onClick={() => open(i.deliveryId)}><Light tone={r.tone} /><span className="w-40 shrink-0 text-xs tabular-nums text-muted-foreground">{dateTime(i.starts_at)}–{new Date(i.ends_at).toLocaleTimeString('fi-FI', { timeZone: 'Europe/Helsinki', hour: '2-digit', minute: '2-digit' })}</span><span className="min-w-0 flex-1 break-words"><strong>{r.title}</strong> · {i.title}</span><span className="text-xs">{i.trainers.length ? i.trainers.map(t => <span key={t} className="mr-2">{person(t)}{(trainerCount.get(t) ?? 0) > 1 ? <span className="ml-1 text-muted-foreground">({trainerCount.get(t)} sessiota viikolla)</span> : null}</span>) : <span className="text-destructive">Kouluttaja puuttuu</span>}</span></button></li>; })}</ul></div>; }); })()}</div>}
+    {showArchived && <div className="border-t bg-ws-tint/40 p-4"><h4 className="text-sm font-semibold text-keuda-navy-section">Arkistoidut koulutukset</h4>
+      {archived.length === 0 ? <p className="mt-1 text-sm text-muted-foreground">Ei arkistoituja koulutuksia.</p> : <ul className="mt-2 divide-y rounded-lg border bg-background">{archived.map(a => <li key={a.id} className="flex flex-wrap items-center gap-2 p-3 text-sm"><span className="min-w-0 flex-1"><span className="block break-words font-medium">{a.title}</span><span className="block text-xs text-muted-foreground">Arkistoitu {a.archived_at ? dateTime(a.archived_at) : ''} · {email(a.production_owner_id)}</span></span><Button size="sm" variant="ghost" onClick={() => open(a.id)}>Avaa</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => unarchive?.(a.id)}><ArchiveRestore className="mr-1.5 h-4 w-4" aria-hidden />Palauta arkistosta</Button></li>)}</ul>}</div>}
   </section>;
 }
 
@@ -264,7 +276,7 @@ function DeliveryDetail({ id, data, team, email, back }: { id: string; data: typ
   return <article className="space-y-5">
     <Button variant="ghost" onClick={back}><ArrowLeft className="mr-2 h-4 w-4" />Kaikki toteutukset</Button>
     <NextStep step={productionNextStep(row, data.orders.find(o => o.id === d.order_id) ? `/admin/tuotanto?${new URLSearchParams({ toteutus: id, valilehti: 'toteumat' })}` : undefined)} owner={email(d.production_owner_id)} />
-    <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border bg-card p-4 shadow-card sm:p-5"><div><h2 className="text-2xl font-bold text-keuda-navy-section">{d.title}</h2><p className="mt-1 text-sm text-muted-foreground">Pohja {d.template_key} · luotu {dateTime(d.created_at)} · myynnin vastuu {email(d.sales_owner_id)}</p></div>
+    <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border bg-card p-4 shadow-card sm:p-5"><div><h2 className="text-2xl font-bold text-keuda-navy-section">{d.title}</h2>{d.archived_at && <Badge variant="outline" className="mt-1">Arkistoitu {dateTime(d.archived_at)}</Badge>}<p className="mt-1 text-sm text-muted-foreground">Pohja {d.template_key} · luotu {dateTime(d.created_at)} · myynnin vastuu {email(d.sales_owner_id)}</p></div>
       <div className="grid w-full gap-2 sm:w-auto sm:grid-cols-2"><Choice label="Tuotannon tila" value={d.production_status} onChange={v => act.mutate(() => db.from('prod_deliveries').update({ production_status: v }).eq('id', id))} options={STATUS} /><Choice label="Tuotannon vastuuhenkilö" value={d.production_owner_id} onChange={v => act.mutate(() => db.from('prod_deliveries').update({ production_owner_id: v }).eq('id', id))} options={staff.length ? staff : [[d.production_owner_id, email(d.production_owner_id)]]} /></div></div>
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <SummaryCard icon={Activity} label="Tuotannon tila" value={STATUS.find(x => x[0] === d.production_status)?.[1] ?? d.production_status} meta={r.firstStart ? `Alkaa ${dateTime(r.firstStart)}` : 'Ei aikataulua'} />

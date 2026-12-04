@@ -11,7 +11,7 @@ export type ContactAffiliation = Tables<'crm_contact_affiliations'>;
 export type CustomerOffer = Tables<'crm_offers'>;
 export type CustomerVersion = Tables<'crm_offer_versions'>;
 export type CustomerOrder = Tables<'crm_orders'>;
-export type CustomerDelivery = Pick<Tables<'prod_deliveries'>, 'id' | 'order_id' | 'title' | 'production_status' | 'production_owner_id'>;
+export type CustomerDelivery = Pick<Tables<'prod_deliveries'>, 'id' | 'order_id' | 'title' | 'production_status' | 'production_owner_id'> & { archived_at?: string | null };
 export type CustomerProgramme = Pick<Tables<'prod_programme_versions'>, 'id' | 'case_lead_id' | 'state' | 'revision' | 'created_at'>;
 export type CustomerData = {
   organizations: Organization[]; contacts: CustomerContact[]; leads: CustomerLead[];
@@ -50,7 +50,7 @@ export function customerRecord(data: CustomerData, organization: Organization, n
   const pendingTasks = tasks.filter(t => !t.completed_at);
   const programmes = data.programmes.filter(p => leadIds.has(p.case_lead_id));
   const openOffers = offers.filter(o => openOffer(o.status) && !data.orders.some(order => data.versions.some(v => v.id === order.offer_version_id && v.offer_id === o.id)));
-  const hasOpenDelivery = orders.some(o => { const ds = deliveries.filter(d => d.order_id === o.id); return !ds.length || ds.some(d => !closedDelivery(d.production_status)); });
+  const hasOpenDelivery = orders.some(o => { const ds = deliveries.filter(d => d.order_id === o.id); return !ds.length || ds.some(d => !d.archived_at && !closedDelivery(d.production_status)); });
   const state: CustomerState = orders.length ? hasOpenDelivery ? 'active' : 'previous' : leads.length || versions.length ? 'prospect' : 'unknown';
   const issues: string[] = [];
   if (!organization.business_id?.trim()) issues.push('Y-tunnus puuttuu');
