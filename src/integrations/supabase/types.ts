@@ -2634,6 +2634,123 @@ export type Database = {
         }
         Relationships: []
       }
+      mkt_ai_usage: {
+        Row: {
+          created_at: string
+          id: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: never
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          user_id?: string
+        }
+        Relationships: []
+      }
+      mkt_drafts: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          audience: string
+          body: string
+          checks: NonNullable<Json>
+          created_at: string
+          created_by: string
+          id: string
+          kind: string
+          op_key: string
+          published_at: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          service_key: string | null
+          status: string
+          title: string
+          topic: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          audience?: string
+          body: string
+          checks?: NonNullable<Json>
+          created_at?: string
+          created_by: string
+          id?: string
+          kind: string
+          op_key: string
+          published_at?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          service_key?: string | null
+          status?: string
+          title?: string
+          topic: string
+          updated_at?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          audience?: string
+          body?: string
+          checks?: NonNullable<Json>
+          created_at?: string
+          created_by?: string
+          id?: string
+          kind?: string
+          op_key?: string
+          published_at?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          service_key?: string | null
+          status?: string
+          title?: string
+          topic?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      mkt_reviews: {
+        Row: {
+          created_at: string
+          created_by: string
+          figures: NonNullable<Json>
+          id: string
+          op_key: string
+          period_days: number
+          result: NonNullable<Json>
+          service_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          figures: NonNullable<Json>
+          id?: string
+          op_key: string
+          period_days: number
+          result: NonNullable<Json>
+          service_key: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          figures?: NonNullable<Json>
+          id?: string
+          op_key?: string
+          period_days?: number
+          result?: NonNullable<Json>
+          service_key?: string
+        }
+        Relationships: []
+      }
       pks_adviser_usage: {
         Row: {
           bucket_key: string
@@ -4152,6 +4269,43 @@ export type Database = {
       }
       is_ai_talent_admin: { Args: { _user_id: string }; Returns: boolean }
       is_editor_or_admin: { Args: { _user_id: string }; Returns: boolean }
+      mkt_ai_consume: { Args: { p_user: string }; Returns: boolean }
+      mkt_save_draft: {
+        Args: {
+          p_audience: string
+          p_body: string
+          p_checks: Json
+          p_kind: string
+          p_op: string
+          p_service: string
+          p_title: string
+          p_topic: string
+        }
+        Returns: string
+      }
+      mkt_save_review: {
+        Args: {
+          p_days: number
+          p_figures: Json
+          p_op: string
+          p_result: Json
+          p_service: string
+        }
+        Returns: string
+      }
+      mkt_set_draft_status: {
+        Args: { p_id: string; p_status: string; p_updated_at: string }
+        Returns: string
+      }
+      mkt_update_draft: {
+        Args: {
+          p_body: string
+          p_id: string
+          p_title: string
+          p_updated_at: string
+        }
+        Returns: string
+      }
       move_to_dlq: {
         Args: {
           dlq_name: string

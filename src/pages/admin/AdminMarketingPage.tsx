@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { MarketingAgents } from '@/components/admin/MarketingAgents';
+import { reviewFigures } from '@/lib/marketingReview';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Download, Loader2, LogOut, RefreshCw, Home, Layers, CalendarDays, BarChart3, Inbox, Users, Eye, Target, Clock, GraduationCap } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -112,7 +114,7 @@ const AREA_TITLES: Record<WorkspaceArea, string> = { sales: 'Myynti', marketing:
 const AREA_PATHS: Record<WorkspaceArea, string> = { sales: SALES_PATH, marketing: MARKETING_PATH, settings: SETTINGS_PATH };
 const TAB_LABELS: Record<WorkspaceArea, [string, string][]> = {
   sales: [['leads', 'Myyntiputki'], ['daily', 'Päivän työlista'], ['offers', 'Tarjoukset'], ['tasks', 'Tehtävät'], ['sales', 'Tulokset ja tavoitteet']],
-  marketing: [['overview', 'Yleiskuva'], ['campaigns', 'Kampanjalinkit']],
+  marketing: [['overview', 'Yleiskuva'], ['campaigns', 'Kampanjalinkit'], ['apurit', 'Apurit']],
   settings: [['goals', 'Tavoitteet ja asiakasjako'], ['users', 'Käyttäjät'], ['email', 'Sähköpostiautomaatiot']],
 };
 
@@ -194,6 +196,7 @@ export default function AdminMarketingPage({ area = 'marketing' }: { area?: Work
     const srcSessions = countBy(views, (e) => label(e.utm_source), (e) => e.session_id);
     const srcLeads = new Map(countBy(ld, (l) => l.session_id ? label(l.utm_source) : "Kohdistus puuttuu"));
     const convertedByChannel = new Map(countBy(ld.filter(l=>l.session_id && sessions.has(l.session_id)),l=>label(l.utm_source),l=>l.session_id ?? l.id));
+    const channelRows = [...new Set([...srcSessions.map(c => c[0]), ...srcLeads.keys()])].map(name => ({ name, sessions: srcSessions.find(c => c[0] === name)?.[1] ?? 0, leads: srcLeads.get(name) ?? 0 }));
     const channels = srcSessions.map(([k, v]) => [k, v, `${srcLeads.get(k) ?? 0} yht. (${pct(convertedByChannel.get(k) ?? 0, v)})`] as [string, number, string]);
     srcLeads.forEach((v, k) => { if (!srcSessions.find((c) => c[0] === k)) channels.push([k, 0, `${v} yht.`]); });
     const courseOf = (e: Ev) => { const p = e.props ?? {}; if (typeof p.course === "string") return p.course as string; const lv = (p.level ?? p.result) as string | undefined; return lv ? LEVELS[lv] ?? lv : null; };
@@ -209,6 +212,7 @@ export default function AdminMarketingPage({ area = 'marketing' }: { area?: Work
       won: ld.filter((l) => l.status === "koulutukseen").length,
       leads: ld,
       channels,
+      channelRows,
       campaigns: countBy(views.filter((e) => e.utm_campaign), (e) => e.utm_campaign, (e) => e.session_id),
       pages: countBy(views, (e) => e.path),
       devices: countBy(views, (e) => e.device, (e) => e.session_id),
@@ -312,7 +316,7 @@ export default function AdminMarketingPage({ area = 'marketing' }: { area?: Work
       <main className="container mx-auto px-4 py-5 sm:py-6">
         <Tabs value={tab} onValueChange={(v) => setParam("tab", v)}>
           {area==='sales'&&<SalesKpis kpis={kpis} loading={leads.isLoading||offers.isLoading||tasks.isLoading} onAttention={()=>setParam('tab','daily')}/>}
-          <TabsList className={`mb-5 grid w-full h-auto p-1 bg-background border shadow-sm ${area==='sales'?'grid-cols-2 sm:grid-cols-5':area==='settings'?'grid-cols-1 sm:grid-cols-3':'grid-cols-2'}`}>
+          <TabsList className={`mb-5 grid w-full h-auto p-1 bg-background border shadow-sm ${area==='sales'?'grid-cols-2 sm:grid-cols-5':area==='settings'?'grid-cols-1 sm:grid-cols-3':'grid-cols-3'}`}>
             {TAB_LABELS[area].map(([value, text]) => <TabsTrigger key={value} value={value} className="py-2 data-[state=active]:bg-keuda-blue data-[state=active]:text-primary-foreground">{text}</TabsTrigger>)}
           </TabsList>
           {(events.isError||leads.isError||tasks.isError||team.isError||campaigns.isError||offers.isError)&&<p role="alert" className="border border-destructive bg-background text-destructive p-3 rounded-lg mb-4 text-sm">Kaikkia tietoja ei saatu haettua. Puuttuvia tietoja ei voi tulkita nollatulokseksi. Kokeile Päivitä.</p>}
@@ -321,6 +325,7 @@ export default function AdminMarketingPage({ area = 'marketing' }: { area?: Work
           <TabsContent value="offers"><OffersPanel offers={(offers.data??[]).filter(o=>allServiceLeads.some(l=>l.id===o.lead_id))} leads={allServiceLeads} onSaved={saved}/></TabsContent>
           {area==='marketing'&&<div className="mb-4 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">Käynnit päivitetty: {events.dataUpdatedAt?fmt(new Date(events.dataUpdatedAt).toISOString()):'–'} · Mainoskulut: {ads.dataUpdatedAt?fmt(new Date(ads.dataUpdatedAt).toISOString()):'–'} · Suomen aika</p><Button size="sm" variant="outline" onClick={exportCsv}><Download className="mr-2 h-4 w-4" />Lataa yhteydenotot (CSV)</Button></div>}
 
+          <TabsContent value="apurit" className="mt-0">{area==='marketing'&&<MarketingAgents serviceKey={service} figuresReady={events.isSuccess&&leads.isSuccess&&!ads.isLoading} figures={reviewFigures({serviceLabel:svc.label,days,sessions:s.sessions,views:s.views,leads:s.leadsTotal,newLeads:s.newLeads,won:s.won,funnel:s.funnel,channels:s.channelRows,paid:{available:metaOk&&googleOk,metaSpend,googleSpend,metaLeads,googleLeads}})}/>}</TabsContent>
           <TabsContent value="overview" className="space-y-4 mt-0">
             <div className="flex flex-wrap items-center gap-2 text-sm"><Badge className="bg-keuda-blue text-primary-foreground hover:bg-keuda-blue">{svc.label}</Badge><span className="text-muted-foreground">{svc.short} · {days === 365 ? "12 kk" : `${days} pv`}</span></div>
             {events.isLoading || leads.isLoading ? <Loader2 className="h-6 w-6 animate-spin mx-auto my-10 text-muted-foreground" /> : events.isError || leads.isError ? <p className="text-muted-foreground">Mittarit eivät ole saatavilla.</p> : <>

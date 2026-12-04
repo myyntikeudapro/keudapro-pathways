@@ -1,4 +1,4 @@
-import publicIndex from "./public-index.json" with { type: "json" };
+import publicIndex from "../_shared/public-index.json" with { type: "json" };
 import { admitPublicAi } from "../_shared/publicAiBoundary.ts";
 import { consumePublicAi } from "../_shared/publicAiLimit.ts";
 // Smart semantic search over the KeudaPRO content index.

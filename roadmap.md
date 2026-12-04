@@ -1,3 +1,10 @@
+## Markkinoinnin apurit (suunnitelma 4.12.2026)
+- [x] 1) Apurit-välilehti ja kymmenen paikkaa
+- [x] 2) Analytiikka-apuri: katsaus lähteistetyin luvuin, tallennus vasta hyväksynnällä (kokeiltu oikeilla luvuilla, ei tallennettu)
+- [x] 3) Sisältö- ja someapuri: artikkeli- ja LinkedIn-luonnos, tilat, ei julkaisua (luotu koeluonnos, ei tallennettu; palvelinsäännöt ajettu peruttuna kuivaharjoituksena)
+- [x] 4) Tiedonlaadun tarkistus Asiakkaat-sivulle (sääntöpohjainen)
+- [ ] Toinen erä myöhemmin: asiakasymmärrys, asiakaskohtainen viestintä, mainosluonnokset; sähköpostiautomaatio odottaa markkinointilupien vahvistusta
+
 ## Luovutus tuotannon täydennettäväksi
 - [x] Ohitus: myyjän perusteltu luovutus ilman kapasiteettia/kouluttajaa, tuotannon täydennys (kouluttaja + kapasiteetti), asiakasviestin estävä tehtävä; palvelinpolku ajettu peruttuna kuivaharjoituksena
 - [x] Puuttunut toteutuspohja ”Yrityskohtainen tilauskoulutus” tehtävineen lisätty työtilaan

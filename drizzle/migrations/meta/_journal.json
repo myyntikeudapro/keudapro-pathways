@@ -372,6 +372,13 @@
       "when": 1796391485326,
       "tag": "0052_company_session_title_from_offer",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796392928230,
+      "tag": "0053_marketing_assistants",
+      "breakpoints": true
     }
   ]
 }

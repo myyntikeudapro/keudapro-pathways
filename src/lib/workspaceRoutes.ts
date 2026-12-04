@@ -4,7 +4,7 @@ export const MARKETING_PATH = '/admin/markkinointi';
 export const SETTINGS_PATH = '/admin/asetukset';
 
 export const SALES_TABS = ['leads', 'daily', 'offers', 'tasks', 'sales'] as const;
-export const MARKETING_TABS = ['overview', 'campaigns'] as const;
+export const MARKETING_TABS = ['overview', 'campaigns', 'apurit'] as const;
 export const SETTINGS_TABS = ['goals', 'users', 'email'] as const;
 export type WorkspaceArea = 'sales' | 'marketing' | 'settings';
 
