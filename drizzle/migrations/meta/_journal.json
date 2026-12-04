@@ -365,6 +365,13 @@
       "when": 1796390652893,
       "tag": "0051_prod_delivery_archive",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796391485326,
+      "tag": "0052_company_session_title_from_offer",
+      "breakpoints": true
     }
   ]
 }
