@@ -125,3 +125,6 @@
 - [x] Lähdeaineisto (PDF ja sähköposti erikseen) ja viisi näyttöön perustuvaa ristiriitasääntöä testeineen
 - [x] Ehdotukset A/B ja lähdeaineiston DB-ehdotus: docs/myyntikortti-ux1-ehdotukset-2026-11-27.md (ei toteutettu)
 - [ ] Odottaa käyttäjän katselmointia ja hyväksyntää; ei julkaistu
+
+## Tuotannon luovutukset vaiheittain
+- [x] Luovutuskortti numeroituna vaihelistana (vastaanotto, kouluttaja, osallistujamäärä, asiakasviesti, valmistelu), yksinkertaistettu kapasiteettilomake ja liian aikaisen etenemisen ilmoitukset; 7 sääntötestiä ja selainkoe 1280/390 px ilman tallennuksia. Esikatselussa, ei julkaistu.

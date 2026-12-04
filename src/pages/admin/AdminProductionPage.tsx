@@ -110,7 +110,7 @@ function StaffView({ userId }: { userId: string }) {
   if (rows) return <>{tabs}{queueBar}{queueList(rows, PRODUCTION_QUEUES[queue ?? ''])}</>;
   return <>
     {tabs}
-    <p className="text-sm text-muted-foreground">Valitse koulutus tai luovutus avataksesi sen seuraavan tehtävän.</p>
+    {osio !== 'luovutukset' && <p className="text-sm text-muted-foreground">Valitse koulutus tai luovutus avataksesi sen seuraavan tehtävän.</p>}
     {osio === 'projektit' && <>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <SummaryCard icon={Activity} label="Aktiiviset projektit" value={active.length} meta={`${running} käynnissä · ${planning} suunnittelussa`} />
@@ -130,7 +130,7 @@ function StaffView({ userId }: { userId: string }) {
     {osio === 'paiva' && <ProductionDaily data={data} team={team.data ?? []} userId={userId} email={email} open={openD} />}
     {osio === 'luovutukset' && <>
       <Card><CompanyHandoffsPanel userId={userId} team={team.data ?? []} /></Card>
-      <Zone title="Uusi toteutus vahvistetusta tilauksesta" icon={Activity} tint open><Card><CreateDelivery /></Card></Zone>
+      <Zone title="Uusi toteutus vahvistetusta tilauksesta" icon={Activity} tint><Card><CreateDelivery /></Card></Zone>
       <Zone title="Yrityskoulutuksen ohjelma ja kapasiteetti" icon={Layers}><Card><CompanyTrainingSales /></Card></Zone>
     </>}
     {osio === 'resurssit' && <>
