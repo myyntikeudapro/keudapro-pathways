@@ -1,6 +1,9 @@
 import { useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
+/** Fired by a next-step link so a task that is already in the URL is revealed again. */
+export const FLOW_REFOCUS = 'flow-task-refocus';
+
 /** Navigation only: reveal/focus an existing task, never invoke its submit control. */
 export function useFlowTaskFocus() {
   const [params] = useSearchParams();
@@ -24,6 +27,8 @@ export function useFlowTaskFocus() {
     const observer = new MutationObserver(focus);
     observer.observe(document.body, { childList: true, subtree: true });
     const timer = window.setTimeout(focus, 150);
-    return () => { observer.disconnect(); window.clearTimeout(timer); };
+    const again = () => { done = false; window.setTimeout(focus, 50); };
+    window.addEventListener(FLOW_REFOCUS, again);
+    return () => { observer.disconnect(); window.clearTimeout(timer); window.removeEventListener(FLOW_REFOCUS, again); };
   }, [task, offer, handoff, lead]);
 }

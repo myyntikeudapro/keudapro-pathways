@@ -1,6 +1,6 @@
+import { StepButton } from './StepButton';
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { CheckCircle2 } from 'lucide-react';
 import { contractValue, type Contract } from '@/lib/orderReview';
@@ -31,7 +31,7 @@ export function OfferVersionApproval({ version, busy, run }: { version: { id: st
       </div>
       <p className="text-xs text-muted-foreground">Hyväksynnän jälkeen tätä versiota ei voi enää muuttaa. Kirjaus ei vahvista tilausta, laskuta eikä lähetä viestejä.</p>
       {missing.length > 0 && <p className="text-xs text-muted-foreground">Puuttuu: {missing.join(', ')}</p>}
-      <Button disabled={busy || missing.length > 0} onClick={() => run(() => approveOfferVersion(supabase as any, version.id, d), 'Asiakkaan hyväksyntä kirjattu. Vahvista tilaus seuraavaksi.')}><CheckCircle2 className="mr-2 h-4 w-4" />Kirjaa asiakkaan hyväksyntä</Button>
+      <StepButton busy={busy} missing={missing} onRun={() => run(() => approveOfferVersion(supabase as any, version.id, d), 'Asiakkaan hyväksyntä kirjattu. Vahvista tilaus seuraavaksi.')}><CheckCircle2 className="mr-2 h-4 w-4" />Kirjaa asiakkaan hyväksyntä</StepButton>
     </>}
   </section>;
 }

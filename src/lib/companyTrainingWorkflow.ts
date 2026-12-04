@@ -147,6 +147,12 @@ export const READINESS_LABELS: Record<string, string> = {
   slot_identity: 'Harjoitusrivillä on tuntematon rasti, kone tai osallistuja', station_inputs: 'Rastin tiedot ovat puutteelliset',
   station_resources: 'Rastilta puuttuu kouluttaja', resource_invalid_data: 'Resurssitiedot virheelliset',
   multiple_delivery_review_required: 'Useita toteutuksia, vaatii tarkistuksen',
+  programme_date_invalid: 'Ohjelman teksti tai alku- ja loppuaika puuttuu tai on virheellinen',
+  old_year: 'Ohjelman tekstissä on eri vuoden päivämäärä kuin koulutuksen alkamisvuosi',
+  conflicting_clock: 'Ohjelman tekstin kellonaika (klo …) ei vastaa Alkaa–Päättyy-aikoja',
+  old_customer: 'Ohjelman tekstissä mainitaan aiemman version asiakas', old_trainer: 'Ohjelman tekstissä mainitaan aiemman version kouluttaja',
+  programme_invalid_data: 'Ohjelman tiedot ovat virheelliset – tallenna uusi revisio', programme_missing: 'Ohjelmaa ei löydy',
+  capacity_window_identity: 'Kapasiteettia ei ole tallennettu tälle ohjelmaversiolle',
 };
 export const readinessLabel = (code: string) => READINESS_LABELS[code] ?? code;
 

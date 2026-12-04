@@ -21,6 +21,8 @@ import type { Contract } from '@/lib/orderReview';
 import { CustomerLinkDialog } from '@/components/admin/CustomerLinkDialog';
 import { CompanyCapacityPanel } from '@/components/admin/CompanyTrainingProduction';
 import { helsinkiLocal as local } from '@/lib/helsinkiTime';
+import { StepButton } from './StepButton';
+import { attachGaps, handoffGaps, programmeApproveGaps, programmeSaveGaps } from '@/lib/stepChecks';
 
 const db = supabase as any;
 // All writes go through server checkpoints; UI shows only state read back after each command.
@@ -130,7 +132,10 @@ function ProgrammeForm({ hasOffer, lead, snapshot, team, orders, handoffs, deliv
   const handoffText = handoff?.company_programme_id === s?.id ? ({ submitted: 'Luovutettu, odottaa vastaanottoa', accepted: 'Tuotanto vastaanotti', returned: 'Palautettu täydennettäväksi' } as Record<string, string>)[handoff?.company_state] : undefined;
   const save = () => run(() => workflow.save(nextRevisionInput({ caseId: lead.id, current: s, text, promises, startsAt: start, endsAt: end, receiverId: receiver, trainerId: trainer, trainers: [email(trainer)] })), s ? 'Uusi revisio tallennettu ja luettu takaisin' : 'Ohjelmaluonnos tallennettu ja luettu takaisin');
   const flow = salesFlow({ hasOffer, hasOrder: orders.length > 0, programmeSaved: !!s, programmeApproved: s?.state === 'approved', missing: s?.readiness.missing ?? [], attached: !!delivery, handoff: handoff?.company_programme_id === s?.id ? handoff?.company_state : null });
-  return <div data-flow-task="programme" className="space-y-4">
+  const unsaved = !!s && (text.trim() !== (s.programme?.text ?? '').trim() || promises.trim() !== (s.promises ?? '').trim() || start !== local(s.programme?.startsAt) || end !== local(s.programme?.endsAt) || receiver !== (s.production_owner_id ?? '') || trainer !== (s.responsible_trainer_id ?? ''));
+  const awaitingApproval = !!s && s.state !== 'approved';
+  const submitted = handoff?.company_programme_id === s?.id && ['submitted', 'accepted'].includes(handoff?.company_state);
+  return <div data-flow-task={awaitingApproval ? undefined : 'programme'} className="space-y-4">
     <details className="text-sm"><summary className="cursor-pointer text-muted-foreground">Vaiheiden tilanne</summary><FlowStepper title="Yrityskoulutuksen eteneminen" flow={flow} showNext={false} /></details>
     <div className="flex flex-wrap items-center gap-2 text-sm">
       {s ? <><Badge variant="outline">Revisio {s.revision}</Badge><Badge variant={s.state === 'approved' ? 'default' : 'secondary'}>{s.state === 'approved' ? 'Ohjelma hyväksytty' : 'Luonnos'}</Badge>{s.readiness.ready ? <Badge>Aloitusvalmis</Badge> : <span className="text-muted-foreground">Aloitukselta puuttuu {s.readiness.missing.length}</span>}</> : <span className="text-muted-foreground">Ohjelmaa ei ole vielä tallennettu.</span>}
@@ -146,18 +151,18 @@ function ProgrammeForm({ hasOffer, lead, snapshot, team, orders, handoffs, deliv
     </div>
     <div><label htmlFor="ct-text" className="text-xs text-muted-foreground">Ohjelma</label><Textarea id="ct-text" rows={6} maxLength={20000} value={text} onChange={e => setText(e.target.value)} /></div>
     <div><label htmlFor="ct-promises" className="text-xs text-muted-foreground">Asiakkaalle luvattu (näkyy tuotannolle)</label><Textarea id="ct-promises" rows={2} maxLength={4000} value={promises} onChange={e => setPromises(e.target.value)} /></div>
-    <Button disabled={busy || !text.trim() || !start || !end || !receiver || !trainer} onClick={save}><Save className="mr-2 h-4 w-4" />{s ? 'Tallenna uusi revisio' : 'Tallenna ohjelmaluonnos'}</Button>
+    <StepButton id="ct-save" busy={busy} missing={programmeSaveGaps({ text, start, end, receiver, trainer })} onRun={save}><Save className="mr-2 h-4 w-4" />{s ? 'Tallenna uusi revisio' : 'Tallenna ohjelmaluonnos'}</StepButton>
     {s && <>
-      {s.state !== 'approved' && <div className="flex flex-wrap items-end gap-2 border-t pt-3"><div className="flex-1 min-w-[12rem]"><label htmlFor="ct-note" className="text-xs text-muted-foreground">Tarkistusmerkintä</label><Input id="ct-note" maxLength={1000} value={note} onChange={e => setNote(e.target.value)} /></div><Button disabled={busy || !note.trim()} onClick={() => run(() => workflow.approveProgramme(s.id, note.trim()), 'Ohjelma hyväksytty ja luettu takaisin')}><Check className="mr-2 h-4 w-4" />Hyväksy ohjelma</Button></div>}
+      {s.state !== 'approved' && <div data-flow-task="programme" className="scroll-mt-48 space-y-2 border-t pt-3 focus-visible:outline-none"><h3 className="text-sm font-semibold">Ohjelman hyväksyntä</h3><p className="text-xs text-muted-foreground">Tarkista yllä olevat tiedot, kirjoita lyhyt tarkistusmerkintä (esim. ”Aika ja sisältö tarkistettu asiakkaan kanssa”) ja paina Hyväksy ohjelma. Hyväksynnän tekee asiakkaan vastuumyyjä.</p><div className="flex flex-wrap items-end gap-2"><div className="flex-1 min-w-[12rem]"><label htmlFor="ct-note" className="text-xs text-muted-foreground">Tarkistusmerkintä</label><Input id="ct-note" maxLength={1000} value={note} onChange={e => setNote(e.target.value)} /></div><StepButton busy={busy} missing={programmeApproveGaps({ note, unsaved, missing: s.readiness.missing })} onRun={() => run(() => workflow.approveProgramme(s.id, note.trim()), 'Ohjelma hyväksytty ja luettu takaisin')}><Check className="mr-2 h-4 w-4" />Hyväksy ohjelma</StepButton></div></div>}
       <div data-flow-task="attach" className="grid gap-3 border-t pt-3 sm:grid-cols-2">
         <Pick label="Vahvistettu tilaus" value={order} onChange={setOrder} options={orders.map((o: any) => [o.id, `Tilaus ${new Date(o.created_at).toLocaleDateString('fi-FI')} · ${o.id.slice(0, 8)}`])} />
         <Pick label="Toteutuspohja" value={template} onChange={setTemplate} options={templates.map((t: any) => [t.key, t.name])} />
       </div>
-      <details data-flow-task="capacity" open={params.get('tehtava') === 'capacity' || undefined} className="rounded-md border p-2"><summary className="cursor-pointer text-sm font-medium">Kapasiteetti ja sen hyväksyntä (tuotanto)</summary><div className="pt-3"><CompanyCapacityPanel programmeId={s.id} onChanged={() => run(async () => {}, 'Kapasiteetti päivitetty')} /></div></details>
+      <details id="ct-capacity" tabIndex={-1} data-flow-task="capacity" open={params.get('tehtava') === 'capacity' || undefined} className="rounded-md border p-2"><summary className="cursor-pointer text-sm font-medium">Kapasiteetti ja sen hyväksyntä (tuotanto)</summary><div className="pt-3"><CompanyCapacityPanel programmeId={s.id} onChanged={() => run(async () => {}, 'Kapasiteetti päivitetty')} /></div></details>
       {orders.length === 0 && <p className="text-sm text-muted-foreground">Asiakkaalla ei ole vahvistettua tilausta.</p>}
       <div data-flow-task="handoff" className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" disabled={busy || !order || !template || !!delivery} onClick={() => run(() => workflow.attachOrder(s.id, order, template), 'Tilaus kytketty toteutukseen')}><Link2 className="mr-2 h-4 w-4" />{delivery ? 'Tilaus kytketty' : 'Kytke tilaus'}</Button>
-        <Button disabled={busy || !delivery || handoff?.company_programme_id === s.id && ['submitted', 'accepted'].includes(handoff?.company_state)} onClick={() => run(() => workflow.submit(s.id, order), 'Luovutettu tuotantoon ja luettu takaisin')}><Send className="mr-2 h-4 w-4" />Luovuta tuotantoon</Button>
+        {delivery ? <Button variant="outline" disabled><Link2 className="mr-2 h-4 w-4" />Tilaus kytketty</Button> : <StepButton id="ct-attach" variant="outline" busy={busy} missing={attachGaps({ orderCount: orders.length, order, template })} onRun={() => run(() => workflow.attachOrder(s.id, order, template), 'Tilaus kytketty toteutukseen')}><Link2 className="mr-2 h-4 w-4" />Kytke tilaus</StepButton>}
+        {submitted ? <Button disabled><Send className="mr-2 h-4 w-4" />Luovutettu tuotantoon</Button> : <StepButton busy={busy} missing={handoffGaps({ approved: s.state === 'approved', attached: !!delivery, missing: s.readiness.missing })} onRun={() => run(() => workflow.submit(s.id, order), 'Luovutettu tuotantoon ja luettu takaisin')}><Send className="mr-2 h-4 w-4" />Luovuta tuotantoon</StepButton>}
         {handoffText && <Badge variant="outline">{handoffText}</Badge>}
       </div>
       {handoff?.company_state === 'returned' && handoff.company_programme_id === s.id && <p className="text-sm text-destructive">Palautuksen syy: {handoff.company_return_reason}</p>}

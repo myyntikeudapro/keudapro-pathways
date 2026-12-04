@@ -1,3 +1,4 @@
+import { StepButton } from './StepButton';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus, Save, Trash2, RotateCcw } from 'lucide-react';
@@ -52,7 +53,7 @@ function BillingPlanForm({ snapshot: s, reload }: { snapshot: BillingSnapshot; r
       {mode === 'installments' ? <div className="space-y-2">{rows.map((r, i) => <div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.5rem] items-end gap-2"><div><label htmlFor={`amount-${s.order.id}-${i}`} className="text-xs text-muted-foreground">Erä {i + 1} € (alv 0 %)</label><Input id={`amount-${s.order.id}-${i}`} inputMode="decimal" value={r.amount} onChange={e => setRows(rows.map((x, j) => j === i ? { ...x, amount: e.target.value } : x))} /></div><div><label htmlFor={`date-${s.order.id}-${i}`} className="text-xs text-muted-foreground">Erä {i + 1} laskutuspäivä</label><Input id={`date-${s.order.id}-${i}`} type="date" value={r.due_on} onChange={e => setRows(rows.map((x, j) => j === i ? { ...x, due_on: e.target.value } : x))} /></div><Button size="icon" variant="ghost" title="Poista erä" aria-label={`Poista erä ${i + 1}`} onClick={() => setRows(rows.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button></div>)}<Button variant="outline" size="sm" onClick={() => setRows([...rows, { amount: '', due_on: '' }])}><Plus className="mr-2 h-4 w-4" />Lisää laskutuserä</Button><p className="text-sm">Erät yhteensä {money(sum)} · erotus tilaukseen {money(Math.round((s.order.total_net - sum) * 100) / 100)}</p></div>
         : mode && <p className="text-sm">Laskutuspäivä: {mode === 'start' ? s.order.starts_on : s.order.ends_on} (Helsingin sopimuskalenteri) · {money(s.order.total_net)}</p>}
       {mode && errors.length > 0 && <ul className="list-inside list-disc text-sm text-destructive">{errors.map(e => <li key={e}>{e}</li>)}</ul>}
-      <Button disabled={busy || errors.length > 0} onClick={() => run('save')}><Save className="mr-2 h-4 w-4" />Vahvista laskutussuunnitelma</Button>
+      <StepButton busy={busy} missing={errors} onRun={() => run('save')}><Save className="mr-2 h-4 w-4" />Vahvista laskutussuunnitelma</StepButton>
     </>}
     {error && <div><p role="alert" className="text-sm text-destructive">{error}</p><Button variant="ghost" size="sm" onClick={() => reload()}><RotateCcw className="mr-2 h-4 w-4" />Lataa tallennettu suunnitelma</Button></div>}
     {result && <p role="status" className="text-sm text-primary">{result}</p>}

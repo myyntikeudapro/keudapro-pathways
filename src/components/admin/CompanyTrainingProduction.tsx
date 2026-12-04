@@ -1,3 +1,4 @@
+import { StepButton } from './StepButton';
 import { useAuth } from '@/hooks/useAuth';
 import { NextStep } from './NextStep';
 import { receiveHref, salesTaskHref, trainingTaskHref } from '@/lib/workspaceNextStep';
@@ -123,8 +124,8 @@ function CapacityForm({ snap, onSaved, reload, canSave = true, onBehalf = false 
     {canSave && <p className="text-xs text-muted-foreground">Helpoin tapa: aseta osallistujamäärä ja paina <strong>Tallenna ja hyväksy</strong>. Hyväksyntä koskee aina viimeksi tallennettua versiota.</p>}
     {onBehalf && <p className="rounded-md border bg-muted/50 p-2 text-xs">Hyväksyt tuotannon vastuuhenkilönä <strong>kouluttajan puolesta</strong>. Hyväksyntä tallentuu omalla nimelläsi, ja kouluttaja voi myöhemmin päivittää kapasiteetin itse.</p>}
     <div className="flex flex-wrap gap-2">
-      {canSave && <Button variant="outline" disabled={busy || !trainerId} onClick={() => run(async () => { const next = await workflow.saveCapacity(snap.id, buildCapacity({ participants, trainerId, stations, slots }) as any); await onSaved(next.id); }, 'Kapasiteetti tallennettu uutena revisiona ja luettu takaisin')}><Save className="mr-2 h-4 w-4" />Tallenna kapasiteetti</Button>}
-      {canSave && <Button className="order-first" disabled={busy || !trainerId} onClick={() => run(async () => { const next = await workflow.saveCapacity(snap.id, buildCapacity({ participants, trainerId, stations, slots }) as any); await workflow.approveCapacity(next.id); await onSaved(next.id); }, 'Kapasiteetti tallennettu, hyväksytty ja luettu takaisin')}><Check className="mr-2 h-4 w-4" />Tallenna ja hyväksy</Button>}
+      {canSave && <StepButton variant="outline" busy={busy} missing={trainerId ? [] : ['Vastuukouluttaja – myyjän on tallennettava ohjelmaan vastuukouluttaja']} onRun={() => run(async () => { const next = await workflow.saveCapacity(snap.id, buildCapacity({ participants, trainerId, stations, slots }) as any); await onSaved(next.id); }, 'Kapasiteetti tallennettu uutena revisiona ja luettu takaisin')}><Save className="mr-2 h-4 w-4" />Tallenna kapasiteetti</StepButton>}
+      {canSave && <StepButton className="order-first" busy={busy} missing={trainerId ? [] : ['Vastuukouluttaja – myyjän on tallennettava ohjelmaan vastuukouluttaja']} onRun={() => run(async () => { const next = await workflow.saveCapacity(snap.id, buildCapacity({ participants, trainerId, stations, slots }) as any); await workflow.approveCapacity(next.id); await onSaved(next.id); }, 'Kapasiteetti tallennettu, hyväksytty ja luettu takaisin')}><Check className="mr-2 h-4 w-4" />Tallenna ja hyväksy</StepButton>}
       <Button variant={canSave ? 'ghost' : 'default'} size={canSave ? 'sm' : 'default'} className={canSave ? 'self-center' : ''} disabled={busy} onClick={() => run(async () => { await workflow.approveCapacity(snap.id); await reload(); }, 'Kapasiteetti hyväksytty ja luettu takaisin')}><Check className="mr-2 h-4 w-4" />Hyväksy kapasiteetti</Button>
     </div>
     <Status error={error} result={result} />
@@ -187,7 +188,7 @@ function HandoffCard({ item, mine, refresh }: { item: any; mine: boolean; refres
       <div><label htmlFor={`ct-reason-${row.id}`} className="text-xs text-muted-foreground">Palautuksen syy</label><Textarea id={`ct-reason-${row.id}`} maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} /></div>
       <div className="flex flex-wrap gap-2">
         <Button disabled={busy} onClick={() => run(() => workflow.respond(snap.id, row.order_id, true), 'Vastaanotettu ja luettu takaisin')}><Check className="mr-2 h-4 w-4" />Vastaanota</Button>
-        <Button variant="outline" disabled={busy || !reason.trim()} onClick={() => run(async () => workflow.respond(snap.id, row.order_id, false, reason), 'Palautettu ja luettu takaisin')}><Undo2 className="mr-2 h-4 w-4" />Palauta perustellen</Button>
+        <StepButton variant="outline" busy={busy} missing={reason.trim() ? [] : [{ label: 'Palautuksen syy – kirjoita, mitä myynnin pitää täydentää' }]} onRun={() => run(async () => workflow.respond(snap.id, row.order_id, false, reason), 'Palautettu ja luettu takaisin')}><Undo2 className="mr-2 h-4 w-4" />Palauta perustellen</StepButton>
       </div></div>}
     {!mine && row.company_state === 'submitted' && <p className="text-xs text-muted-foreground">Vain nimetty tuotantovastaava voi vastaanottaa tai palauttaa.</p>}
     <Status error={error} result={result} />
