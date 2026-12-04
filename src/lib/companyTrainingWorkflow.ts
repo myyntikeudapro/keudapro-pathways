@@ -25,10 +25,10 @@ export function companyWorkflow(rpc: CompanyRpc) {
   };
   return {
     read,
-    save: async (input: { caseId: string; expectedId: string | null; programme: Programme; capacity: CapacityPlan; resources: unknown[]; resourceVerified: boolean; receiverId: string; trainerId: string; sourceId?: string }) => {
+    save: async (input: { caseId: string; expectedId: string | null; programme: Programme; capacity: CapacityPlan; resources: unknown[]; resourceVerified: boolean; receiverId: string; trainerId: string | null; sourceId?: string }) => {
       const id = await rpc('company_programme_save', { p_case: input.caseId, p_expected: input.expectedId,
         p_programme: input.programme, p_capacity: input.capacity, p_resources: input.resources,
-        p_resource_verified: input.resourceVerified, p_receiver: input.receiverId, p_trainer: input.trainerId,
+        p_resource_verified: input.resourceVerified, p_receiver: input.receiverId, p_trainer: input.trainerId || null,
         p_source: input.sourceId ?? null });
       if (typeof id !== 'string') throw new Error('COMPANY_RESPONSE_INVALID');
       return read(id);
@@ -46,6 +46,17 @@ export function companyWorkflow(rpc: CompanyRpc) {
       return {deliveryId,programme:await read(id)};
     },
     submit: (id: string, orderId: string) => act('company_handoff_submit',{p_id:id,p_order:orderId},id),
+    /** Sales owner's recorded risk decision: hand off before capacity (and possibly the trainer) is known. */
+    submitDeferred: (id: string, orderId: string, reason: string) => {
+      if (!reason.trim()) throw new Error('COMPANY_DEFERRAL_REASON_REQUIRED');
+      return act('company_handoff_submit_deferred',{p_id:id,p_order:orderId,p_reason:reason.trim()},id);
+    },
+    /** Production owner names the trainer; the server returns the new revision that the handoff follows. */
+    assignTrainer: async (id: string, trainerId: string) => {
+      const nextId = await rpc('company_assign_trainer',{p_id:id,p_trainer:trainerId});
+      if (typeof nextId !== 'string') throw new Error('COMPANY_RESPONSE_INVALID');
+      return read(nextId);
+    },
     respond: (id: string, orderId: string, accept: boolean, reason?: string) => {
       if (!accept && !reason?.trim()) throw new Error('COMPANY_RETURN_REASON_REQUIRED');
       return act('company_handoff_respond',{p_id:id,p_order:orderId,p_accept:accept,p_reason:accept?null:reason?.trim()},id);
@@ -62,14 +73,14 @@ export function nextRevisionInput(input: { caseId: string; current: CompanyStaff
   let startsAt: string, endsAt: string;
   try { startsAt = helsinkiIso(input.startsAt); endsAt = helsinkiIso(input.endsAt); } catch { throw new Error('COMPANY_PROGRAMME_INVALID'); }
   const start = Date.parse(startsAt), end = Date.parse(endsAt);
-  if (!input.text.trim() || !input.receiverId || !input.trainerId || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) throw new Error('COMPANY_PROGRAMME_INVALID');
+  if (!input.text.trim() || !input.receiverId || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) throw new Error('COMPANY_PROGRAMME_INVALID');
   return {
     caseId: input.caseId, expectedId: input.current?.id ?? null,
     programme: { version: '', customer: '', year: Number(helsinkiLocal(startsAt).slice(0, 4)), text: input.text.trim(), startsAt, endsAt, trainers: input.trainers, promises: input.promises.trim() } as Programme & { promises: string },
     capacity: ((input.current?.capacity ?? {}) as CapacityPlan),
     resources: Array.isArray(input.current?.resource_plan) ? input.current.resource_plan : [],
     resourceVerified: input.current?.resource_list_verified === true,
-    receiverId: input.receiverId, trainerId: input.trainerId,
+    receiverId: input.receiverId, trainerId: input.trainerId || null,
   };
 }
 const COMPANY_ERRORS: Record<string, string> = {
@@ -98,6 +109,9 @@ const COMPANY_ERRORS: Record<string, string> = {
   COMPANY_PROGRAMME_REVIEW_BLOCKED: 'Ohjelmassa on tarkistuspuutteita, joten sitä ei voi hyväksyä.',
   COMPANY_CONFIRMED_ORDER_REQUIRED: 'Valitse tämän asiakkaan vahvistettu tilaus.',
   COMPANY_ORDER_LINK_REQUIRED: 'Kytke ensin tilaus toteutukseen.',
+  COMPANY_DEFERRAL_REASON_REQUIRED: 'Kirjoita perustelu sille, miksi luovutat ennen kapasiteetin hyväksyntää.',
+  COMPANY_PROGRAMME_APPROVAL_REQUIRED: 'Hyväksy ohjelma ennen luovutusta.',
+  COMPANY_TRAINER_CHANGE_DENIED: 'Kouluttajan voi vaihtaa tuotannossa vain täydennettäväksi luovutetussa ohjelmassa.',
   COMPANY_HANDOFF_APPROVAL_REQUIRED: 'Luovutus vaatii voimassa olevan ohjelma- ja kapasiteettihyväksynnän.',
   COMPANY_RETURN_REQUIRES_NEW_REVISION: 'Palautettu ohjelma vaatii uuden revision ennen uutta luovutusta.',
   COMPANY_EXECUTION_ALREADY_STARTED: 'Toteutus on jo aloitettu, joten ohjelmaa ei voi muuttaa.',

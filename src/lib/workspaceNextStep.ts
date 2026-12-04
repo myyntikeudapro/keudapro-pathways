@@ -1,6 +1,7 @@
 import { salesFlow, type FlowState } from './companyFlow';
 import type { BoardRow } from './productionBoard';
 import { caseProgress, productionProgress, type WorkspaceProgress } from './workspaceProgress';
+import { capacityPending } from './stepChecks';
 
 export type NextTask = 'offers' | 'order' | 'programme' | 'capacity' | 'attach' | 'handoff' | 'receive';
 export type NextStepState = {
@@ -34,7 +35,8 @@ export type CaseStepInput = {
   orders: { id: string; offerId?: string | null }[];
   offerId?: string | null; orderId?: string | null;
   programme?: { id: string; approved: boolean; missing: string[]; ownerId?: string | null; trainerId?: string | null } | null;
-  handoff?: { id: string; state: string | null; ownerId?: string | null; reason?: string | null; stale?: boolean } | null;
+  /** `deferred`: sales handed off before capacity approval; production completes trainer and capacity. */
+  handoff?: { id: string; state: string | null; ownerId?: string | null; reason?: string | null; stale?: boolean; deferred?: boolean } | null;
   delivery?: { id: string } | null;
   /** Company cases only: whether a register customer (business ID) and its contact are linked. Omitted = not checked. */
   customer?: { organization: boolean; contact: boolean };
@@ -73,8 +75,12 @@ function resolveCaseNextStep(i: CaseStepInput): NextStepState {
   if (h?.state === 'returned' || h?.stale) return { ...base, billingHref, stage: 'Luovutus palautettu täydennettäväksi',
     issues: [...base.issues, h.reason || (h.stale ? 'Luovutus koskee aiempaa ohjelmaversiota' : 'Palautuksen syy puuttuu')], action: task('programme', 'Korjaa luovutuksen ohjelma') };
   if (h?.state === 'submitted') return { ...base, billingHref, role: 'Tuotantovastaava', ownerId: h.ownerId,
-    waiting: h.ownerId !== i.viewerId, stage: 'Odottaa tuotannon vastaanottoa', issues: h.ownerId ? [] : ['Tuotantovastuuhenkilö puuttuu'],
+    waiting: h.ownerId !== i.viewerId, stage: h.deferred ? 'Luovutettu – tuotanto täydentää' : 'Odottaa tuotannon vastaanottoa', issues: h.ownerId ? [] : ['Tuotantovastuuhenkilö puuttuu'],
     action: { label: 'Avaa vastaanotto', href: receiveHref(h.id) } };
+  if (h?.state === 'accepted' && i.delivery && h.deferred && (!p?.trainerId || capacityPending(p?.missing ?? []))) return { ...base, billingHref, role: 'Tuotantovastaava', ownerId: h.ownerId,
+    waiting: !!i.viewerId && i.viewerId !== h.ownerId, stage: 'Tuotanto täydentää kouluttajan ja kapasiteetin',
+    issues: [...(p?.trainerId ? [] : ['Vastuukouluttaja nimeämättä']), ...(p?.missing ?? []).filter(m => m !== 'handoff_not_accepted')],
+    action: { label: 'Avaa täydennys', href: receiveHref(h.id) } };
   if (h?.state === 'accepted' && i.delivery) return { ...base, billingHref, role: 'Tuotantovastaava', ownerId: h.ownerId,
     waiting: !!i.viewerId && i.viewerId !== h.ownerId,
     stage: 'Tuotanto vastaanotti', issues: [], action: { label: 'Avaa koulutuksen valmistelu', href: trainingTaskHref(i.delivery.id, 'aikataulu') } };
@@ -83,7 +89,9 @@ function resolveCaseNextStep(i: CaseStepInput): NextStepState {
   const current = flow.steps[flow.current]?.key;
   const map: Record<string, [NextTask, string]> = { programme: ['programme', p ? 'Tarkista ohjelman hyväksyntä' : 'Valmistele luovutus'],
     capacity: ['capacity', 'Tarkista kapasiteetti'], attach: ['attach', 'Kytke tilaus'], handoff: ['handoff', 'Valmistele luovutus'], accepted: ['receive', 'Avaa vastaanotto'] };
-  const action = current ? map[current] : null;
+  // The seller need not wait for capacity: the own next task is attaching the order and then the deferred handoff.
+  const sellerWaits = current === 'capacity' && !!i.viewerId && i.viewerId !== p?.ownerId && i.viewerId !== p?.trainerId;
+  const action: [NextTask, string] | null = sellerWaits ? (i.delivery ? ['handoff', 'Luovuta tuotannon täydennettäväksi'] : ['attach', 'Kytke tilaus']) : current ? map[current] : null;
   const stages: Record<string, string> = { programme: p ? 'Ohjelma odottaa hyväksyntää' : 'Tilaus vahvistettu – ohjelma puuttuu', capacity: 'Kapasiteetti odottaa hyväksyntää', attach: 'Tilaus odottaa kytkentää', handoff: 'Luovutus valmisteilla', accepted: 'Odottaa tuotannon vastaanottoa' };
   return { ...base, billingHref, flow, stage: stages[current ?? ''] ?? 'Luovutus käsitelty',
     role: current === 'capacity' ? 'Vastuukouluttaja / tuotantovastaava' : base.role,

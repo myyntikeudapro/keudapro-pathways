@@ -12,7 +12,7 @@ export function useFlowTaskFocus() {
   const handoff = params.get('luovutus');
   const lead = params.get('asiakas');
   useEffect(() => {
-    const key = task === 'receive-review' ? `receive-review-${handoff}` : handoff ? `handoff-${handoff}` : task === 'offers' && offer ? `offer-${offer}` : task;
+    const key = task === 'receive-review' || task === 'receive-complete' ? `${task}-${handoff}` : handoff ? `handoff-${handoff}` : task === 'offers' && offer ? `offer-${offer}` : task;
     if (!key || !/^[a-zA-Z0-9-]+$/.test(key)) return;
     let done = false;
     const focus = () => {

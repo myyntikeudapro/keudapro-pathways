@@ -49,7 +49,10 @@ describe('Myynnin revisiosyöte',()=>{
   expect(r.expectedId).toBe('v3');expect(r.capacity).toEqual({x:1});expect(r.resources).toEqual([{a:1}]);expect(JSON.stringify(r)).not.toContain('approved');
  });
  it('loppu ennen alkua estyy ennen kutsua',()=>expect(()=>nextRevisionInput({...base,endsAt:'2027-02-15T08:00'})).toThrow('COMPANY_PROGRAMME_INVALID'));
- it('puuttuva kouluttaja estyy',()=>expect(()=>nextRevisionInput({...base,trainerId:''})).toThrow('COMPANY_PROGRAMME_INVALID'));
+ it('kouluttaja voi jäädä avoimeksi: tuotanto nimeää myöhemmin',()=>expect(nextRevisionInput({...base,trainerId:'',trainers:[]}).trainerId).toBeNull());
+ it('puuttuva tuotantovastaava estyy',()=>expect(()=>nextRevisionInput({...base,receiverId:''})).toThrow('COMPANY_PROGRAMME_INVALID'));
+ it('täydennettäväksi luovutus vaatii perustelun ennen kutsua',()=>{const rpc=vi.fn();expect(()=>companyWorkflow(rpc).submitDeferred('v1','o1','  ')).toThrow('COMPANY_DEFERRAL_REASON_REQUIRED');expect(rpc).not.toHaveBeenCalled();});
+ it('täydennettäväksi luovutus kutsuu omaa palvelintoimintoaan perustelun kanssa',async()=>{const snap={id:'v1',revision:1,programme:{},capacity:{},readiness:{ready:false,missing:[]}};const rpc=vi.fn(async(n:string)=>n==='company_programme_read'?snap:null);await companyWorkflow(rpc).submitDeferred('v1','o1',' Riski hyväksytty ');expect(rpc).toHaveBeenCalledWith('company_handoff_submit_deferred',{p_id:'v1',p_order:'o1',p_reason:'Riski hyväksytty'});});
  it('tuntematon virhe ei näytä onnistumista',()=>expect(companyErrorText(new Error('x'))).toContain('eikä mitään'));
 });
 import { buildCapacity, readinessLabel } from '@/lib/companyTrainingWorkflow';

@@ -20,7 +20,7 @@ import { CustomerLinkDialog } from '@/components/admin/CustomerLinkDialog';
 import { CompanyCapacityPanel } from '@/components/admin/CompanyTrainingProduction';
 import { helsinkiLocal as local } from '@/lib/helsinkiTime';
 import { StepButton } from './StepButton';
-import { attachGaps, handoffGaps, programmeApproveGaps, programmeSaveGaps } from '@/lib/stepChecks';
+import { attachGaps, capacityPending, deferredHandoffGaps, handoffGaps, programmeApproveGaps, programmeSaveGaps } from '@/lib/stepChecks';
 
 const db = supabase as any;
 // All writes go through server checkpoints; UI shows only state read back after each command.
@@ -31,11 +31,11 @@ const workflow = companyWorkflow(async (name, args) => {
 });
 type Team = { id: string; email: string }[];
 
-function Pick({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
+function Pick({ label, value, onChange, options, empty = 'Valitse' }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][]; empty?: string }) {
   const id = `ct-${label.replace(/\W+/g, '-')}`;
   return <div><label htmlFor={id} className="text-xs text-muted-foreground">{label}</label>
     <select id={id} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={value} onChange={e => onChange(e.target.value)}>
-      <option value="">Valitse</option>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>{/kouluttaja|vastaava/i.test(label) && value && <div className="mt-2"><WorkspacePerson person={{ id: value }} name={options.find(([v]) => v === value)?.[1]} size="xs" /></div>}</div>;
+      <option value="">{empty}</option>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>{/kouluttaja|vastaava/i.test(label) && value && <div className="mt-2"><WorkspacePerson person={{ id: value }} name={options.find(([v]) => v === value)?.[1]} size="xs" /></div>}</div>;
 }
 
 export type CompanyPart = 'all' | 'order' | 'production';
@@ -67,7 +67,7 @@ function CaseProgramme({ leadId, team, refreshKey, part = 'all' }: { leadId: str
     const orders = await db.from('crm_orders').select('id,created_at').eq('lead_id', leadId).order('created_at');
     if (orders.error) throw orders.error;
     const snapshot = lead.data?.company_programme_id ? await workflow.read(lead.data.company_programme_id) as CompanyStaffSnapshot : null;
-    const handoffs = orders.data.length ? await db.from('crm_production_handoffs').select('order_id,company_programme_id,company_state,company_return_reason').in('order_id', orders.data.map((o: any) => o.id)) : { data: [], error: null };
+    const handoffs = orders.data.length ? await db.from('crm_production_handoffs').select('order_id,company_programme_id,company_state,company_return_reason,company_deferred_at,company_deferred_reason').in('order_id', orders.data.map((o: any) => o.id)) : { data: [], error: null };
     if (handoffs.error) throw handoffs.error;
     const deliveries = orders.data.length ? await db.from('prod_deliveries').select('id,order_id,company_programme_id').in('order_id', orders.data.map((o: any) => o.id)) : { data: [], error: null };
     if (deliveries.error) throw deliveries.error;
@@ -120,15 +120,16 @@ function ProgrammeForm({ hasOffer, lead, snapshot, team, orders, handoffs, deliv
   }, []);
   const [start, setStart] = useState(local(s?.programme?.startsAt)); const [end, setEnd] = useState(local(s?.programme?.endsAt));
   const [receiver, setReceiver] = useState(s?.production_owner_id ?? ''); const [trainer, setTrainer] = useState(s?.responsible_trainer_id ?? '');
-  const [note, setNote] = useState(''); const [order, setOrder] = useState(orders.find((o: { id: string }) => o.id === params.get('tilaus'))?.id ?? (orders.length === 1 ? orders[0].id : '')); const [template, setTemplate] = useState(templates.some((t: any) => t.key === 'yrityskoulutus_tilaus') ? 'yrityskoulutus_tilaus' : '');
+  const [note, setNote] = useState(''); const [deferReason, setDeferReason] = useState(''); const [order, setOrder] = useState(orders.find((o: { id: string }) => o.id === params.get('tilaus'))?.id ?? (orders.length === 1 ? orders[0].id : '')); const [template, setTemplate] = useState(templates.some((t: any) => t.key === 'yrityskoulutus_tilaus') ? 'yrityskoulutus_tilaus' : '');
   const known = new Set((team as Team).map(t => t.id));
   const options: [string, string][] = [...(team as Team).map(t => [t.id, t.email] as [string, string]),
     ...[s?.production_owner_id, s?.responsible_trainer_id].filter((id, i, a): id is string => !!id && !known.has(id) && a.indexOf(id) === i).map(id => [id, `Tallennettu vastuuhenkilö ${id.slice(0, 8)}`] as [string, string])];
   const email = (id?: string | null) => (team as Team).find(t => t.id === id)?.email ?? (id ? `Tunnus ${id.slice(0, 8)}` : 'Ei valittu');
   const delivery = deliveries.find((d: any) => d.order_id === order && d.company_programme_id === s?.id);
   const handoff = handoffs.find((h: any) => h.order_id === order);
-  const handoffText = handoff?.company_programme_id === s?.id ? ({ submitted: 'Luovutettu, odottaa vastaanottoa', accepted: 'Tuotanto vastaanotti', returned: 'Palautettu täydennettäväksi' } as Record<string, string>)[handoff?.company_state] : undefined;
-  const save = () => run(() => workflow.save(nextRevisionInput({ caseId: lead.id, current: s, text, promises, startsAt: start, endsAt: end, receiverId: receiver, trainerId: trainer, trainers: [email(trainer)] })), s ? 'Uusi revisio tallennettu ja luettu takaisin' : 'Ohjelmaluonnos tallennettu ja luettu takaisin');
+  const deferred = !!handoff?.company_deferred_at && handoff?.company_programme_id === s?.id;
+  const handoffText = handoff?.company_programme_id === s?.id ? ({ submitted: deferred ? 'Luovutettu tuotannon täydennettäväksi, odottaa vastaanottoa' : 'Luovutettu, odottaa vastaanottoa', accepted: deferred ? 'Tuotanto vastaanotti ja täydentää' : 'Tuotanto vastaanotti', returned: 'Palautettu täydennettäväksi' } as Record<string, string>)[handoff?.company_state] : undefined;
+  const save = () => run(() => workflow.save(nextRevisionInput({ caseId: lead.id, current: s, text, promises, startsAt: start, endsAt: end, receiverId: receiver, trainerId: trainer, trainers: trainer ? [email(trainer)] : [] })), s ? 'Uusi revisio tallennettu ja luettu takaisin' : 'Ohjelmaluonnos tallennettu ja luettu takaisin');
   const unsaved = !!s && (text.trim() !== (s.programme?.text ?? '').trim() || promises.trim() !== (s.promises ?? '').trim() || start !== local(s.programme?.startsAt) || end !== local(s.programme?.endsAt) || receiver !== (s.production_owner_id ?? '') || trainer !== (s.responsible_trainer_id ?? ''));
   const awaitingApproval = !!s && s.state !== 'approved';
   const submitted = handoff?.company_programme_id === s?.id && ['submitted', 'accepted'].includes(handoff?.company_state);
@@ -139,7 +140,7 @@ function ProgrammeForm({ hasOffer, lead, snapshot, team, orders, handoffs, deliv
     {s && <div className="flex flex-wrap gap-4 text-sm">{[[s.sales_owner_id, "Myyjä"], [s.responsible_trainer_id, "Kouluttaja"], [s.production_owner_id, "Tuotanto"]].map(([id, role]) => <WorkspacePerson key={role} person={(team as Team).find(t => t.id === id)} name={email(id)} role={role} />)}</div>}
     <div className="grid gap-3 sm:grid-cols-2">
       <div><label className="text-xs text-muted-foreground">Myyjä (asiakkaan vastuuhenkilö)</label><div className="mt-2"><WorkspacePerson person={(team as Team).find(t => t.id === lead.owner_id)} name={email(lead.owner_id)} /></div></div>
-      <Pick label="Vastuukouluttaja" value={trainer} onChange={setTrainer} options={options} />
+      <Pick label="Vastuukouluttaja" value={trainer} onChange={setTrainer} options={options} empty="Kouluttaja avoin – tuotanto nimeää" />
       <Pick label="Tuotantovastaava" value={receiver} onChange={setReceiver} options={options} />
       <div />
       <div><label htmlFor="ct-start" className="text-xs text-muted-foreground">Alkaa</label><Input id="ct-start" type="datetime-local" value={start} onChange={e => setStart(e.target.value)} /></div>
@@ -161,6 +162,13 @@ function ProgrammeForm({ hasOffer, lead, snapshot, team, orders, handoffs, deliv
         {submitted ? <Button disabled><Send className="mr-2 h-4 w-4" />Luovutettu tuotantoon</Button> : <StepButton busy={busy} missing={handoffGaps({ approved: s.state === 'approved', attached: !!delivery, missing: s.readiness.missing })} onRun={() => run(() => workflow.submit(s.id, order), 'Luovutettu tuotantoon ja luettu takaisin')}><Send className="mr-2 h-4 w-4" />Luovuta tuotantoon</StepButton>}
         {handoffText && <Badge variant="outline">{handoffText}</Badge>}
       </div>
+      {deferred && <p className="rounded-md border bg-muted/40 p-2 text-sm"><span className="text-muted-foreground">Riskipäätöksen perustelu: </span>{handoff.company_deferred_reason}</p>}
+      {!submitted && (capacityPending(s.readiness.missing) || !s.responsible_trainer_id) && <div data-flow-task="handoff-deferred" className="space-y-2 rounded-md border border-dashed p-3">
+        <h3 className="text-sm font-semibold">Kouluttaja tai kapasiteetti ei vielä tiedossa?</h3>
+        <p className="text-xs text-muted-foreground">Voit luovuttaa koulutuksen tuotannon täydennettäväksi. Tuotanto nimeää kouluttajan, hyväksyy kapasiteetin ja ilmoittaa asiakkaalle. Koulutusta ei voi käynnistää ennen niitä. Päätös ja perustelu tallentuvat nimelläsi.</p>
+        <div><label htmlFor="ct-defer-reason" className="text-xs text-muted-foreground">Perustelu (riskipäätös)</label><Textarea id="ct-defer-reason" rows={2} maxLength={2000} placeholder="Esim. Kouluttaja varmistuu viikolla 2, riski hyväksytty" value={deferReason} onChange={e => setDeferReason(e.target.value)} /></div>
+        <StepButton variant="outline" busy={busy} missing={deferredHandoffGaps({ approved: s.state === 'approved', attached: !!delivery, missing: s.readiness.missing, reason: deferReason })} onRun={() => run(() => workflow.submitDeferred(s.id, order, deferReason), 'Luovutettu tuotannon täydennettäväksi ja luettu takaisin')}><Send className="mr-2 h-4 w-4" />Luovuta tuotannon täydennettäväksi</StepButton>
+      </div>}
       {handoff?.company_state === 'returned' && handoff.company_programme_id === s.id && <p className="text-sm text-destructive">Palautuksen syy: {handoff.company_return_reason}</p>}
       {s.readiness.missing.length > 0 && <details className="text-xs text-muted-foreground"><summary>Aloitusvalmiuden puutteet</summary><ul className="list-disc pl-5">{s.readiness.missing.map((m, i) => <li key={i}>{readinessLabel(m)}</li>)}</ul></details>}
     </>}

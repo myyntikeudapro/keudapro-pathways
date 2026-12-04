@@ -129,7 +129,7 @@ function StaffView({ userId }: { userId: string }) {
     </>}
     {osio === 'paiva' && <ProductionDaily data={data} team={team.data ?? []} userId={userId} email={email} open={openD} />}
     {osio === 'luovutukset' && <>
-      <Card><CompanyHandoffsPanel userId={userId} /></Card>
+      <Card><CompanyHandoffsPanel userId={userId} team={team.data ?? []} /></Card>
       <Zone title="Uusi toteutus vahvistetusta tilauksesta" icon={Activity} tint open><Card><CreateDelivery /></Card></Zone>
       <Zone title="Yrityskoulutuksen ohjelma ja kapasiteetti" icon={Layers}><Card><CompanyTrainingSales /></Card></Zone>
     </>}

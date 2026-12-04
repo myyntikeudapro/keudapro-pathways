@@ -1816,6 +1816,9 @@ export type Database = {
         Row: {
           cancelled_at: string | null
           cancelled_by: string | null
+          company_deferred_at: string | null
+          company_deferred_by: string | null
+          company_deferred_reason: string | null
           company_programme_id: string | null
           company_response_at: string | null
           company_response_by: string | null
@@ -1838,6 +1841,9 @@ export type Database = {
         Insert: {
           cancelled_at?: string | null
           cancelled_by?: string | null
+          company_deferred_at?: string | null
+          company_deferred_by?: string | null
+          company_deferred_reason?: string | null
           company_programme_id?: string | null
           company_response_at?: string | null
           company_response_by?: string | null
@@ -1859,6 +1865,9 @@ export type Database = {
         Update: {
           cancelled_at?: string | null
           cancelled_by?: string | null
+          company_deferred_at?: string | null
+          company_deferred_by?: string | null
+          company_deferred_reason?: string | null
           company_programme_id?: string | null
           company_response_at?: string | null
           company_response_by?: string | null
@@ -3743,6 +3752,10 @@ export type Database = {
         Args: { need_org: boolean; p: Json }
         Returns: boolean
       }
+      company_assign_trainer: {
+        Args: { p_id: string; p_trainer: string }
+        Returns: string
+      }
       company_attach_order: {
         Args: { p_id: string; p_order: string; p_template: string }
         Returns: string
@@ -3752,6 +3765,15 @@ export type Database = {
       company_capacity_save: {
         Args: { p_capacity: Json; p_id: string }
         Returns: string
+      }
+      company_carry_deferred_handoff: {
+        Args: {
+          p_new: string
+          p_note: string
+          p_old: string
+          p_revision: number
+        }
+        Returns: undefined
       }
       company_event: {
         Args: { p_id: string; p_kind: string; p_reason?: string }
@@ -3768,6 +3790,10 @@ export type Database = {
       }
       company_handoff_submit: {
         Args: { p_id: string; p_order: string }
+        Returns: undefined
+      }
+      company_handoff_submit_deferred: {
+        Args: { p_id: string; p_order: string; p_reason: string }
         Returns: undefined
       }
       company_is_owner: { Args: { p_table: unknown }; Returns: boolean }

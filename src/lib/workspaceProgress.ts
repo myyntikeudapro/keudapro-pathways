@@ -20,7 +20,7 @@ export function caseProgress(i: CaseStepInput, step: NextStepState): WorkspacePr
   let current = flow.current;
   if (h?.state === 'returned' || h?.stale) current = 2;
   else if (h?.state === 'submitted') current = 6;
-  else if (h?.state === 'accepted' && i.delivery) current = -1;
+  else if (h?.state === 'accepted' && i.delivery) current = h.deferred ? flow.current : -1; // deferred: capacity stays open until production completes it
   const labels = ['Tarjous', 'Tilaus', 'Ohjelma', 'Kapasiteetti', 'Tilauskytkentä', 'Luovutus', 'Vastaanotto'];
   return { current, steps: flow.steps.map((s, index) => ({ ...s, label: labels[index] })) };
 }

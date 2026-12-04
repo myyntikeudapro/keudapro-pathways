@@ -1,4 +1,5 @@
 import { StepButton } from './StepButton';
+import { capacityPending } from '@/lib/stepChecks';
 import { useAuth } from '@/hooks/useAuth';
 import { NextStep } from './NextStep';
 import { caseNextStep, receiveHref, salesTaskHref, trainingTaskHref } from '@/lib/workspaceNextStep';
@@ -125,8 +126,8 @@ function CapacityForm({ snap, onSaved, reload, canSave = true, onBehalf = false 
     {canSave && <p className="text-xs text-muted-foreground">Helpoin tapa: aseta osallistujamäärä ja paina <strong>Tallenna ja hyväksy</strong>. Hyväksyntä koskee aina viimeksi tallennettua versiota.</p>}
     {onBehalf && <p className="rounded-md border bg-muted/50 p-2 text-xs">Hyväksyt tuotannon vastuuhenkilönä <strong>kouluttajan puolesta</strong>. Hyväksyntä tallentuu omalla nimelläsi, ja kouluttaja voi myöhemmin päivittää kapasiteetin itse.</p>}
     <div className="flex flex-wrap gap-2">
-      {canSave && <StepButton variant="outline" busy={busy} missing={trainerId ? [] : ['Vastuukouluttaja – myyjän on tallennettava ohjelmaan vastuukouluttaja']} onRun={() => run(async () => { const next = await workflow.saveCapacity(snap.id, buildCapacity({ participants, trainerId, stations, slots }) as any); await onSaved(next.id); }, 'Kapasiteetti tallennettu uutena revisiona ja luettu takaisin')}><Save className="mr-2 h-4 w-4" />Tallenna kapasiteetti</StepButton>}
-      {canSave && <StepButton className="order-first" busy={busy} missing={trainerId ? [] : ['Vastuukouluttaja – myyjän on tallennettava ohjelmaan vastuukouluttaja']} onRun={() => run(async () => { const next = await workflow.saveCapacity(snap.id, buildCapacity({ participants, trainerId, stations, slots }) as any); await workflow.approveCapacity(next.id); await onSaved(next.id); }, 'Kapasiteetti tallennettu, hyväksytty ja luettu takaisin')}><Check className="mr-2 h-4 w-4" />Tallenna ja hyväksy</StepButton>}
+      {canSave && <StepButton variant="outline" busy={busy} missing={trainerId ? [] : ['Vastuukouluttaja – nimeä ensin ohjelmalle vastuukouluttaja']} onRun={() => run(async () => { const next = await workflow.saveCapacity(snap.id, buildCapacity({ participants, trainerId, stations, slots }) as any); await onSaved(next.id); }, 'Kapasiteetti tallennettu uutena revisiona ja luettu takaisin')}><Save className="mr-2 h-4 w-4" />Tallenna kapasiteetti</StepButton>}
+      {canSave && <StepButton className="order-first" busy={busy} missing={trainerId ? [] : ['Vastuukouluttaja – nimeä ensin ohjelmalle vastuukouluttaja']} onRun={() => run(async () => { const next = await workflow.saveCapacity(snap.id, buildCapacity({ participants, trainerId, stations, slots }) as any); await workflow.approveCapacity(next.id); await onSaved(next.id); }, 'Kapasiteetti tallennettu, hyväksytty ja luettu takaisin')}><Check className="mr-2 h-4 w-4" />Tallenna ja hyväksy</StepButton>}
       <Button variant={canSave ? 'ghost' : 'default'} size={canSave ? 'sm' : 'default'} className={canSave ? 'self-center' : ''} disabled={busy} onClick={() => run(async () => { await workflow.approveCapacity(snap.id); await reload(); }, 'Kapasiteetti hyväksytty ja luettu takaisin')}><Check className="mr-2 h-4 w-4" />Hyväksy kapasiteetti</Button>
     </div>
     <Status error={error} result={result} />
@@ -134,10 +135,10 @@ function CapacityForm({ snap, onSaved, reload, canSave = true, onBehalf = false 
 }
 
 /* ---------- Tuotannon vastaanotto ja aloitusvalmius ---------- */
-export function CompanyHandoffsPanel({ userId }: { userId: string }) {
+export function CompanyHandoffsPanel({ userId, team = [] }: { userId: string; team?: { id: string; email: string }[] }) {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['company_handoffs'], queryFn: async () => {
-    const h = await db.from('crm_production_handoffs').select('id,order_id,production_owner_id,company_programme_id,company_state,company_revision,company_return_reason,handed_at').not('company_programme_id', 'is', null).order('handed_at', { ascending: false });
+    const h = await db.from('crm_production_handoffs').select('id,order_id,production_owner_id,company_programme_id,company_state,company_revision,company_return_reason,handed_at,company_deferred_at,company_deferred_reason').not('company_programme_id', 'is', null).order('handed_at', { ascending: false });
     if (h.error) throw h.error;
     return Promise.all((h.data as any[]).map(async row => {
       const snap = await workflow.read(row.company_programme_id).catch(e => ({ error: companyErrorText(e) }));
@@ -156,28 +157,32 @@ export function CompanyHandoffsPanel({ userId }: { userId: string }) {
     {q.isError && <p role="alert" className="text-sm text-destructive">Luovutuksia ei voitu lukea. Mitään ei näytetä vastaanotettuna.</p>}
     {q.data?.length === 0 && <p className="text-sm text-muted-foreground">Ei yrityskoulutusten luovutuksia.</p>}
     {selectedId && q.isSuccess && !q.data.some(item => item.row.id === selectedId) && <p role="alert">Valittua luovutusta ei löydy tai siihen ei ole oikeutta.</p>}
-    {q.data?.filter(item => !selectedId || item.row.id === selectedId).map(item => <HandoffCard key={item.row.id} item={item} mine={item.row.production_owner_id === userId} refresh={() => qc.refetchQueries({ queryKey: ['company_handoffs'] })} />)}
+    {q.data?.filter(item => !selectedId || item.row.id === selectedId).map(item => <HandoffCard key={item.row.id} item={item} team={team} mine={item.row.production_owner_id === userId} refresh={() => qc.refetchQueries({ queryKey: ['company_handoffs'] })} />)}
   </section>;
 }
 
-function HandoffCard({ item, mine, refresh }: { item: any; mine: boolean; refresh: () => Promise<unknown> }) {
+function HandoffCard({ item, mine, refresh, team }: { item: any; mine: boolean; refresh: () => Promise<unknown>; team: { id: string; email: string }[] }) {
   const { row, snap, delivery, tasks, blockers } = item;
   const [, setParams] = useSearchParams();
-  const [reason, setReason] = useState(''); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [result, setResult] = useState('');
+  const [reason, setReason] = useState(''); const [trainer, setTrainer] = useState(''); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [result, setResult] = useState('');
   const run = async (fn: () => Promise<unknown>, ok: string) => { setBusy(true); setError(''); setResult(''); try { await fn(); await refresh(); setResult(ok); } catch (e) { setError(companyErrorText(e)); await refresh(); } finally { setBusy(false); } };
   if (snap.error) return <div className="rounded border p-3 text-sm text-destructive" role="alert">{snap.error}</div>;
   const missing: string[] = snap.readiness.missing; const crit = tasks.filter((t: any) => t.blocks_start); const doneN = crit.filter((t: any) => t.completed_at).length; const pct = crit.length ? Math.round(100 * doneN / crit.length) : (snap.readiness.ready ? 100 : 0);
   const state = ({ submitted: 'Odottaa vastaanottoa', accepted: 'Vastaanotettu', returned: 'Palautettu' } as Record<string, string>)[row.company_state] ?? row.company_state;
   const stale = row.company_revision !== snap.revision;
   const critical = tasks.filter((t: any) => t.blocks_start);
+  // Deferred handoff: sales took the risk decision, production completes the trainer and capacity here.
+  const deferred = !!row.company_deferred_at; const open = deferred && !stale && ['submitted', 'accepted'].includes(row.company_state);
+  const pending = open && (!snap.responsible_trainer_id || capacityPending(missing));
   const progress = caseNextStep({ leadId: snap.case_lead_id, company: true, offers: [], orders: [{ id: row.order_id }],
     programme: { id: snap.id, approved: snap.state === 'approved', missing, ownerId: snap.production_owner_id, trainerId: snap.responsible_trainer_id },
-    handoff: { id: row.id, state: row.company_state, stale }, delivery: delivery ? { id: delivery.id } : null }).progress;
+    handoff: { id: row.id, state: row.company_state, stale, deferred }, delivery: delivery ? { id: delivery.id } : null }).progress;
   return <article data-flow-task={`handoff-${row.id}`} className="space-y-3 rounded border p-3">
-    <NextStep owner={mine ? 'Oma tuotantovastuu' : null} step={{ progress, stage: stale ? 'Luovutus koskee aiempaa revisiota' : state, role: row.company_state === 'returned' || stale ? 'Myyjä' : 'Tuotantovastaava', ownerId: row.company_state === 'returned' || stale ? snap.sales_owner_id : row.production_owner_id, waiting: !mine && row.company_state === 'submitted', issues: row.company_state === 'returned' ? [row.company_return_reason || 'Palautuksen syy puuttuu'] : missing, action: row.company_state === 'returned' || stale ? { label: 'Korjaa luovutuksen ohjelma', href: salesTaskHref(snap.case_lead_id, 'programme', undefined, row.order_id) } : row.company_state === 'accepted' && delivery ? { label: 'Avaa koulutuksen valmistelu', href: trainingTaskHref(delivery.id, 'aikataulu') } : { label: 'Tarkista vastaanoton tiedot', href: receiveHref(row.id) + '&tehtava=receive-review' } }} />
+    <NextStep owner={mine ? 'Oma tuotantovastuu' : null} step={{ progress, stage: stale ? 'Luovutus koskee aiempaa revisiota' : state, role: row.company_state === 'returned' || stale ? 'Myyjä' : 'Tuotantovastaava', ownerId: row.company_state === 'returned' || stale ? snap.sales_owner_id : row.production_owner_id, waiting: !mine && row.company_state === 'submitted', issues: row.company_state === 'returned' ? [row.company_return_reason || 'Palautuksen syy puuttuu'] : missing, action: row.company_state === 'returned' || stale ? { label: 'Korjaa luovutuksen ohjelma', href: salesTaskHref(snap.case_lead_id, 'programme', undefined, row.order_id) } : pending && row.company_state === 'accepted' ? { label: 'Täydennä kouluttaja ja kapasiteetti', href: receiveHref(row.id) + '&tehtava=receive-complete' } : row.company_state === 'accepted' && delivery ? { label: 'Avaa koulutuksen valmistelu', href: trainingTaskHref(delivery.id, 'aikataulu') } : { label: 'Tarkista vastaanoton tiedot', href: receiveHref(row.id) + '&tehtava=receive-review' } }} />
     <div className="flex flex-wrap items-center gap-2"><strong>{delivery?.title ?? 'Toteutus'}</strong><Badge variant="outline">Revisio {row.company_revision}</Badge><Badge variant={row.company_state === 'accepted' ? 'default' : row.company_state === 'returned' ? 'destructive' : 'secondary'}>{state}</Badge>{snap.readiness.ready ? <Badge>Aloitusvalmis</Badge> : null}</div>
+    {deferred && <p className="rounded-md border border-ws-bronze/40 bg-ws-bronze-light p-2 text-sm"><strong>Luovutettu tuotannon täydennettäväksi</strong> {fmt(row.company_deferred_at)}. Myyjän perustelu: {row.company_deferred_reason}</p>}
     {stale && <p className="text-sm text-destructive">Ohjelmasta on uudempi revisio {snap.revision}; tämä luovutus vaatii uuden luovutuksen.</p>}
-    <div className="text-sm"><WorkspacePerson person={{ id: snap.responsible_trainer_id }} name={snap.programme?.trainers?.[0] ?? "Vastuukouluttaja"} role="Vastuukouluttaja" /></div><p className="whitespace-pre-wrap text-sm">{snap.programme?.text}</p>
+    <div className="text-sm">{snap.responsible_trainer_id ? <WorkspacePerson person={team.find(t => t.id === snap.responsible_trainer_id) ?? { id: snap.responsible_trainer_id }} name={team.find(t => t.id === snap.responsible_trainer_id)?.email ?? snap.programme?.trainers?.[0] ?? "Vastuukouluttaja"} role="Vastuukouluttaja" /> : <Badge variant="outline">Vastuukouluttaja nimeämättä</Badge>}</div><p className="whitespace-pre-wrap text-sm">{snap.programme?.text}</p>
     {snap.promises && <p className="text-sm"><span className="text-muted-foreground">Asiakkaalle luvattu: </span>{snap.promises}</p>}
     <div><div className="flex items-center justify-between text-xs"><span>Aloitusvalmius</span><span>{snap.readiness.ready ? 'Valmis' : `${missing.length} puutetta`}{crit.length ? ` · kriittiset ${doneN}/${crit.length}` : ''}</span></div>
       <div className="mt-1 h-2 w-full rounded bg-muted" role="meter" aria-label="Aloitusvalmius" aria-valuemin={0} aria-valuemax={100} aria-valuenow={snap.readiness.ready ? 100 : pct}><div className="h-2 rounded bg-primary" style={{ width: `${snap.readiness.ready ? 100 : pct}%` }} /></div>
@@ -187,6 +192,13 @@ function HandoffCard({ item, mine, refresh }: { item: any; mine: boolean; refres
       <div><h4 className="font-semibold">Puutteet</h4>{blockers.length ? <ul>{blockers.map((b: any) => <li key={b.id}>{b.resolved_at ? '✓' : '○'} {b.description}</li>)}</ul> : <p className="text-muted-foreground">Ei kirjattuja puutteita.</p>}</div>
     </div>
     <div className="flex flex-wrap items-center gap-2">{delivery && <Button size="sm" onClick={() => setParams({ toteutus: delivery.id })}>Avaa koulutuskortti</Button>}<span className="text-xs text-muted-foreground">Kouluttajan linkki: <span className="font-mono">/admin/tuotanto?ohjelma={snap.id}</span></span></div>
+    {open && mine && <div data-flow-task={`receive-complete-${row.id}`} className="space-y-3 rounded-md border border-dashed p-3">
+      <h4 className="text-sm font-semibold">Täydennä: kouluttaja ja kapasiteetti</h4>
+      <p className="text-xs text-muted-foreground">1. Nimeä kouluttaja. 2. Tallenna ja hyväksy kapasiteetti. 3. Ilmoita asiakkaalle ja kuittaa tehtävä ”Vahvista kouluttaja ja ilmoita asiakkaalle” koulutuskortilla. Luovutus pysyy sinulla eikä palaa myyntiin.</p>
+      <div className="flex flex-wrap items-end gap-2"><div className="min-w-[14rem] flex-1"><label htmlFor={`ct-trainer-${row.id}`} className="text-xs text-muted-foreground">Vastuukouluttaja</label><select id={`ct-trainer-${row.id}`} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={trainer || snap.responsible_trainer_id || ''} onChange={e => setTrainer(e.target.value)}><option value="">Valitse kouluttaja</option>{team.map(t => <option key={t.id} value={t.id}>{t.email}</option>)}</select></div>
+        <StepButton variant="outline" busy={busy} missing={!(trainer || snap.responsible_trainer_id) ? [{ label: 'Vastuukouluttaja – valitse kouluttaja listasta', focus: `ct-trainer-${row.id}` }] : (trainer || snap.responsible_trainer_id) === snap.responsible_trainer_id ? [{ label: 'Tämä kouluttaja on jo nimetty – valitse toinen, jos haluat vaihtaa', focus: `ct-trainer-${row.id}` }] : []} onRun={() => run(async () => { await workflow.assignTrainer(snap.id, trainer); setTrainer(''); }, 'Kouluttaja nimetty ja luettu takaisin')}><Check className="mr-2 h-4 w-4" />{snap.responsible_trainer_id ? 'Vaihda kouluttaja' : 'Nimeä kouluttaja'}</StepButton></div>
+      <CompanyCapacityPanel programmeId={snap.id} onChanged={refresh} />
+    </div>}
     {row.company_state === 'returned' && <p className="text-sm">Palautuksen syy: {row.company_return_reason}</p>}
     {mine && row.company_state === 'submitted' && !stale && <div className="space-y-2">
       <div><label htmlFor={`ct-reason-${row.id}`} className="text-xs text-muted-foreground">Palautuksen syy</label><Textarea id={`ct-reason-${row.id}`} maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} /></div>

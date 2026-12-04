@@ -11,7 +11,6 @@ export type ProgrammeFields = { text: string; start: string; end: string; receiv
 
 export function programmeSaveGaps(f: ProgrammeFields): StepGap[] {
   const gaps: StepGap[] = [];
-  if (!f.trainer) gaps.push({ label: 'Vastuukouluttaja', focus: 'ct-Vastuukouluttaja' });
   if (!f.receiver) gaps.push({ label: 'Tuotantovastaava', focus: 'ct-Tuotantovastaava' });
   if (!f.start) gaps.push({ label: 'Alkamisaika', focus: 'ct-start' });
   if (!f.end) gaps.push({ label: 'Päättymisaika', focus: 'ct-end' });
@@ -33,6 +32,18 @@ export function attachGaps(i: { orderCount: number; order: string; template: str
   const gaps: StepGap[] = [];
   if (!i.order) gaps.push({ label: 'Vahvistettu tilaus', focus: 'ct-Vahvistettu-tilaus' });
   if (!i.template) gaps.push({ label: 'Toteutuspohja', focus: 'ct-Toteutuspohja' });
+  return gaps;
+}
+
+/** Capacity (and trainer) gaps that production may complete after a deferred handoff. */
+export const capacityPending = (missing: string[]) => missing.some(m => m === 'capacity_unapproved' || HANDOFF_DEFECTS.includes(m));
+
+/** Deferred handoff: programme approval, the attached order and a written risk decision – capacity is left to production. */
+export function deferredHandoffGaps(i: { approved: boolean; attached: boolean; missing: string[]; reason: string }): StepGap[] {
+  const gaps: StepGap[] = [];
+  if (!i.approved || i.missing.includes('programme_unapproved')) gaps.push({ label: 'Ohjelman hyväksyntä (Hyväksy ohjelma)', focus: 'ct-note' });
+  if (!i.attached) gaps.push({ label: 'Tilauksen kytkentä (Kytke tilaus)', focus: 'ct-attach' });
+  if (!i.reason.trim()) gaps.push({ label: 'Perustelu – kirjoita, miksi luovutat ennen kapasiteetin hyväksyntää', focus: 'ct-defer-reason' });
   return gaps;
 }
 

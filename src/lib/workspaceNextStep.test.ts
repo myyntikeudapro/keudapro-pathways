@@ -20,7 +20,7 @@ describe('next task navigation, not approval commands', () => {
   it('accepted offer without order opens its existing order form', () => expect(caseNextStep(accepted).action?.href).toBe(salesTaskHref('lead-1', 'order', 'offer-1')));
   it('confirmed order without programme opens preparation', () => expect(caseNextStep(ordered).action?.href).toBe(salesTaskHref('lead-1', 'programme', 'offer-1', 'order-1')));
   it('unapproved programme cannot skip to attachment', () => expect(caseNextStep({ ...programmed, programme: { ...programmed.programme, id: 'p-1', approved: false, missing: [] } }).action?.href).toBe(salesTaskHref('lead-1', 'programme', 'offer-1', 'order-1')));
-  it('missing capacity opens capacity, not submission', () => expect(caseNextStep({ ...programmed, programme: { id: 'p-1', approved: true, missing: ['capacity_unapproved'], trainerId: 'trainer' } }).action?.href).toBe(salesTaskHref('lead-1', 'capacity', 'offer-1', 'order-1')));
+  it('missing capacity opens capacity for its owner, not submission', () => expect(caseNextStep({ ...programmed, viewerId: 'trainer', programme: { id: 'p-1', approved: true, missing: ['capacity_unapproved'], trainerId: 'trainer' } }).action?.href).toBe(salesTaskHref('lead-1', 'capacity', 'offer-1', 'order-1')));
   it('named producer can open capacity on behalf of trainer without a false waiting state', () => {
     const s = caseNextStep({ ...programmed, viewerId: 'producer', programme: { id: 'p-1', approved: true, missing: ['capacity_unapproved'], ownerId: 'producer', trainerId: 'trainer' } });
     expect(s.waiting).toBe(false); expect(s.ownerId).toBe('producer');
@@ -28,6 +28,21 @@ describe('next task navigation, not approval commands', () => {
   it('seller must wait for the named capacity owners', () => {
     const s = caseNextStep({ ...programmed, viewerId: 'seller', programme: { id: 'p-1', approved: true, missing: ['capacity_unapproved'], ownerId: 'producer', trainerId: 'trainer' } });
     expect(s.waiting).toBe(true); expect(s.ownerId).toBe('trainer');
+  });
+  it('seller waiting for capacity is guided to attach the order and then to the deferred handoff', () => {
+    const p = { id: 'p-1', approved: true, missing: ['capacity_unapproved'], ownerId: 'producer', trainerId: null };
+    expect(caseNextStep({ ...programmed, viewerId: 'seller', programme: p }).action?.href).toBe(salesTaskHref('lead-1', 'attach', 'offer-1', 'order-1'));
+    const s = caseNextStep({ ...programmed, viewerId: 'seller', programme: p, delivery: { id: 'delivery-1' } });
+    expect(s.action).toEqual({ label: 'Luovuta tuotannon täydennettäväksi', href: salesTaskHref('lead-1', 'handoff', 'offer-1', 'order-1') });
+  });
+  it('deferred handoff stays with production until trainer and capacity are complete', () => {
+    const h = { id: 'handoff-1', state: 'accepted', ownerId: 'producer', deferred: true }; const delivery = { id: 'delivery-1' };
+    const open = caseNextStep({ ...programmed, handoff: h, delivery, programme: { id: 'p-1', approved: true, missing: ['capacity_unapproved'], ownerId: 'producer', trainerId: null } });
+    expect(open.stage).toBe('Tuotanto täydentää kouluttajan ja kapasiteetin'); expect(open.role).toBe('Tuotantovastaava');
+    expect(open.issues).toContain('Vastuukouluttaja nimeämättä'); expect(open.progress?.current).toBe(3);
+    const done = caseNextStep({ ...programmed, handoff: h, delivery });
+    expect(done.stage).toBe('Tuotanto vastaanotti'); expect(done.progress?.current).toBe(-1);
+    expect(caseNextStep({ ...programmed, handoff: { ...h, state: 'submitted' } }).stage).toBe('Luovutettu – tuotanto täydentää');
   });
   it('approved programme and capacity need attachment before handoff', () => expect(caseNextStep(programmed).action?.href).toBe(salesTaskHref('lead-1', 'attach', 'offer-1', 'order-1')));
   it('attached order still needs human handoff', () => expect(caseNextStep({ ...programmed, delivery: { id: 'delivery-1' } }).action?.href).toBe(salesTaskHref('lead-1', 'handoff', 'offer-1', 'order-1')));

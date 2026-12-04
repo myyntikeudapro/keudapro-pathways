@@ -1,3 +1,8 @@
+## Luovutus tuotannon täydennettäväksi
+- [x] Ohitus: myyjän perusteltu luovutus ilman kapasiteettia/kouluttajaa, tuotannon täydennys (kouluttaja + kapasiteetti), asiakasviestin estävä tehtävä; palvelinpolku ajettu peruttuna kuivaharjoituksena
+- [x] Puuttunut toteutuspohja ”Yrityskohtainen tilauskoulutus” tehtävineen lisätty työtilaan
+- [ ] Heikin ja Sadun oikea läpivienti Attendolla (kytkentä, luovutus, vastaanotto) – käyttäjän tehtävä
+
 ## Visuaalinen prosessiohjaus
 - [x] Yhteinen etenemisjana ja puhelimella avattavat vaiheet; ei hyväksyntä- tai laskutusmuutoksia
 - [x] 60 vaihe-/regressiotestiä ja kirjautunut Attendon tietokone-/puhelintarkistus: kapasiteettikohde, toistopainallus, vaiheiden avaus, ei tallennuksia tai julkaisua
