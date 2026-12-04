@@ -1,6 +1,7 @@
 import { NextStep } from '@/components/admin/NextStep';
 import { ProductionFunnel } from '@/components/admin/ProductionFunnel';
 import { productionNextStep } from '@/lib/workspaceNextStep';
+import { productionTotals } from '@/lib/productionTotals';
 import { useFlowTaskFocus } from '@/hooks/useFlowTaskFocus';
 import { BillingPlanPanel } from '@/components/admin/BillingPlanPanel';
 import { WorkspaceHeader, headerGhost } from '@/components/admin/WorkspaceHeader';
@@ -113,6 +114,7 @@ function StaffView({ userId }: { userId: string }) {
     {tabs}
     {osio !== 'luovutukset' && <p className="text-sm text-muted-foreground">Valitse koulutus tai luovutus avataksesi sen seuraavan tehtävän.</p>}
     {osio === 'projektit' && <>
+      <TotalsStrip data={data} all={raw} now={now} />
       <TodayStrip data={data} now={now} userId={userId} open={openD} more={() => go('paiva')} />
       {exc.length > 0 && <div className="rounded-xl border border-destructive/40 border-l-4 border-l-destructive bg-ws-risk-light p-4 shadow-card sm:p-5">
         <h3 className="flex items-center gap-2 text-lg font-semibold text-destructive"><AlertTriangle className="h-5 w-5" />Poikkeamat ({exc.length})</h3>
@@ -136,6 +138,20 @@ function StaffView({ userId }: { userId: string }) {
       {queueList(productionQueue(queueData, 'billingReady', now, mine ? userId : undefined), PRODUCTION_QUEUES.billingReady)}
     </>}
   </>;
+}
+
+/** Small totals row above the funnel: figures the funnel columns do not show. */
+function TotalsStrip({ data, all, now }: { data: typeof EMPTY_PRODUCTION; all: typeof EMPTY_PRODUCTION; now: Date }) {
+  const t = productionTotals(data, all, now);
+  const item = (label: string, value: number, meta: string, href?: string, risk?: boolean) => {
+    const body = <><dt className="text-xs text-muted-foreground">{label}</dt><dd className="flex flex-wrap items-baseline gap-x-2"><span className={`text-2xl font-bold tabular-nums ${risk ? 'text-destructive' : 'text-keuda-navy-section'}`}>{value}</span><span className="text-xs text-muted-foreground">{meta}</span></dd></>;
+    return href ? <Link to={href} className="block rounded-md px-4 py-3 hover:bg-ws-tint focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{body}</Link> : <div className="px-4 py-3">{body}</div>;
+  };
+  return <dl aria-label="Tuotannon luvut" className="grid divide-y rounded-xl border bg-card shadow-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+    {item('Alkaa 30 päivän sisällä', t.upcoming, t.upcoming ? `${t.upcomingReady} aloitusvalmiina · ${t.upcoming - t.upcomingReady} ei vielä` : 'Ei alkavia koulutuksia', t.upcoming ? `/admin/tuotanto?jono=${t.upcoming > t.upcomingReady ? 'upcomingNotReady' : 'upcomingReady'}` : undefined)}
+    {item(`Toteutettu vuonna ${t.year}`, t.heldTrainings, t.heldSessions ? `${t.heldSessions} pidettyä sessiota` : 'Ei kirjattuja toteumia')}
+    {item('Huomiota vaativat koulutukset', t.attention, t.openExceptions ? `${t.openExceptions} avointa poikkeamaa` : 'Ei avoimia poikkeamia', t.openExceptions ? '/admin/tuotanto?jono=exceptions' : undefined, t.attention > 0)}
+  </dl>;
 }
 
 function TodayStrip({ data, now, userId, open, more }: { data: typeof EMPTY_PRODUCTION; now: Date; userId: string; open: (id: string) => void; more: () => void }) {
