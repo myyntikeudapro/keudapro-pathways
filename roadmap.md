@@ -142,3 +142,8 @@
 - [x] 3) Koulutustoteutus: sessiorunko aiemmasta toteutuksesta valitulle alkamispäivälle; työtilassa vasta yksi toteutus, joten vain tyhjä tila ja laskenta testattu
 - [x] 4) Nimen muokkaus: koulutuskortti (ehdotus tarjouksen nimestä) ja tarjous; uudet toteutukset nimetään tarjouksen mukaan
 - [ ] Myöhemmin: laskutussuunnitelman eräjaon ja viestiluonnosten kopiointi
+
+## Tuoteluettelon hinnoittelu ja kannattavuus (5.12.2026)
+- [ ] Suojatut tuotekohtaiset lähtöarvot ja tallennus
+- [ ] Hinta/ALV, kustannukset ja osallistujarajat kortille ja luetteloon
+- [ ] Sääntötestit sekä testituotteen tallennus ja uudelleenavaus tietokoneella/puhelimella

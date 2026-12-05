@@ -485,6 +485,7 @@ export type Database = {
           listing_kind: string
           name: string
           price_text: string | null
+          pricing_estimate: Json | null
           production_owner_id: string
           public_path: string | null
           published_at: string | null
@@ -515,6 +516,7 @@ export type Database = {
           listing_kind?: string
           name: string
           price_text?: string | null
+          pricing_estimate?: Json | null
           production_owner_id: string
           public_path?: string | null
           published_at?: string | null
@@ -544,6 +546,7 @@ export type Database = {
           listing_kind?: string
           name?: string
           price_text?: string | null
+          pricing_estimate?: Json | null
           production_owner_id?: string
           public_path?: string | null
           published_at?: string | null
@@ -3999,6 +4002,7 @@ export type Database = {
           listing_kind: string
           name: string
           price_text: string | null
+          pricing_estimate: Json | null
           production_owner_id: string
           public_path: string | null
           published_at: string | null
@@ -4083,6 +4087,7 @@ export type Database = {
         Args: { need_org: boolean; p: Json }
         Returns: boolean
       }
+      cat_validate_pricing: { Args: { p: Json }; Returns: Json }
       company_assign_trainer: {
         Args: { p_id: string; p_trainer: string }
         Returns: string

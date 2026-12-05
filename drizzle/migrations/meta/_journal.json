@@ -428,6 +428,20 @@
       "when": 1796409883993,
       "tag": "0060_product_register",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1796455103101,
+      "tag": "0061_product_pricing_estimate",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1796455158133,
+      "tag": "0062_product_pricing_validator_access",
+      "breakpoints": true
     }
   ]
 }

@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Choice } from './CrmWorkspace';
 import { RowActions } from './RowActions';
+import { pricingSummary } from '@/lib/productPricing';
 import { ProductAddDialog, ProductCardDialog, ReviewBadge, ReviewDialog } from './ProductDialogs';
 import { catalogDb as db, personLabel, useTeam, type CatalogAct, type CatalogData } from './catalogData';
 import {
@@ -108,6 +109,7 @@ export function ProductRegister({ d, act, me }: { d: CatalogData; act: CatalogAc
               {' · Vastuu: '}{personLabel(team, p.sales_owner_id)}
               {p.public_path && <> · <a className="inline-flex items-center gap-0.5 underline" href={p.public_path} target="_blank" rel="noreferrer">{p.public_path}<ExternalLink className="h-3 w-3" aria-hidden /></a></>}
             </p>
+            <p className="break-words text-xs font-medium text-keuda-navy-section">{pricingSummary(p.pricing_estimate)}</p>
             {p.review_note && <p className="break-words text-xs">Huomio: {p.review_note}</p>}
           </div>
           <RowActions label={p.name} actions={actions(p)} />

@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public.cat_validate_pricing(jsonb) TO authenticated;

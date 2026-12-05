@@ -2,6 +2,7 @@
 // "Up to date" is always a person's dated confirmation; nothing here infers it. The database
 // functions (cat_product_*) remain the authority for every rule mirrored below.
 import { PRODUCT_STATUS } from './catalog';
+import { emptyPricing, pricingForm, pricingValue, pricingErrors, type PricingEstimate, type PricingForm } from './productPricing';
 import { quoteInSource } from './offerImport';
 
 export const PRODUCT_AREAS: [string, string][] = [['aly', 'Äly'], ['osaaminen', 'Osaaminen'], ['noste', 'Noste'], ['kasvu', 'Kasvu'], ['muutosturva', 'Muutosturva'], ['hub', 'Hub'], ['muu', 'Muu']];
@@ -10,6 +11,7 @@ export const REVIEW_INTERVALS: [string, string][] = [['3', '3 kk'], ['6', '6 kk'
 export const SOON_DAYS = 30;
 
 export type Product = {
+  pricing_estimate?: PricingEstimate | null;
   id: string; slug: string; name: string; service_key: string; description: string; status: string;
   listing_kind: 'catalog' | 'site_page'; public_path: string | null;
   target_group: string | null; duration_text: string | null; delivery_mode: string | null; price_text: string | null;
@@ -94,12 +96,13 @@ export function archiveBlock(p: Pick<Product, 'status'>, use: ProductUse): strin
 }
 
 export type ProductForm = {
+  pricing: PricingForm;
   name: string; service_key: string; description: string; target_group: string; duration_text: string; delivery_mode: string;
   price_text: string; public_path: string; review_interval_months: string; sales_owner_id: string; production_owner_id: string;
 };
-export const emptyForm = (owner: string): ProductForm => ({ name: '', service_key: 'osaaminen', description: '', target_group: '', duration_text: '', delivery_mode: '', price_text: '', public_path: '', review_interval_months: '6', sales_owner_id: owner, production_owner_id: owner });
+export const emptyForm = (owner: string): ProductForm => ({ pricing: emptyPricing(), name: '', service_key: 'osaaminen', description: '', target_group: '', duration_text: '', delivery_mode: '', price_text: '', public_path: '', review_interval_months: '6', sales_owner_id: owner, production_owner_id: owner });
 export const formOf = (p: Product): ProductForm => ({
-  name: p.name, service_key: p.service_key, description: p.description ?? '', target_group: p.target_group ?? '', duration_text: p.duration_text ?? '', delivery_mode: p.delivery_mode ?? '',
+  pricing: pricingForm(p.pricing_estimate), name: p.name, service_key: p.service_key, description: p.description ?? '', target_group: p.target_group ?? '', duration_text: p.duration_text ?? '', delivery_mode: p.delivery_mode ?? '',
   price_text: p.price_text ?? '', public_path: p.public_path ?? '', review_interval_months: String(p.review_interval_months), sales_owner_id: p.sales_owner_id, production_owner_id: p.production_owner_id,
 });
 const PATH = /^(\/\S*|https:\/\/\S+)$/;
@@ -115,15 +118,18 @@ export function productErrors(f: ProductForm): [keyof ProductForm, string][] {
   (['duration_text', 'delivery_mode', 'price_text'] as const).forEach(k => { if (f[k].trim().length > 200) e.push([k, 'Kentän enimmäispituus on 200 merkkiä']); });
   const path = f.public_path.trim();
   if (path && (path.length > 300 || !PATH.test(path))) e.push(['public_path', 'Verkkosivun osoite alkaa merkillä / (esim. /osaaminen) tai https://']);
+  for (const issue of pricingErrors(f.pricing)) e.push(['pricing', issue.label]);
   return e;
 }
 export const formFields = (f: ProductForm) => ({
+  pricing_estimate: pricingValue(f.pricing),
   name: f.name.trim(), service_key: f.service_key, description: f.description.trim(), target_group: f.target_group.trim(), duration_text: f.duration_text.trim(),
   delivery_mode: f.delivery_mode.trim(), price_text: f.price_text.trim(), public_path: f.public_path.trim(), review_interval_months: Number(f.review_interval_months),
   sales_owner_id: f.sales_owner_id, production_owner_id: f.production_owner_id,
 });
 
 const ERRORS: [string, string][] = [
+  ['CAT_PRODUCT_PRICING', 'Hinnan tai kannattavuusarvion arvo ei kelpaa. Tarkista summat, prosentit ja osallistujamäärät.'],
   ['CAT_PRODUCT_DENIED', 'Sinulla ei ole oikeutta muokata tuoteluetteloa.'],
   ['CAT_PRODUCT_RPC_REQUIRED', 'Tätä tietoa muutetaan vain tuoteluettelon toiminnoilla.'],
   ['CAT_PRODUCT_NOT_FOUND', 'Tuotetta ei löytynyt. Päivitä sivu.'],

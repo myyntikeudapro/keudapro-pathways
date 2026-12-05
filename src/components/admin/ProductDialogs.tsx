@@ -12,6 +12,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Choice } from './CrmWorkspace';
 import { StepButton } from './StepButton';
 import { CallNotesRecorder } from './CallNotesRecorder';
+import { ProductPricingFields } from './ProductPricingFields';
+import { pricingErrors } from '@/lib/productPricing';
 import { CatalogOfferings } from './CatalogOfferings';
 import { catalogDb as db, personLabel, type CatalogAct, type CatalogData } from './catalogData';
 import { PRODUCT_STATUS, catalogPath } from '@/lib/catalog';
@@ -52,7 +54,7 @@ function ProductFields({ form, set, team, proposal, disabled }: { form: ProductF
   return <div className="grid gap-3 sm:grid-cols-2">
     <div className="sm:col-span-2">{text('name', 'Tuotteen nimi *')}</div>
     <div className="space-y-1"><Choice id={fieldId('service_key')} label="Palvelualue *" value={form.service_key} onChange={v => !disabled && set({ service_key: v })} options={PRODUCT_AREAS} />{hint('service_key')}</div>
-    {text('price_text', 'Hintatieto', 'Esim. 900 € + alv / ryhmä')}
+    {text('price_text', 'Hinnan lisätieto', 'Esim. sisältää materiaalit')}
     <div className="space-y-1 sm:col-span-2">
       <Label htmlFor={fieldId('description')}>Kuvaus</Label>
       <Textarea id={fieldId('description')} rows={4} value={form.description} disabled={disabled} onChange={e => set({ description: e.target.value })} />
@@ -69,9 +71,13 @@ function ProductFields({ form, set, team, proposal, disabled }: { form: ProductF
     <Choice label="Myynnin vastuuhenkilö" value={form.sales_owner_id} onChange={v => !disabled && set({ sales_owner_id: v })} options={ownerOptions(form.sales_owner_id)} />
     <Choice label="Tuotannon vastuuhenkilö" value={form.production_owner_id} onChange={v => !disabled && set({ production_owner_id: v })} options={ownerOptions(form.production_owner_id)} />
     <Choice label="Tarkistusväli" value={form.review_interval_months} onChange={v => !disabled && set({ review_interval_months: v })} options={REVIEW_INTERVALS.some(([v]) => v === form.review_interval_months) ? REVIEW_INTERVALS : [[form.review_interval_months, `${form.review_interval_months} kk`], ...REVIEW_INTERVALS]} />
+    <div className="sm:col-span-2"><ProductPricingFields form={form.pricing} set={pricing => set({ pricing })} disabled={disabled} /></div>
   </div>;
 }
-const gapsOf = (form: ProductForm) => productErrors(form).map(([k, label]) => ({ label, focus: fieldId(k) }));
+const gapsOf = (form: ProductForm) => [
+  ...productErrors(form).filter(([k]) => k !== 'pricing').map(([k, label]) => ({ label, focus: fieldId(k) })),
+  ...pricingErrors(form.pricing).map(({ key, label }) => ({ label, focus: `tuote-pricing-${key}` })),
+];
 
 /**
  * New product: fill the form yourself, or let AI propose the fields from pasted text, a PDF/Word file

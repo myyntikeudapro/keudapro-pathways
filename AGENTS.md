@@ -37,3 +37,4 @@
 - Production list, timeline and card share productionBoard so guidance never diverges.
 - Lead customer links/order buyers: only crm_link_lead_customer / crm_confirm_company_order; no name matching.
 - AI offer import only proposes fields (staff-only, nothing stored/logged); saving goes through crm_import_offer after human review, linking by business ID and never approving, winning, confirming orders, billing or messaging, so AI output cannot create commitments.
+- Product pricing estimates are staff-only inputs on cat_products.pricing_estimate, saved through the product RPCs; productPricing uses integer cents/basis points and separates participant/group pricing, while public catalog responses and locked contractual price versions remain independent — planning must never expose costs or change commitments.
