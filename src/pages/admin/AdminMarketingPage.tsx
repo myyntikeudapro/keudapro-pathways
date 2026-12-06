@@ -315,7 +315,7 @@ export default function AdminMarketingPage({ area = 'marketing' }: { area?: Work
 
       <main className="container mx-auto px-4 py-5 sm:py-6">
         <Tabs value={tab} onValueChange={(v) => setParam("tab", v)}>
-          {area==='sales'&&<SalesKpis kpis={kpis} loading={leads.isLoading||offers.isLoading||tasks.isLoading} onAttention={()=>setParam('tab','daily')}/>}
+          {area==='sales'&&!params.has('jono')&&<SalesKpis kpis={kpis} loading={leads.isLoading||offers.isLoading||tasks.isLoading} onAttention={()=>setParam('tab','daily')}/>}
           <TabsList className={`mb-5 grid w-full h-auto p-1 bg-background border shadow-sm ${area==='sales'?'grid-cols-2 sm:grid-cols-5':area==='settings'?'grid-cols-1 sm:grid-cols-3':'grid-cols-3'}`}>
             {TAB_LABELS[area].map(([value, text]) => <TabsTrigger key={value} value={value} className="py-2 data-[state=active]:bg-keuda-blue data-[state=active]:text-primary-foreground">{text}</TabsTrigger>)}
           </TabsList>
