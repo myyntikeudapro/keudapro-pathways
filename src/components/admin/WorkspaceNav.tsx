@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { LayoutDashboard, Users, Megaphone, Factory, FileText, BookOpen, Building2, Settings } from "lucide-react";
 import logo from "@/assets/keudapro-logo.png.asset.json";
 import { WorkspaceUserMenu } from "@/components/admin/WorkspacePerson";
+import { WorkspaceChat } from "@/components/admin/WorkspaceChat";
 import { SALES_PATH, MARKETING_PATH, SETTINGS_PATH } from "@/lib/workspaceRoutes";
 
 const GROUPS = [
@@ -40,5 +41,6 @@ export function WorkspaceNav() {
     </div>)}
     {isEditor && !salesPage && !pathname.startsWith('/admin/asiakkaat') && !pathname.startsWith('/admin/tuotanto') && <div className="ws-nav-group"><p className="ws-nav-title">Työjonot</p><Button asChild variant="ghost" size="sm" className="h-auto justify-start whitespace-normal"><Link to={`${SALES_PATH}?tab=daily`}>Avaa myynnin työjono</Link></Button><Button asChild variant="ghost" size="sm" className="h-auto justify-start whitespace-normal"><Link to="/admin/tuotanto?osio=paiva">Avaa tuotannon päivän työ</Link></Button></div>}
     <WorkspaceUserMenu />
+    <WorkspaceChat />
   </nav>;
 }

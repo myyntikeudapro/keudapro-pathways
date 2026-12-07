@@ -9,13 +9,13 @@ import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { AVATAR_STYLES, avatarSource, type AvatarStyle, type WorkspacePersonData } from '@/lib/workspaceAvatar';
 
-type StaffProfile = { user_id: string; display_name: string | null; avatar: string | null; avatar_style: string | null };
+type StaffProfile = { user_id: string; display_name: string | null; avatar: string | null; avatar_style: string | null; chat_read_at: string | null };
 const empty: Record<string, StaffProfile> = {};
 /** Työtilan käyttäjien yhteiset profiilit (nimi ja kuva); sama haku jaetaan kaikille avatareille. */
 export function useStaffProfiles() {
   const { user } = useAuth();
   const { data } = useQuery({ queryKey: ['staff_profiles', user?.id], enabled: !!user, staleTime: 5 * 60_000, queryFn: async () => {
-    const { data: rows, error } = await supabase.from('staff_profiles').select('user_id, display_name, avatar, avatar_style');
+    const { data: rows, error } = await supabase.from('staff_profiles').select('user_id, display_name, avatar, avatar_style, chat_read_at');
     if (error) throw error;
     return Object.fromEntries((rows ?? []).map(r => [r.user_id, r])) as Record<string, StaffProfile>;
   } });

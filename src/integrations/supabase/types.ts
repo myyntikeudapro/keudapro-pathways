@@ -3829,6 +3829,7 @@ export type Database = {
         Row: {
           avatar: string | null
           avatar_style: string | null
+          chat_read_at: string | null
           display_name: string | null
           updated_at: string
           user_id: string
@@ -3837,6 +3838,7 @@ export type Database = {
         Insert: {
           avatar?: string | null
           avatar_style?: string | null
+          chat_read_at?: string | null
           display_name?: string | null
           updated_at?: string
           user_id: string
@@ -3844,6 +3846,7 @@ export type Database = {
         Update: {
           avatar?: string | null
           avatar_style?: string | null
+          chat_read_at?: string | null
           display_name?: string | null
           updated_at?: string
           user_id?: string
@@ -3948,6 +3951,28 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
+        }
+        Relationships: []
+      }
+      ws_chat_messages: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string
+          body: string
+          created_at?: string
+          id?: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
         }
         Relationships: []
       }
