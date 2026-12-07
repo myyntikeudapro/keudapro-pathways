@@ -2,6 +2,8 @@ import { Button } from '@/components/ui/button';
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { LayoutDashboard, Users, Megaphone, Factory, FileText, BookOpen, Building2, Settings } from "lucide-react";
+import logo from "@/assets/keudapro-logo.png.asset.json";
+import { WorkspaceUserMenu } from "@/components/admin/WorkspacePerson";
 import { SALES_PATH, MARKETING_PATH, SETTINGS_PATH } from "@/lib/workspaceRoutes";
 
 const GROUPS = [
@@ -28,7 +30,7 @@ export function WorkspaceNav() {
     ? GROUPS.map(g => ({ ...g, items: g.items.filter(i => !('adminOnly' in i) || isAdmin) }))
     : [{ title: "Päivittäinen työ", items: GROUPS[0].items.filter(i => i.to === "/admin/tuotanto") }];
   return <nav aria-label="Työtilan valikko" className="ws-nav">
-    <Link to="/admin" className="ws-nav-brand">KeudaPRO<span>Työtila</span></Link>
+    <Link to="/admin" className="ws-nav-brand"><img src={logo.url} alt="KeudaPRO" className="h-6 w-auto self-start" /><span>Työtila</span></Link>
     {groups.map(g => <div key={g.title} className="ws-nav-group">
       <p className="ws-nav-title">{g.title}</p>
       {g.items.map(({ to, label, icon: Icon, area }) => {
@@ -37,5 +39,6 @@ export function WorkspaceNav() {
       })}
     </div>)}
     {isEditor && !salesPage && !pathname.startsWith('/admin/asiakkaat') && !pathname.startsWith('/admin/tuotanto') && <div className="ws-nav-group"><p className="ws-nav-title">Työjonot</p><Button asChild variant="ghost" size="sm" className="h-auto justify-start whitespace-normal"><Link to={`${SALES_PATH}?tab=daily`}>Avaa myynnin työjono</Link></Button><Button asChild variant="ghost" size="sm" className="h-auto justify-start whitespace-normal"><Link to="/admin/tuotanto?osio=paiva">Avaa tuotannon päivän työ</Link></Button></div>}
+    <WorkspaceUserMenu />
   </nav>;
 }

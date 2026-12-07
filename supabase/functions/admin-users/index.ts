@@ -41,14 +41,14 @@ Deno.serve(async (req) => {
         .map((x) => ({
           id: x.id,
           email: x.email,
-          role: roles?.find((r) => r.user_id === x.id && r.role === "admin") ? "admin" : "editor",
+          role: roles?.find((r) => r.user_id === x.id && r.role === "admin") ? "admin" : roles?.find((r) => r.user_id === x.id && r.role === "editor") ? "editor" : "trainer",
           last_sign_in_at: x.last_sign_in_at,
         }));
       return json({ users });
     }
     if (body.action === "create") {
       const email = String(body.email ?? "").trim().toLowerCase();
-      const role = body.role === "admin" ? "admin" : "editor";
+      const role = body.role === "admin" ? "admin" : body.role === "trainer" ? "trainer" : "editor";
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 255) return json({ error: "Tarkista sähköpostiosoite." }, 400);
       const bytes = crypto.getRandomValues(new Uint8Array(9));
       const password = "Keuda-" + btoa(String.fromCharCode(...bytes)).replace(/[+/=]/g, "x");
@@ -63,6 +63,29 @@ Deno.serve(async (req) => {
       } else userId = created.user.id;
       const { data: has } = await admin.from("user_roles").select("id").eq("user_id", userId).eq("role", role).maybeSingle();
       if (!has) await admin.from("user_roles").insert({ user_id: userId, role });
+      return json({ ok: true, email, password });
+    }
+    if (body.action === "test_trainer") {
+      // Shared test login for trying the workspace as a trainer: trainer role only, never staff access.
+      const email = "valmennus@keudapro.com";
+      const bytes = crypto.getRandomValues(new Uint8Array(9));
+      const password = "Keuda-" + btoa(String.fromCharCode(...bytes)).replace(/[+/=]/g, "x");
+      const { data: list } = await admin.auth.admin.listUsers({ perPage: 1000 });
+      let userId = list?.users.find((x) => x.email?.toLowerCase() === email)?.id;
+      if (userId) {
+        const { data: staff } = await admin.from("user_roles").select("id").eq("user_id", userId).in("role", ["admin", "editor"]);
+        if ((staff ?? []).length) return json({ error: "Tunnuksella on henkilöstön rooli, ei muutettu." }, 409);
+        const { error } = await admin.auth.admin.updateUserById(userId, { password });
+        if (error) throw error;
+      } else {
+        const { data: created, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+        if (error) throw error;
+        userId = created.user.id;
+      }
+      const { data: has } = await admin.from("user_roles").select("id").eq("user_id", userId).eq("role", "trainer").maybeSingle();
+      if (!has) { const { error } = await admin.from("user_roles").insert({ user_id: userId, role: "trainer" }); if (error) throw error; }
+      const { error: pe } = await admin.from("staff_profiles").upsert({ user_id: userId, display_name: "Testivalmentaja", avatar: "/__l5e/assets-v1/1717cc80-9eef-4f1b-977e-3d654ecbbc0e/testivalmentaja.jpg" }, { onConflict: "user_id", ignoreDuplicates: true });
+      if (pe) throw pe;
       return json({ ok: true, email, password });
     }
     if (body.action === "ai_talent_demo") {

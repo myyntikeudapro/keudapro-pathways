@@ -11,7 +11,7 @@ import { AttendancePanel } from '@/components/admin/AttendancePanel';
 import { stateUpdate } from '@/lib/prepTasks';
 import { SessionCopy, TrainingNameEdit } from '@/components/admin/TrainingCopyTools';
 import { PrepTasks, BLOCKERS_ID, gapAction, gapTab } from '@/components/admin/PrepTasks';
-import { WorkspaceIdentity, WorkspacePerson } from "@/components/admin/WorkspacePerson";
+import { WorkspacePerson } from "@/components/admin/WorkspacePerson";
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -67,7 +67,7 @@ export default function AdminProductionPage() {
   if (!user) return <Navigate to="/admin/login" replace />;
   return <div className="ws-page ws-with-nav ws-area-production"><WorkspaceNav />
     <SEO title="Tuotanto – KeudaPRO" description="Koulutustuotannon työtila." path="/admin/tuotanto" />
-    <WorkspaceHeader title="Koulutustuotanto" subtitle="Toteutusten valmius, poikkeamat ja vastuut yhdellä näkymällä" onSignOut={signOut} home={isEditor} actions={<WorkspaceIdentity />} />
+    <WorkspaceHeader title="Koulutustuotanto" subtitle="Toteutusten valmius, poikkeamat ja vastuut yhdellä näkymällä" />
     <main className="container mx-auto space-y-8 px-4 py-8">{isEditor ? <StaffView userId={user.id} /> : <TrainerView />}</main>
   </div>;
 }

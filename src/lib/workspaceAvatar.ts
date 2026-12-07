@@ -8,7 +8,7 @@ export function personInitials(name?: string | null) {
 }
 export function avatarSource(person: WorkspacePersonData, preference: AvatarPreference = {}) {
   const photo = preference.photo || person.avatar_url;
-  if (photo && /^(https:\/\/|data:image\/(png|jpeg|webp);base64,)/i.test(photo)) return { kind: 'photo' as const, value: photo };
+  if (photo && /^(https:\/\/|\/__l5e\/assets-v1\/|data:image\/(png|jpeg|webp);base64,)/i.test(photo)) return { kind: 'photo' as const, value: photo };
   const style = preference.style ?? person.avatar_style;
   if (style && AVATAR_STYLES.includes(style)) return { kind: 'illustration' as const, value: style };
   return { kind: 'initials' as const, value: personInitials(person.name || person.email) };

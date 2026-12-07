@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { MarketingAgents } from '@/components/admin/MarketingAgents';
 import { reviewFigures } from '@/lib/marketingReview';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Download, Loader2, LogOut, RefreshCw, Home, Layers, CalendarDays, BarChart3, Inbox, Users, Eye, Target, Clock, GraduationCap } from "lucide-react";
+import { Download, Loader2, RefreshCw, Layers, CalendarDays, BarChart3, Inbox, Users, Eye, Target, Clock, GraduationCap } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { SEO } from "@/components/seo/SEO";
@@ -277,13 +277,8 @@ export default function AdminMarketingPage({ area = 'marketing' }: { area?: Work
               <div className="min-w-0">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-keuda-amber">KeudaPRO · Työtila</p>
                 <h1 className="text-xl sm:text-2xl font-semibold mt-1 text-primary-foreground">{AREA_TITLES[area]}{area==='sales'&&<span className="font-normal text-keuda-hero-muted"> · Yhteenveto</span>}</h1>
-                <p className="text-xs text-keuda-hero-muted truncate">{user.email}</p>
               </div>
               {area==='sales'&&<SalesActionBar leads={allServiceLeads} team={team.data??[]} me={user.id} service={service} onSaved={saved} onOpenLead={openLead}/>}
-            </div>
-            <div className="flex items-center gap-1 shrink-0">
-              <Button asChild variant="ghost" size="sm" className="text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"><Link to="/admin" aria-label="Hallinnan etusivu"><Home className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Hallinta</span></Link></Button>
-              <Button variant="ghost" size="sm" onClick={signOut} aria-label="Kirjaudu ulos" className="text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"><LogOut className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Ulos</span></Button>
             </div>
           </div>
           {area!=='settings'&&<div className={`grid grid-cols-1 gap-2 items-end ${area==='sales'?'sm:grid-cols-[220px_minmax(0,1fr)_200px_auto]':'sm:grid-cols-[minmax(0,1fr)_220px_auto]'}`}>
@@ -398,6 +393,15 @@ function UsersPanel() {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("editor");
   const [created, setCreated] = useState<{ email: string; password: string } | null>(null);
+  const [trainer, setTrainer] = useState<{ email: string; password: string } | null>(null);
+  const testTrainer = async () => {
+    setBusy(true);
+    const { data, error } = await supabase.functions.invoke("admin-users", { body: { action: "test_trainer" } });
+    setBusy(false);
+    if (error || !data?.ok) return toast.error(data?.error ?? "Testitunnuksen luonti epäonnistui.");
+    setTrainer({ email: data.email, password: data.password });
+    users.refetch();
+  };
   const [busy, setBusy] = useState(false);
   const users = useQuery({
     queryKey: ["admin_users"],
@@ -427,6 +431,7 @@ function UsersPanel() {
           <select aria-label="Rooli" className="w-full min-h-10 rounded-md border border-input bg-background px-3 text-sm" value={role} onChange={(e) => setRole(e.target.value)}>
             <option value="editor">Myynti / markkinointi</option>
             <option value="admin">Pääkäyttäjä</option>
+            <option value="trainer">Kouluttaja / valmentaja</option>
           </select>
           <Button onClick={create} disabled={busy || !email}>{busy ? "Luodaan…" : "Luo tunnus"}</Button>
           {created && <div className="rounded-md border p-3 text-sm space-y-1 bg-muted/40"><p className="font-medium">Tunnus luotu – lähetä tiedot käyttäjälle:</p><p>Osoite: keudapro.fi/admin/login</p><p>Käyttäjä: {created.email}</p><p>Salasana: <code>{created.password}</code></p><p className="text-xs text-muted-foreground">Salasana näytetään vain nyt.</p></div>}
@@ -436,8 +441,15 @@ function UsersPanel() {
         <CardHeader><CardTitle className="text-base">Käyttäjät</CardTitle></CardHeader>
         <CardContent className="space-y-2">
           {users.isLoading ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /> : (users.data ?? []).map((u) => (
-            <div key={u.id} className="flex justify-between gap-2 text-sm border-b pb-2"><span className="truncate">{u.email}</span><span className="text-muted-foreground shrink-0">{u.role === "admin" ? "Pääkäyttäjä" : "Myynti"} · {u.last_sign_in_at ? fmt(u.last_sign_in_at) : "ei kirjautunut"}</span></div>
+            <div key={u.id} className="flex justify-between gap-2 text-sm border-b pb-2"><span className="truncate">{u.email}</span><span className="text-muted-foreground shrink-0">{u.role === "admin" ? "Pääkäyttäjä" : u.role === "trainer" ? "Kouluttaja" : "Myynti"} · {u.last_sign_in_at ? fmt(u.last_sign_in_at) : "ei kirjautunut"}</span></div>
           ))}
+        </CardContent>
+      </Card>
+      <Card className="lg:col-span-2">
+        <CardHeader><CardTitle className="text-base">Testivalmentajan tunnus</CardTitle><CardDescription>Tunnuksella valmennus@keudapro.com voi kokeilla työtilaa kouluttajan tai valmentajan roolissa. Tunnus näkee vain kouluttajan näkymän. Painike luo tunnuksen tai vaihtaa sen salasanan.</CardDescription></CardHeader>
+        <CardContent className="space-y-3">
+          <Button variant="outline" onClick={testTrainer} disabled={busy}>{busy ? "Luodaan…" : "Luo testitunnus tai uusi salasana"}</Button>
+          {trainer && <div className="rounded-md border p-3 text-sm space-y-1 bg-muted/40"><p className="font-medium">Testitunnus on valmis:</p><p>Osoite: keudapro.fi/admin/login</p><p>Käyttäjä: {trainer.email}</p><p>Salasana: <code>{trainer.password}</code></p><p className="text-xs text-muted-foreground">Salasana näytetään vain nyt.</p></div>}
         </CardContent>
       </Card>
     </div>

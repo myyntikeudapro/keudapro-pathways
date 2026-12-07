@@ -3,7 +3,6 @@ import { Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { WorkspaceNav } from '@/components/admin/WorkspaceNav';
-import { WorkspaceIdentity } from '@/components/admin/WorkspacePerson';
 import { SEO } from '@/components/seo/SEO';
 import { CohortSchedulePanel } from '@/components/admin/CohortSchedulePanel';
 import { Loader2 } from 'lucide-react';
@@ -22,7 +21,7 @@ export default function AdminCatalogPage() {
   if (!isEditor) return <main className="mx-auto max-w-lg p-6"><h1 className="text-xl font-semibold">Ei käyttöoikeutta</h1><Button className="mt-4" onClick={signOut}>Kirjaudu ulos</Button></main>;
   return <div className="ws-page ws-with-nav"><WorkspaceNav />
     <SEO title="Tuoteluettelo – KeudaPRO" description="Tuotteet, niiden ajantasaisuus, hinnat ja toteutuskerrat." path="/admin/kurssiluettelo" />
-    <WorkspaceHeader title="Tuoteluettelo" subtitle="Verkkosivujen tarjonta ja työtilan tuotteet: ajantasaisuus, hinnat ja toteutuskerrat" onSignOut={signOut} actions={<WorkspaceIdentity />} />
+    <WorkspaceHeader title="Tuoteluettelo" subtitle="Verkkosivujen tarjonta ja työtilan tuotteet: ajantasaisuus, hinnat ja toteutuskerrat" />
     <main className="container mx-auto space-y-4 px-4 py-8"><Catalog userId={user.id} /></main>
   </div>;
 }

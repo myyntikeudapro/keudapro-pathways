@@ -214,7 +214,7 @@ export default function AdminPage() {
   return (
     <div className="ws-page ws-area-content overflow-x-hidden ws-with-nav"><WorkspaceNav />
       <SEO title="Sisältöeditori – KeudaPRO" description="Korttien hallintapaneeli." path="/admin/sisallot" />
-      <WorkspaceHeader title="Sisältöeditori" subtitle={user.email} onSignOut={signOut} actions={<Button asChild variant="ghost" size="sm" className={headerGhost}><Link to="/">Sivustolle</Link></Button>} />
+      <WorkspaceHeader title="Sisältöeditori" actions={<Button asChild variant="ghost" size="sm" className={headerGhost}><Link to="/">Sivustolle</Link></Button>} />
 
       <nav aria-label="Hallinnan osiot" className="container mx-auto px-4 pt-6 space-y-4">
         <div>

@@ -1,12 +1,9 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
-import { Home, LogOut } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 const ghost = "text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground";
 
-/** Yhtenäinen tumma työtilan yläpalkki kaikille hallintasivuille. */
-export function WorkspaceHeader({ title, subtitle, onSignOut, home = true, actions, children }: {
+/** Yhtenäinen tumma työtilan yläpalkki kaikille hallintasivuille. Käyttäjä- ja uloskirjautumistoiminnot ovat vasemman valikon alareunassa (WorkspaceUserMenu). */
+export function WorkspaceHeader({ title, subtitle, actions, children }: {
   title: string; subtitle?: ReactNode; onSignOut?: () => void; home?: boolean; actions?: ReactNode; children?: ReactNode;
 }) {
   return <header className="bg-keuda-hero-surface text-primary-foreground">
@@ -19,8 +16,6 @@ export function WorkspaceHeader({ title, subtitle, onSignOut, home = true, actio
         </div>
         <div className="flex flex-wrap items-center gap-1 shrink-0">
           {actions}
-          {home && <Button asChild variant="ghost" size="sm" className={ghost}><Link to="/admin" aria-label="Tilannekeskus"><Home className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Hallinta</span></Link></Button>}
-          {onSignOut && <Button variant="ghost" size="sm" onClick={onSignOut} aria-label="Kirjaudu ulos" className={ghost}><LogOut className="h-4 w-4 sm:mr-2" /><span className="hidden sm:inline">Ulos</span></Button>}
         </div>
       </div>
       {children}

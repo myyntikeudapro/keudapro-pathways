@@ -442,6 +442,13 @@
       "when": 1796455158133,
       "tag": "0062_product_pricing_validator_access",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1796627054740,
+      "tag": "0063_staff_profiles",
+      "breakpoints": true
     }
   ]
 }
