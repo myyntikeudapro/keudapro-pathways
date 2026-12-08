@@ -23,6 +23,7 @@ import { CustomerLinkDialog } from '@/components/admin/CustomerLinkDialog';
 import { CompanyCapacityPanel } from '@/components/admin/CompanyTrainingProduction';
 import { helsinkiLocal as local } from '@/lib/helsinkiTime';
 import { StepButton } from './StepButton';
+import { approvalNoteProposal, programmeProposal } from '@/lib/programmeDefaults';
 import { attachGaps, capacityPending, deferredHandoffGaps, handoffGaps, programmeApproveGaps, programmeSaveGaps } from '@/lib/stepChecks';
 
 const db = supabase as any;
@@ -67,8 +68,15 @@ function CaseProgramme({ leadId, team, refreshKey, part = 'all' }: { leadId: str
   const q = useQuery({ queryKey: key, queryFn: async () => {
     const lead = await db.from('booking_requests').select('id,name,email,organization,organization_id,contact_id,owner_id,mt_personal,company_programme_id,service_key').eq('id', leadId).maybeSingle();
     if (lead.error) throw lead.error;
-    const orders = await db.from('crm_orders').select('id,created_at').eq('lead_id', leadId).order('created_at');
+    const orders = await db.from('crm_orders').select('id,created_at,starts_on,ends_on,offer_version_id').eq('lead_id', leadId).order('created_at');
     if (orders.error) throw orders.error;
+    // The confirmed order carries the content and dates the customer approved; a new programme starts from them.
+    const orderVersionIds = orders.data.map((o: any) => o.offer_version_id).filter(Boolean);
+    const orderContents = orderVersionIds.length ? await db.from('crm_offer_versions').select('id,content').in('id', orderVersionIds) : { data: [], error: null };
+    if (orderContents.error) throw orderContents.error;
+    for (const o of orders.data as any[]) o.content = (orderContents.data as any[]).find(v => v.id === o.offer_version_id)?.content ?? null;
+    const lastOwner = await db.from('prod_programme_versions').select('production_owner_id').not('production_owner_id', 'is', null).order('created_at', { ascending: false }).limit(1);
+    const defaultReceiver: string = lastOwner.error ? '' : lastOwner.data?.[0]?.production_owner_id ?? '';
     const snapshot = lead.data?.company_programme_id ? await workflow.read(lead.data.company_programme_id) as CompanyStaffSnapshot : null;
     const handoffs = orders.data.length ? await db.from('crm_production_handoffs').select('order_id,company_programme_id,company_state,company_return_reason,company_deferred_at,company_deferred_reason').in('order_id', orders.data.map((o: any) => o.id)) : { data: [], error: null };
     if (handoffs.error) throw handoffs.error;
@@ -90,7 +98,7 @@ function CaseProgramme({ leadId, team, refreshKey, part = 'all' }: { leadId: str
     if (org.error) throw org.error;
     const contact = lead.data?.contact_id ? await db.from('crm_contacts').select('id,name,email').eq('id', lead.data.contact_id).maybeSingle() : { data: null, error: null };
     if (contact.error) throw contact.error;
-    return { buyer: org.data, buyerContact: contact.data, lead: lead.data, orders: orders.data as any[], snapshot, handoffs: handoffs.data as any[], deliveries: deliveries.data as any[], templates: (templates.data ?? []) as any[], offers: acceptedOffers };
+    return { defaultReceiver, buyer: org.data, buyerContact: contact.data, lead: lead.data, orders: orders.data as any[], snapshot, handoffs: handoffs.data as any[], deliveries: deliveries.data as any[], templates: (templates.data ?? []) as any[], offers: acceptedOffers };
   } });
   const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [result, setResult] = useState('');
   const run = async (fn: () => Promise<unknown>, ok: string) => {
@@ -101,19 +109,22 @@ function CaseProgramme({ leadId, team, refreshKey, part = 'all' }: { leadId: str
   };
   if (q.isPending) return <p role="status" className="text-sm">Ladataan yrityskoulutuksen ohjelmaa…</p>;
   if (q.isError) return <p role="alert" className="text-sm text-destructive">{companyErrorText(q.error)}</p>;
-  const { lead, orders, snapshot, handoffs, deliveries, templates, offers, buyer, buyerContact } = q.data;
+  const { lead, orders, snapshot, handoffs, deliveries, templates, offers, buyer, buyerContact, defaultReceiver } = q.data;
   if (!lead || lead.mt_personal) return null;
   if (params.get('tehtava') === 'order' && params.get('tarjous') && !offers.some(o => o.id === params.get('tarjous'))) return <p role="alert">Valittua hyväksyttyä tarjousta ei löydy tästä myyntimahdollisuudesta. Tilauslomaketta ei avattu toiselle tarjoukselle.</p>;
   if (params.get('tilaus') && !orders.some(o => o.id === params.get('tilaus'))) return <p role="alert">Valittu tilaus ei kuulu tähän myyntimahdollisuuteen.</p>;
   const selectedOrders = orders.filter(o => !params.get('tilaus') || o.id === params.get('tilaus'));
   const showOrder = part !== 'production'; const showProduction = part !== 'order';
-  return <>{showOrder && <><div id={orders.length ? 'order-review' : undefined} tabIndex={-1} className={orders.length ? 'space-y-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md' : 'hidden'}>{selectedOrders.map((o: { id: string }) => <div key={o.id} data-flow-task={params.get('tilaus') === o.id || selectedOrders.length === 1 ? 'order' : `order-${o.id}`}><BillingPlanPanel orderId={o.id} /></div>)}</div>{orders.length > 0 && <p className="rounded-md border bg-muted/40 p-2 text-sm">Tilaus on vahvistettu. Etenemisen tehtävä näkyy kortin Seuraava vaihe -alueessa.</p>}{orders.length === 0 && offers.length === 0 && <div className="flex flex-wrap items-center gap-2 rounded-md border border-dashed p-2 text-sm text-muted-foreground"><span>Tilauksen vahvistus avautuu tähän, kun asiakkaan hyväksyntä on kirjattu tarjoukselle.</span><Button asChild variant="outline" size="sm"><Link to={salesTaskHref(lead.id, 'offers')} onClick={() => window.dispatchEvent(new Event(FLOW_REFOCUS))}>Tarkista tarjous ja kirjaa hyväksyntä</Link></Button></div>}{orders.length === 0 && offers.length > 0 && <div data-flow-task="order"><OrderConfirmationForm key={params.get('tarjous') ?? 'choose'} initialOfferId={params.get('tarjous')} lead={lead} buyer={buyer} buyerContact={buyerContact} offers={offers} busy={busy} run={run} onLinked={() => qc.invalidateQueries({ queryKey: key })} /></div>}</>}{showProduction && <ProgrammeForm hasOffer={offers.length > 0} key={`${snapshot?.id ?? 'new'}:${params.get('tilaus') ?? ''}`} lead={lead} snapshot={snapshot} team={team} orders={orders} handoffs={handoffs} deliveries={deliveries} templates={templates} busy={busy} run={run} error={error} result={result} />}</>;
+  return <>{showOrder && <><div id={orders.length ? 'order-review' : undefined} tabIndex={-1} className={orders.length ? 'space-y-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md' : 'hidden'}>{selectedOrders.map((o: { id: string }) => <div key={o.id} data-flow-task={params.get('tilaus') === o.id || selectedOrders.length === 1 ? 'order' : `order-${o.id}`}><BillingPlanPanel orderId={o.id} /></div>)}</div>{orders.length > 0 && <p className="rounded-md border bg-muted/40 p-2 text-sm">Tilaus on vahvistettu. Etenemisen tehtävä näkyy kortin Seuraava vaihe -alueessa.</p>}{orders.length === 0 && offers.length === 0 && <div className="flex flex-wrap items-center gap-2 rounded-md border border-dashed p-2 text-sm text-muted-foreground"><span>Tilauksen vahvistus avautuu tähän, kun asiakkaan hyväksyntä on kirjattu tarjoukselle.</span><Button asChild variant="outline" size="sm"><Link to={salesTaskHref(lead.id, 'offers')} onClick={() => window.dispatchEvent(new Event(FLOW_REFOCUS))}>Tarkista tarjous ja kirjaa hyväksyntä</Link></Button></div>}{orders.length === 0 && offers.length > 0 && <div data-flow-task="order"><OrderConfirmationForm key={params.get('tarjous') ?? 'choose'} initialOfferId={params.get('tarjous')} lead={lead} buyer={buyer} buyerContact={buyerContact} offers={offers} busy={busy} run={run} onLinked={() => qc.invalidateQueries({ queryKey: key })} /></div>}</>}{showProduction && <ProgrammeForm defaultReceiver={defaultReceiver} hasOffer={offers.length > 0} key={`${snapshot?.id ?? 'new'}:${params.get('tilaus') ?? ''}`} lead={lead} snapshot={snapshot} team={team} orders={orders} handoffs={handoffs} deliveries={deliveries} templates={templates} busy={busy} run={run} error={error} result={result} />}</>;
 }
 
-function ProgrammeForm({ hasOffer, lead, snapshot, team, orders, handoffs, deliveries, templates, busy, run, error, result }: any) {
+function ProgrammeForm({ defaultReceiver, hasOffer, lead, snapshot, team, orders, handoffs, deliveries, templates, busy, run, error, result }: any) {
   const [params] = useSearchParams();
   const s = snapshot as CompanyStaffSnapshot | null;
-  const [text, setText] = useState(s?.programme?.text ?? '');
+  const sourceOrder = (orders as any[]).find(o => o.id === params.get('tilaus')) ?? (orders.length === 1 ? orders[0] : null);
+  const proposal = programmeProposal(s ? null : sourceOrder);
+  const team0 = team as Team;
+  const [text, setText] = useState(s?.programme?.text ?? proposal.text);
   const [promises, setPromises] = useState(s?.promises ?? '');
   // A reviewed suggestion is appended (never replacing existing text); saving stays the form's own button.
   useEffect(() => {
@@ -121,9 +132,10 @@ function ProgrammeForm({ hasOffer, lead, snapshot, team, orders, handoffs, deliv
     window.addEventListener(PROMISE_EVENT, onDraft);
     return () => window.removeEventListener(PROMISE_EVENT, onDraft);
   }, []);
-  const [start, setStart] = useState(local(s?.programme?.startsAt)); const [end, setEnd] = useState(local(s?.programme?.endsAt));
-  const [receiver, setReceiver] = useState(s?.production_owner_id ?? ''); const [trainer, setTrainer] = useState(s?.responsible_trainer_id ?? '');
-  const [note, setNote] = useState(''); const [deferReason, setDeferReason] = useState(''); const [order, setOrder] = useState(orders.find((o: { id: string }) => o.id === params.get('tilaus'))?.id ?? (orders.length === 1 ? orders[0].id : '')); const [template, setTemplate] = useState(templates.some((t: any) => t.key === 'yrityskoulutus_tilaus') ? 'yrityskoulutus_tilaus' : '');
+  const [start, setStart] = useState(s ? local(s.programme?.startsAt) : proposal.start); const [end, setEnd] = useState(s ? local(s.programme?.endsAt) : proposal.end);
+  const [receiver, setReceiver] = useState(s?.production_owner_id ?? (team0.some(t => t.id === defaultReceiver) ? defaultReceiver : '')); const [trainer, setTrainer] = useState(s?.responsible_trainer_id ?? '');
+  const [note, setNote] = useState(() => s && s.state !== 'approved' ? approvalNoteProposal(sourceOrder, { text: s.programme?.text ?? '', start: local(s.programme?.startsAt), end: local(s.programme?.endsAt) }) : '');
+  const noteProposed = useState(note)[0]; const [deferReason, setDeferReason] = useState(''); const [order, setOrder] = useState(orders.find((o: { id: string }) => o.id === params.get('tilaus'))?.id ?? (orders.length === 1 ? orders[0].id : '')); const [template, setTemplate] = useState(templates.some((t: any) => t.key === 'yrityskoulutus_tilaus') ? 'yrityskoulutus_tilaus' : '');
   const known = new Set((team as Team).map(t => t.id));
   const options: [string, string][] = [...(team as Team).map(t => [t.id, t.email] as [string, string]),
     ...[s?.production_owner_id, s?.responsible_trainer_id].filter((id, i, a): id is string => !!id && !known.has(id) && a.indexOf(id) === i).map(id => [id, `Tallennettu vastuuhenkilö ${id.slice(0, 8)}`] as [string, string])];
@@ -148,13 +160,14 @@ function ProgrammeForm({ hasOffer, lead, snapshot, team, orders, handoffs, deliv
       <div />
       <div><label htmlFor="ct-start" className="text-xs text-muted-foreground">Alkaa</label><Input id="ct-start" type="datetime-local" value={start} onChange={e => setStart(e.target.value)} /></div>
       <div><label htmlFor="ct-end" className="text-xs text-muted-foreground">Päättyy</label><Input id="ct-end" type="datetime-local" value={end} onChange={e => setEnd(e.target.value)} /></div>
+      {!s && proposal.fromOrder.dates && start === proposal.start && end === proposal.end && <p className="text-xs text-keuda-blue sm:col-span-2">Päivä on tuotu vahvistetusta tilauksesta. Kellonaika 9.00–16.00 on oletus – muuta, jos sovittu aika on toinen.</p>}
     </div>
     {!submitted && <ProgrammeCopy caseId={lead.id} hasText={!!text.trim()} onCopy={(t, p) => { setText(t); if (p !== null) setPromises(p); window.setTimeout(() => document.getElementById('ct-text')?.focus(), 0); }} />}
-    <div><label htmlFor="ct-text" className="text-xs text-muted-foreground">Ohjelma</label><Textarea id="ct-text" rows={6} maxLength={20000} value={text} onChange={e => setText(e.target.value)} /></div>
+    <div><label htmlFor="ct-text" className="text-xs text-muted-foreground">Ohjelma</label><Textarea id="ct-text" rows={6} maxLength={20000} value={text} onChange={e => setText(e.target.value)} />{!s && proposal.fromOrder.text && text.trim() === proposal.text && <p className="mt-1 text-xs text-keuda-blue">Ehdotus: asiakkaan hyväksymän tarjouksen sisältö. Voit tallentaa sen sellaisenaan tai täydentää ohjelmaa.</p>}</div>
     <div><label htmlFor="ct-promises" className="text-xs text-muted-foreground">Asiakkaalle luvattu (näkyy tuotannolle)</label><Textarea id="ct-promises" rows={2} maxLength={4000} value={promises} onChange={e => setPromises(e.target.value)} /></div>
     <StepButton id="ct-save" busy={busy} missing={programmeSaveGaps({ text, start, end, receiver, trainer })} onRun={save}><Save className="mr-2 h-4 w-4" />{s ? 'Tallenna uusi revisio' : 'Tallenna ohjelmaluonnos'}</StepButton>
     {s && <>
-      {s.state !== 'approved' && <div data-flow-task="programme" className="scroll-mt-48 space-y-2 border-t pt-3 focus-visible:outline-none"><h3 className="text-sm font-semibold">Ohjelman hyväksyntä</h3><p className="text-xs text-muted-foreground">Tarkista yllä olevat tiedot, kirjoita lyhyt tarkistusmerkintä (esim. ”Aika ja sisältö tarkistettu asiakkaan kanssa”) ja paina Hyväksy ohjelma. Hyväksynnän tekee asiakkaan vastuumyyjä.</p><div className="flex flex-wrap items-end gap-2"><div className="flex-1 min-w-[12rem]"><label htmlFor="ct-note" className="text-xs text-muted-foreground">Tarkistusmerkintä</label><Input id="ct-note" maxLength={1000} value={note} onChange={e => setNote(e.target.value)} /></div><StepButton busy={busy} missing={programmeApproveGaps({ note, unsaved, missing: s.readiness.missing })} onRun={() => run(() => workflow.approveProgramme(s.id, note.trim()), 'Ohjelma hyväksytty ja luettu takaisin')}><Check className="mr-2 h-4 w-4" />Hyväksy ohjelma</StepButton></div></div>}
+      {s.state !== 'approved' && <div data-flow-task="programme" className="scroll-mt-48 space-y-2 border-t pt-3 focus-visible:outline-none"><h3 className="text-sm font-semibold">Ohjelman hyväksyntä</h3><p className="text-xs text-muted-foreground">Tarkista yllä olevat tiedot, kirjoita lyhyt tarkistusmerkintä (esim. ”Aika ja sisältö tarkistettu asiakkaan kanssa”) ja paina Hyväksy ohjelma. Hyväksynnän tekee asiakkaan vastuumyyjä.</p><div className="flex flex-wrap items-end gap-2"><div className="flex-1 min-w-[12rem]"><label htmlFor="ct-note" className="text-xs text-muted-foreground">Tarkistusmerkintä</label><Input id="ct-note" maxLength={1000} value={note} onChange={e => setNote(e.target.value)} />{noteProposed && note === noteProposed && <p className="mt-1 text-xs text-keuda-blue">Ehdotus – ohjelma vastaa vahvistettua tilausta. Muuta tarvittaessa.</p>}</div><StepButton busy={busy} missing={programmeApproveGaps({ note, unsaved, missing: s.readiness.missing })} onRun={() => run(() => workflow.approveProgramme(s.id, note.trim()), 'Ohjelma hyväksytty ja luettu takaisin')}><Check className="mr-2 h-4 w-4" />Hyväksy ohjelma</StepButton></div></div>}
       <div data-flow-task="attach" className="grid gap-3 border-t pt-3 sm:grid-cols-2">
         <Pick label="Vahvistettu tilaus" value={order} onChange={setOrder} options={orders.map((o: any) => [o.id, `Tilaus ${new Date(o.created_at).toLocaleDateString('fi-FI')} · ${o.id.slice(0, 8)}`])} />
         <Pick label="Toteutuspohja" value={template} onChange={setTemplate} options={templates.map((t: any) => [t.key, t.name])} />

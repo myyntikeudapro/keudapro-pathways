@@ -26,7 +26,7 @@ export function OrderConfirmationForm({lead,buyer,buyerContact,offers,busy,run,o
 function Review({offer,lead,buyer,buyerContact,busy,run}:{offer:AcceptedOffer;lead:any;buyer:any;buyerContact:any;busy:boolean;run:(fn:()=>Promise<unknown>,ok:string)=>void}) {
  const original=offer.contract;
  const [key]=useState(()=>crypto.randomUUID());
- const [contract,setContract]=useState<Contract>(()=>({...original as Contract,vat_basis:null,vat_rate:null,vat_reason:original?.vat_reason??'',lines:original?.lines.map(l=>({...l}))??[]}));
+ const [contract,setContract]=useState<Contract>(()=>({...original as Contract,vat_reason:original?.vat_reason??'',lines:original?.lines.map(l=>({...l}))??[]}));
  const [method,setMethod]=useState(offer.approvalMethod??'');const [note,setNote]=useState(offer.approvalNote??'');
  const [accepted,setAccepted]=useState(false);const [changeMethod,setChangeMethod]=useState('');const [reference,setReference]=useState('');
  if(!original)return null;
@@ -38,7 +38,7 @@ function Review({offer,lead,buyer,buyerContact,busy,run}:{offer:AcceptedOffer;le
  const field=(k:keyof Contract,label:string,type='text')=><div className="min-w-0"><label htmlFor={`order-${k}`} className="text-xs text-muted-foreground">{label}</label><Input id={`order-${k}`} type={type} step={type==='number'?'any':undefined} value={String(contract[k]??'')} onChange={e=>set(k,type==='number'?(e.target.value===''?null:Number(e.target.value)):e.target.value||null)}/></div>;
  const line=(i:number,k:keyof ContractLine,v:string)=>set('lines',contract.lines.map((l,j)=>i===j?{...l,[k]:k==='description'?v:Number(v)}:l));
  return <div className="space-y-4">
- <div className="border-l-2 border-border pl-3 text-sm"><p>Hyväksytyssä tarjouksessa: {contractValue('vat_basis',original.vat_basis)} · ALV {contractValue('vat_rate',original.vat_rate)} %</p>{original.vat_reason&&<p className="break-words">Peruste: {original.vat_reason}</p>}</div>
+ <div className="border-l-2 border-border pl-3 text-sm"><p>Tiedot on tuotu asiakkaan hyväksymästä tarjouksesta, myös ALV-käsittely ({contractValue('vat_basis',original.vat_basis)} · ALV {contractValue('vat_rate',original.vat_rate)} %). Vahvista sellaisenaan tai muuta – muutokset näkyvät poikkeamina.</p>{original.vat_reason&&<p className="break-words">Peruste: {original.vat_reason}</p>}</div>
  <div className="grid gap-3 sm:grid-cols-2">
  <div className="sm:col-span-2"><label htmlFor="order-content" className="text-xs text-muted-foreground">Sovittu sisältö</label><Textarea id="order-content" value={contract.content??''} onChange={e=>set('content',e.target.value)}/></div>
  {field('amount','Summa € (alv 0 %)','number')}{field('starts_on','Alkaa','date')}{field('ends_on','Päättyy','date')}
