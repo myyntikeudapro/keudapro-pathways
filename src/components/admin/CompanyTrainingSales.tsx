@@ -108,7 +108,7 @@ function CaseProgramme({ leadId, team, refreshKey, part = 'all' }: { leadId: str
   const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [result, setResult] = useState('');
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setBusy(true); setError(''); setResult('');
-    try { await fn(); qc.invalidateQueries({ queryKey: ['sales_card_facts', leadId] }); qc.invalidateQueries({ queryKey: ['sales_conflicts'] }); await qc.invalidateQueries({ queryKey: ['customer_register'] }); await qc.invalidateQueries({ queryKey: ['next_step_programme'] }); await qc.invalidateQueries({ queryKey: key }); await qc.refetchQueries({ queryKey: key }); setResult(ok); }
+    try { await fn(); qc.invalidateQueries({ queryKey: ['sales_card_facts', leadId] }); qc.invalidateQueries({ queryKey: ['sales_conflicts'] }); qc.invalidateQueries({ queryKey: ['crm_pipeline_orders'] }); await qc.invalidateQueries({ queryKey: ['customer_register'] }); await qc.invalidateQueries({ queryKey: ['next_step_programme'] }); await qc.invalidateQueries({ queryKey: key }); await qc.refetchQueries({ queryKey: key }); setResult(ok); }
     catch (e) { setError(companyErrorText(e)); await qc.invalidateQueries({ queryKey: key }); }
     finally { setBusy(false); }
   };

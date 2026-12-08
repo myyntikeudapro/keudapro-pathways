@@ -51,18 +51,28 @@ export const PIPELINE_COLUMNS = [
   { key: 'uusi', label: 'Uusi', statuses: ['uusi'] },
   { key: 'yhteydessä', label: 'Yhteydessä', statuses: ['yhteydessä'] },
   { key: 'kartoitus tehty', label: 'Kartoitus / tarjous', statuses: ['kartoitus tehty'] },
+  { key: 'tilaus', label: 'Tilaus / tuotanto', statuses: [] },
   { key: 'suljettu', label: 'Suljettu', statuses: ['koulutukseen', 'ei jatkoon'] },
 ] as const;
 export type PipelineOffer = { lead_id: string; status: string };
-/** Open leads with an active or accepted offer belong in the offer column; status itself (and revenue) is never changed. */
-export function pipelineStage(lead: Lead, offers: PipelineOffer[] = []) {
+export type PipelineOrder = { lead_id: string | null; total_net: number | null; cancelled_at: string | null; handoff_state: string | null };
+/** The lead's confirmed, uncancelled order (latest), if any. */
+export const activeOrder = (leadId: string, orders: PipelineOrder[] = []) => orders.filter(o => o.lead_id === leadId && !o.cancelled_at).at(-1) ?? null;
+export const orderStageText = (o: PipelineOrder) => ({
+  submitted: 'Luovutettu tuotannolle – odottaa vastaanottoa',
+  accepted: 'Tuotanto on vastaanottanut – toteutusta valmistellaan',
+  returned: 'Tuotanto palautti luovutuksen – korjaa',
+} as Record<string, string>)[o.handoff_state ?? ''] ?? 'Tilaus vahvistettu – luovuta tuotannolle';
+/** Open leads with a confirmed order sit in the order column, those with an active or accepted offer in the offer column; status itself (and revenue) is never changed. */
+export function pipelineStage(lead: Lead, offers: PipelineOffer[] = [], orders: PipelineOrder[] = []) {
   if (['koulutukseen', 'ei jatkoon'].includes(lead.status)) return 'suljettu';
+  if (activeOrder(lead.id, orders)) return 'tilaus';
   if (offers.some(o => o.lead_id === lead.id && ['draft', 'sent', 'accepted'].includes(o.status))) return 'kartoitus tehty';
   return lead.status === 'kartoitus tehty' ? 'kartoitus tehty' : lead.status === 'yhteydessä' ? 'yhteydessä' : 'uusi';
 }
-export function pipelineColumns(leads: Lead[], offers: PipelineOffer[] = []) {
+export function pipelineColumns(leads: Lead[], offers: PipelineOffer[] = [], orders: PipelineOrder[] = []) {
   return PIPELINE_COLUMNS.map(c => {
-    const items = leads.filter(l => pipelineStage(l, offers) === c.key);
-    return { ...c, items, count: items.length, total: items.reduce((s, l) => s + Number(l.deal_value ?? 0), 0) };
+    const items = leads.filter(l => pipelineStage(l, offers, orders) === c.key);
+    return { ...c, items, count: items.length, total: items.reduce((s, l) => s + Number(l.deal_value ?? (c.key === 'tilaus' ? activeOrder(l.id, orders)?.total_net : null) ?? 0), 0) };
   });
 }
