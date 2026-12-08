@@ -1,20 +1,23 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, CircleAlert, Send, Sparkles } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CircleAlert, Send, Sparkles, Pencil, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { OfferDraftFields } from './OfferDraftFields';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
+import { editedContract, readOfferDocument, offerEditError, type DeliveryDetails } from '@/lib/offerEditing';
 import { StepButton } from './StepButton';
 import { FLOW_REFOCUS } from '@/hooks/useFlowTaskFocus';
 import { customerLinkHref, salesTaskHref } from '@/lib/workspaceNextStep';
 import { contractValue, type Contract } from '@/lib/orderReview';
 import { APPROVAL_METHODS, approveOfferVersion, type VersionApprovalDraft } from '@/lib/offerVersionApproval';
-import { CHECK_FIELDS, MARK_LABEL, applyAiCheck, checkGaps, checkNotes, checkRows, prefillCheck, saveCheckedFields, type AiCheck, type CheckField, type CheckMarks } from '@/lib/offerCheck';
+import { CHECK_FIELDS, MARK_LABEL, applyAiCheck, checkGaps, checkNotes, checkRows, prefillCheck, type AiCheck, type CheckField, type CheckMarks } from '@/lib/offerCheck';
 
-type Loaded = { version: { id: string; versionNo: number; approved: boolean; contract: Contract } | null; organization: string | null; contact: string | null; previous: { terms: string | null; payment_terms: string | null } | null; sources: number };
+type Loaded = { version: { id: string; versionNo: number; approved: boolean; editRevision: number; details: DeliveryDetails | null; contract: Contract } | null; organization: string | null; contact: string | null; previous: { terms: string | null; payment_terms: string | null } | null; sources: number };
 
 async function loadCheck(offerId: string, leadId: string): Promise<Loaded> {
   const db = supabase as any;
@@ -35,7 +38,7 @@ async function loadCheck(offerId: string, leadId: string): Promise<Loaded> {
   const d = v.data;
   return {
     organization: org.data?.name ?? null, contact: contact.data?.name ?? null, previous: prev.data ?? null, sources: (docs as any).count ?? 0,
-    version: d ? { id: d.id, versionNo: d.version_no, approved: !!d.approved_at, contract: {
+    version: d ? { id: d.id, versionNo: d.version_no, approved: !!d.approved_at, editRevision: d.edit_revision, details: d.delivery_details, contract: {
       amount: rows.reduce((s, l) => s + Number(l.quantity) * Number(l.unit_price), 0), vat_basis: d.vat_basis, vat_rate: d.vat_rate === null ? null : Number(d.vat_rate), vat_reason: d.vat_reason, content: d.content,
       lines: rows.map(l => ({ line_no: l.line_no, description: l.description, quantity: Number(l.quantity), unit_price: Number(l.unit_price) })),
       starts_on: d.starts_on, ends_on: d.ends_on, terms: d.terms, payment_terms: d.payment_terms, billing_mode: d.billing_mode, billing_installments: d.billing_installments ?? [] } } : null,
@@ -53,22 +56,48 @@ export function OfferCheckPanel({ offer, onSaved, children }: { offer: { id: str
   if (q.isError) return <><p role="alert" className="text-sm text-destructive">Tarjouksen tarkistusta ei voitu ladata.</p>{children}</>;
   const v = q.data.version;
   if (!v) return <div className="space-y-2">{children}<p className="text-sm text-muted-foreground">Tällä tarjouksella ei ole tallennettua sisältöä eikä hintarivejä. Tuo tarjous yllä olevalla Tuo tarjous tai keskustelu -toiminnolla, niin tiedot täyttyvät tarkistettaviksi.</p></div>;
-  if (v.approved) return <div className="space-y-2"><p className="flex items-center gap-2 text-sm"><CheckCircle2 className="h-4 w-4 text-primary" />Asiakkaan hyväksyntä on kirjattu tarjousversiolle {v.versionNo}.</p>{children && <details className="text-sm"><summary className="cursor-pointer text-muted-foreground">Muuta tilaa käsin</summary><div className="pt-2">{children}</div></details>}</div>;
-  return <Check key={v.id} offer={offer} data={q.data} version={v} onSaved={onSaved} manual={children} />;
+  if (v.approved) return <ApprovedVersion offerId={offer.id} version={v} onSaved={onSaved} />;
+  return <Check key={`${v.id}:${v.editRevision}`} offer={offer} data={q.data} version={v} onSaved={onSaved} manual={children} />;
+}
+
+function ApprovedVersion({ offerId, version, onSaved }: { offerId: string; version: NonNullable<Loaded['version']>; onSaved?: () => void }) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const [opKey] = useState(() => crypto.randomUUID());
+  const change = async () => {
+    setBusy(true);
+    try {
+      const { error } = await (supabase as any).rpc('crm_offer_change_version', { p_version: version.id, p_expected: version.editRevision, p_op_key: opKey });
+      if (error) throw error;
+      toast.success('Uusi muutosversio avattu luonnoksena. Aiempi hyväksyntä ja tilaus säilyvät.');
+      await qc.invalidateQueries(); onSaved?.();
+    } catch (e) { toast.error(offerEditError(e)); } finally { setBusy(false); }
+  };
+  return <section aria-label="Hyväksytty tarjous" className="space-y-3 rounded-md border p-3">
+    <p className="flex items-center gap-2 text-sm"><CheckCircle2 className="h-4 w-4 text-primary" />Asiakkaan hyväksyntä on kirjattu tarjousversiolle {version.versionNo}.</p>
+    <p className="text-xs text-muted-foreground">Hyväksytty versio säilyy. Muutosversio ei muuta vahvistettua tilausta eikä sen sopimusta.</p>
+    <Button type="button" variant="outline" size="sm" disabled={busy} onClick={change}><Pencil className="mr-2 h-4 w-4" />{busy ? 'Avataan…' : 'Tee muutosversio'}</Button>
+  </section>;
 }
 
 function Check({ offer, data, version, onSaved, manual }: { offer: { id: string; title: string; status: string; lead_id: string }; data: Loaded; version: NonNullable<Loaded['version']>; onSaved?: () => void; manual?: ReactNode }) {
-  const c = version.contract;
+  const [base, setBase] = useState(version.contract);
+  const [document, setDocument] = useState(() => readOfferDocument(version.contract.content, version.details));
+  const [editing, setEditing] = useState(false);
+  const c = editedContract(base, document);
   const qc = useQueryClient();
   const navigate = useNavigate();
   const prefix = `oc-${offer.id.slice(0, 8)}`;
-  const [initial] = useState(() => prefillCheck(c, data.previous));
+  const [initial] = useState(() => prefillCheck(version.contract, data.previous));
   const [d, setD] = useState<VersionApprovalDraft>(initial.draft);
   const [marks, setMarks] = useState<CheckMarks>(initial.marks);
+  const dirty = JSON.stringify(d) !== JSON.stringify(initial.draft) || JSON.stringify(base) !== JSON.stringify(version.contract) || JSON.stringify(document) !== JSON.stringify(readOfferDocument(version.contract.content, version.details));
+  const clearDirty = useUnsavedChanges(dirty);
+  const [expected, setExpected] = useState(version.editRevision);
   const [approving, setApproving] = useState(offer.status === 'accepted');
   const [busy, setBusy] = useState(false);
   const [ai, setAi] = useState<{ state: 'idle' | 'running' | 'done' | 'error'; conflicts: AiCheck['conflicts']; notFound: CheckField[]; filled: CheckField[]; error?: string }>({ state: 'idle', conflicts: [], notFound: [], filled: [] });
-  const set = (k: CheckField, value: string) => { setD(x => ({ ...x, [k]: value })); setMarks(m => { const { [k]: _drop, ...rest } = m; return rest; }); };
+  const set = (k: CheckField, value: string) => { setD(x => ({ ...x, [k]: value })); setMarks(m => ({ ...m, [k]: { origin: 'user' } })); };
   const latest = useRef(d); latest.current = d;
   const latestMarks = useRef(marks); latestMarks.current = marks;
 
@@ -93,10 +122,21 @@ function Check({ offer, data, version, onSaved, manual }: { offer: { id: string;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [version.id]);
 
+  const saveAttempt = useRef<{ payload: string; key: string } | null>(null);
+  const saveDraft = async () => {
+    const args = { p_version: version.id, p_expected: expected, p_contract: { ...c, starts_on: d.startsOn || null, ends_on: d.endsOn || null, terms: d.terms || null, payment_terms: d.paymentTerms || null }, p_details: document.details };
+    const payload = JSON.stringify(args);
+    if (saveAttempt.current?.payload !== payload) saveAttempt.current = { payload, key: crypto.randomUUID() };
+    const { data: result, error } = await (supabase as any).rpc('crm_save_offer_draft', { ...args, p_op_key: saveAttempt.current?.key });
+    if (error) throw error;
+    setExpected(result.edit_revision); clearDirty();
+    return result.edit_revision as number;
+  };
+  const cancel = () => { setBase(version.contract); setDocument(readOfferDocument(version.contract.content, version.details)); setD(initial.draft); setMarks(initial.marks); setEditing(false); };
   const act = async (fn: () => Promise<void>, ok: string, after?: () => void) => {
     setBusy(true);
     try { await fn(); toast.success(ok); await qc.invalidateQueries(); onSaved?.(); after?.(); }
-    catch (e) { toast.error(e instanceof Error && e.message && !/^[A-Z_]+$/.test(e.message) ? e.message : 'Tallennus epäonnistui. Tarkista tiedot ja yritä uudelleen.'); }
+    catch (e) { toast.error(offerEditError(e)); }
     finally { setBusy(false); }
   };
   const setStatus = async (status: string) => { const { error } = await (supabase as any).from('crm_offers').update({ status }).eq('id', offer.id); if (error) throw error; };
@@ -110,8 +150,9 @@ function Check({ offer, data, version, onSaved, manual }: { offer: { id: string;
   const customerOpen = !data.organization || !data.contact;
 
   return <section aria-label={`Tarjouksen tarkistus: ${offer.title}`} className="space-y-4 rounded-md border border-keuda-blue/30 bg-keuda-blue/5 p-3">
-    <div><h4 className="font-semibold text-keuda-blue">Tarjouksen tarkistus</h4><p className="text-sm text-muted-foreground">Tiedossa olevat tiedot on täytetty valmiiksi. Tarkista merkityt kohdat ja valitse lopuksi, missä vaiheessa tarjous on.</p></div>
-    <ul className="divide-y rounded-md border bg-background text-sm">{rows.map(r => <li key={r.key} className="flex items-start gap-2 px-3 py-2">{r.ok ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-label="Kunnossa" /> : <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-label="Puuttuu" />}<span className="w-40 shrink-0 font-medium">{r.label}</span><span className="min-w-0 break-words text-muted-foreground">{r.value}{r.key === 'customer' && customerOpen && <> · <Link className="text-keuda-blue underline" to={customerLinkHref(offer.lead_id)}>Valitse asiakas ja yhteyshenkilö</Link></>}</span></li>)}</ul>
+    <div className="flex flex-wrap items-start justify-between gap-2"><h4 className="font-semibold text-keuda-blue">Tarjouksen tarkistus · versio {version.versionNo}</h4><Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}><Pencil className="mr-2 h-4 w-4" />Muokkaa tietoja</Button><p className="text-sm text-muted-foreground">Tiedossa olevat tiedot on täytetty valmiiksi. Tarkista merkityt kohdat ja valitse lopuksi, missä vaiheessa tarjous on.</p></div>
+    <ul className="divide-y rounded-md border bg-background text-sm">{rows.map(r => <li key={r.key} className="flex items-start gap-2 px-3 py-2">{r.ok ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-label="Kunnossa" /> : <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-label="Puuttuu" />}<span className="w-28 shrink-0 font-medium sm:w-40">{r.label}</span><span className="min-w-0 break-words text-muted-foreground">{r.value}{r.key === 'customer' && customerOpen && <> · <Link className="text-keuda-blue underline" to={customerLinkHref(offer.lead_id)}>Valitse asiakas ja yhteyshenkilö</Link></>}</span></li>)}</ul>
+    {editing && <OfferDraftFields prefix={prefix} contract={base} document={document} onContract={setBase} onDocument={setDocument} />}
     <details className="text-sm"><summary className="cursor-pointer text-muted-foreground">Näytä tarjouksen sisältö ja rivit</summary><div className="space-y-1 border-l-2 border-border pl-3 pt-2"><p className="whitespace-pre-wrap break-words">{c.content || 'Sisältö puuttuu'}</p><p className="whitespace-pre-wrap break-words">{contractValue('lines', c.lines)}</p><p>{contractValue('vat_basis', c.vat_basis)} · Laskutustapa: {contractValue('billing_mode', c.billing_mode)}</p></div></details>
     <div className="grid gap-3 sm:grid-cols-2">{field('startsOn', 'date')}{field('endsOn', 'date')}{field('paymentTerms', 'text', 'esim. 14 päivää netto')}<div className="min-w-0 sm:col-span-2"><label htmlFor={`${prefix}-terms`} className="text-xs text-muted-foreground">{fieldLabel('terms')}</label><Textarea id={`${prefix}-terms`} rows={3} value={d.terms} placeholder="esim. KeudaPRO:n yleiset sopimusehdot" onChange={e => set('terms', e.target.value)} />{mark('terms')}</div></div>
     {notes.map(n => <p key={n} className="flex items-start gap-2 text-sm text-amber-700"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{n}</p>)}
@@ -127,12 +168,15 @@ function Check({ offer, data, version, onSaved, manual }: { offer: { id: string;
       </div>}
     </div>
 
+    <div className="flex flex-wrap gap-2">
+<StepButton variant="outline" busy={busy} onMissing={() => setEditing(true)} missing={saveGaps} onRun={() => act(async () => { await saveDraft(); }, 'Tarkistetut tiedot tallennettu')}><Save className="mr-2 h-4 w-4" />Tallenna muutokset</StepButton><Button type="button" variant="ghost" disabled={busy} onClick={cancel}>Peruuta muutokset</Button>
+    </div>
     {!approving ? <div className="space-y-2">
       <p className="text-sm font-medium">Missä vaiheessa tarjous on?</p>
       <div className="flex flex-wrap gap-2">
-        {offer.status === 'draft' && <StepButton variant="outline" busy={busy} missing={saveGaps} onRun={() => act(async () => { await saveCheckedFields(supabase as any, version.id, d); await setStatus('sent'); }, 'Tarjous merkitty lähetetyksi. Mitään ei lähetetty asiakkaalle.')}><Send className="mr-2 h-4 w-4" />Merkitse lähetetyksi</StepButton>}
-        <StepButton busy={busy} missing={saveGaps} onRun={() => { setApproving(true); window.setTimeout(() => document.getElementById(`${prefix}-${approveGaps.find(g => g.focus)?.focus?.split('-').pop() ?? 'method'}`)?.focus(), 0); }}><CheckCircle2 className="mr-2 h-4 w-4" />Asiakas hyväksyi – kirjaa hyväksyntä</StepButton>
-        <StepButton variant="ghost" busy={busy} missing={saveGaps} onRun={() => act(() => saveCheckedFields(supabase as any, version.id, d), 'Tarkistetut tiedot tallennettu')}>Tallenna tiedot</StepButton>
+        {offer.status === 'draft' && <StepButton variant="outline" busy={busy} onMissing={() => setEditing(true)} missing={saveGaps} onRun={() => act(async () => { await saveDraft(); await setStatus('sent'); }, 'Tarjous merkitty lähetetyksi. Mitään ei lähetetty asiakkaalle.')}><Send className="mr-2 h-4 w-4" />Merkitse lähetetyksi</StepButton>}
+        <StepButton busy={busy} missing={saveGaps} onRun={() => { setApproving(true); window.setTimeout(() => window.document.getElementById(`${prefix}-${approveGaps.find(g => g.focus)?.focus?.split('-').pop() ?? 'method'}`)?.focus(), 0); }}><CheckCircle2 className="mr-2 h-4 w-4" />Asiakas hyväksyi – kirjaa hyväksyntä</StepButton>
+
         {offer.status === 'sent' && <Button type="button" variant="ghost" disabled={busy} onClick={() => act(() => setStatus('declined'), 'Tarjous merkitty hylätyksi')}>Asiakas hylkäsi</Button>}
       </div>
       {offer.status === 'draft' && <p className="text-xs text-muted-foreground">Merkintä ei lähetä tarjousta – lähetä se asiakkaalle itse.</p>}
@@ -144,7 +188,7 @@ function Check({ offer, data, version, onSaved, manual }: { offer: { id: string;
       </div>
       <p className="text-xs text-muted-foreground">Hyväksynnän jälkeen tätä versiota ei voi enää muuttaa. Kirjaus ei vahvista tilausta, laskuta eikä lähetä viestejä.</p>
       <div className="flex flex-wrap gap-2">
-        <StepButton busy={busy} missing={approveGaps} onRun={() => act(async () => { await approveOfferVersion(supabase as any, version.id, d); if (offer.status !== 'accepted') await setStatus('accepted'); },
+        <StepButton busy={busy} onMissing={() => setEditing(true)} missing={approveGaps} onRun={() => act(async () => { const revision = await saveDraft(); await approveOfferVersion(supabase as any, version.id, d, revision); clearDirty(); if (offer.status !== 'accepted') await setStatus('accepted'); },
           'Asiakkaan hyväksyntä kirjattu. Vahvista tilaus seuraavaksi.', () => { navigate(salesTaskHref(offer.lead_id, 'order', offer.id)); window.dispatchEvent(new Event(FLOW_REFOCUS)); })}><CheckCircle2 className="mr-2 h-4 w-4" />Kirjaa hyväksyntä ja siirry tilaukseen</StepButton>
         {offer.status !== 'accepted' && <Button type="button" variant="ghost" disabled={busy} onClick={() => setApproving(false)}>Peruuta</Button>}
       </div>

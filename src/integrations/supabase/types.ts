@@ -1462,6 +1462,31 @@ export type Database = {
           },
         ]
       }
+      crm_offer_edit_ops: {
+        Row: {
+          actor_id: string
+          created_at: string
+          op_key: string
+          request_hash: string
+          result: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          created_at?: string
+          op_key: string
+          request_hash: string
+          result: NonNullable<Json>
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          op_key?: string
+          request_hash?: string
+          result?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       crm_offer_import_ops: {
         Row: {
           actor_id: string
@@ -1538,6 +1563,8 @@ export type Database = {
           content: string | null
           created_at: string
           created_by: string | null
+          delivery_details: Json | null
+          edit_revision: number
           ends_on: string | null
           id: string
           imported: boolean
@@ -1564,6 +1591,8 @@ export type Database = {
           content?: string | null
           created_at?: string
           created_by?: string | null
+          delivery_details?: Json | null
+          edit_revision?: number
           ends_on?: string | null
           id?: string
           imported?: boolean
@@ -1589,6 +1618,8 @@ export type Database = {
           content?: string | null
           created_at?: string
           created_by?: string | null
+          delivery_details?: Json | null
+          edit_revision?: number
           ends_on?: string | null
           id?: string
           imported?: boolean
@@ -4286,6 +4317,10 @@ export type Database = {
       }
       company_resource_defects: { Args: { p_id: string }; Returns: string[] }
       crm_ai_import_consume: { Args: { p_user: string }; Returns: boolean }
+      crm_approve_offer_checked: {
+        Args: { p_draft: Json; p_expected: number; p_version: string }
+        Returns: Json
+      }
       crm_confirm_company_order:
         | {
             Args: {
@@ -4448,6 +4483,10 @@ export type Database = {
         Returns: Json
       }
       crm_normalize_business_id: { Args: { p: string }; Returns: string }
+      crm_offer_change_version: {
+        Args: { p_expected: number; p_op_key: string; p_version: string }
+        Returns: Json
+      }
       crm_offer_delete_draft: { Args: { p_offer: string }; Returns: undefined }
       crm_offer_require_free: {
         Args: { p_offer: string }
@@ -4470,6 +4509,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      crm_offer_validate_draft_billing: {
+        Args: { p: Json; p_total: number }
+        Returns: undefined
+      }
       crm_offer_withdraw: {
         Args: { p_offer: string; p_restore?: boolean }
         Returns: undefined
@@ -4483,6 +4526,16 @@ export type Database = {
           p_mode: string
           p_op_key: string
           p_order_id: string
+        }
+        Returns: Json
+      }
+      crm_save_offer_draft: {
+        Args: {
+          p_contract: Json
+          p_details: Json
+          p_expected: number
+          p_op_key: string
+          p_version: string
         }
         Returns: Json
       }

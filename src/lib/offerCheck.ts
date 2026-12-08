@@ -1,18 +1,18 @@
-import { validDay } from './contractBilling';
+import { installmentErrors, validDay } from './contractBilling';
 import { contractText, type Contract } from './orderReview';
 import { APPROVAL_METHODS, versionContentErrors, type VersionApprovalDraft } from './offerVersionApproval';
 import type { StepGap } from './stepChecks';
 
 // Guided offer check: everything already known is prefilled and marked; AI only proposes, a person saves and approves.
 export type CheckField = keyof VersionApprovalDraft;
-export type FieldMark = { origin: 'tarjous' | 'aiempi' | 'ai'; quote?: string | null; unsure?: boolean };
+export type FieldMark = { origin: 'tarjous' | 'aiempi' | 'ai' | 'user'; quote?: string | null; unsure?: boolean };
 export type CheckMarks = Partial<Record<CheckField, FieldMark>>;
 export type AiField = { value: string | null; confidence: 'varma' | 'epavarma'; quote: string | null };
 export type AiCheck = { fields: Record<CheckField extends infer K ? K extends string ? K : never : never, AiField>; conflicts: { topic: string; offer_value: string; source_value: string; quote: string }[] };
 
 export const CHECK_FIELDS: [CheckField, string][] = [['startsOn', 'Koulutus alkaa'], ['endsOn', 'Koulutus päättyy'], ['terms', 'Sopimusehdot'], ['paymentTerms', 'Maksuehto'], ['method', 'Miten asiakas hyväksyi'], ['note', 'Hyväksynnän viite ja päiväys']];
 const AI_KEYS: Record<CheckField, string> = { startsOn: 'starts_on', endsOn: 'ends_on', terms: 'terms', paymentTerms: 'payment_terms', method: 'approval_method', note: 'approval_note' };
-export const MARK_LABEL: Record<FieldMark['origin'], string> = { tarjous: 'Esitäytetty tarjouksen tiedoista – tarkista', aiempi: 'Esitäytetty asiakkaan edellisestä hyväksytystä tarjouksesta – tarkista', ai: 'Tekoälyn ehdotus – tarkista' };
+export const MARK_LABEL: Record<FieldMark['origin'], string> = { user: 'Muokattu käsin', tarjous: 'Esitäytetty tarjouksen tiedoista – tarkista', aiempi: 'Esitäytetty asiakkaan edellisestä hyväksytystä tarjouksesta – tarkista', ai: 'Tekoälyn ehdotus – tarkista' };
 
 /** The single wished date the import stored in the offer content ("Toivottu ajankohta: 28.11.2026"); several dates give nothing. */
 export function wishedDay(content: string | null | undefined): string | null {
@@ -45,7 +45,7 @@ const validAi = (k: CheckField, v: string) => k === 'startsOn' || k === 'endsOn'
 export function applyAiCheck(draft: VersionApprovalDraft, marks: CheckMarks, ai: AiCheck): { draft: VersionApprovalDraft; marks: CheckMarks; filled: CheckField[]; notFound: CheckField[] } {
   const next = { ...draft }; const nextMarks = { ...marks }; const filled: CheckField[] = []; const notFound: CheckField[] = [];
   for (const [k] of CHECK_FIELDS) {
-    if (contractText(next[k])) continue;
+    if (contractText(next[k]) || marks[k]?.origin === 'user') continue;
     const f = (ai.fields as Record<string, AiField | undefined>)[AI_KEYS[k]];
     const v = (f?.value ?? '').trim();
     if (!v || !validAi(k, v)) { notFound.push(k); continue; }
@@ -77,7 +77,11 @@ export function checkRows(c: Contract, d: VersionApprovalDraft, customer: { orga
 
 /** Gaps for a step button, each pointing at its field. `prefix` keeps ids unique per offer. */
 export function checkGaps(c: Contract, d: VersionApprovalDraft, prefix: string, step: 'save' | 'approve'): StepGap[] {
-  const gaps: StepGap[] = versionContentErrors(c).map(e => ({ label: `Tarjousversiosta puuttuu: ${e} – tuo tarjous uudelleen korjattuna` }));
+  const gaps: StepGap[] = versionContentErrors(c).map(e => ({ label: `Tarjousversiosta puuttuu: ${e} – avaa Muokkaa tietoja`, focus: `${prefix}-${/alv/i.test(e) ? 'vat_basis' : e.includes('rivit') ? 'line-0-description' : 'content'}` }));
+  if (c.billing_mode === 'installments') {
+    const errors = installmentErrors({ id: 'draft', total_net: c.amount, starts_on: d.startsOn || null, ends_on: d.endsOn || null }, 'installments', c.billing_installments).filter(e => !e.includes('sopimuspäivät'));
+    gaps.push(...errors.map(label => ({ label, focus: `${prefix}-content` })));
+  }
   const id = (k: CheckField) => `${prefix}-${k}`;
   const badDay = (v: string) => !!v && !validDay(v);
   if (badDay(d.startsOn)) gaps.push({ label: 'Alkamispäivä on virheellinen', focus: id('startsOn') });

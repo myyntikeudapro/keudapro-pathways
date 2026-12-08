@@ -147,3 +147,8 @@
 - [ ] Suojatut tuotekohtaiset lähtöarvot ja tallennus
 - [ ] Hinta/ALV, kustannukset ja osallistujarajat kortille ja luetteloon
 - [ ] Sääntötestit sekä testituotteen tallennus ja uudelleenavaus tietokoneella/puhelimella
+
+## Tietojen muokkaus prosessin vaiheissa (8.12.2026)
+- [x] Tarjouksen sisältö-, hinta-, ALV- ja toteutustietojen muokkaus, atominen tallennus ja muutosversio
+- [x] Yhteiset tallentamattomien muutosten varoitukset, ohjelman/kapasiteetin muokkaus ja aiemman vaiheen vertailu
+- [x] Sääntötestit: 485 työtilatestiä, 8 eristettyä palvelinkoetta sekä kirjautunut tarjouslomake → paikallinen testitietokanta → uudelleenavaus, peruutus ja poistumisvaroitus; ei oikeiden asiakastietojen muutoksia eikä julkaisua. Koko tilaus–ohjelma–kapasiteetti-tallennuspolun selainkoe odottaa erillistä koko työtilan testitaustaa.

@@ -27,11 +27,17 @@ export function versionApprovalErrors(d: VersionApprovalDraft): string[] {
   return e;
 }
 
-type Db = { from: (t: string) => any };
+type Db = { from: (t: string) => any; rpc?: (name: string, args: Record<string, unknown>) => Promise<any> };
 /** Locks the version as customer-approved; the database trigger stamps approver and time and blocks later edits. */
-export async function approveOfferVersion(db: Db, versionId: string, d: VersionApprovalDraft) {
+export async function approveOfferVersion(db: Db, versionId: string, d: VersionApprovalDraft, expected?: number) {
   const errors = versionApprovalErrors(d);
   if (errors.length) throw new Error(`Puuttuu: ${errors.join(', ')}`);
+  if (expected !== undefined && db.rpc) {
+    const { data, error } = await db.rpc('crm_approve_offer_checked', { p_version: versionId, p_expected: expected, p_draft: d });
+    if (error) throw error;
+    if (!data?.approved_at || !data?.approved_by) throw new Error('OFFER_VERSION_NOT_APPROVED');
+    return data as { id: string; approved_at: string; approved_by: string };
+  }
   const { data, error } = await db.from('crm_offer_versions').update({
     starts_on: d.startsOn, ends_on: d.endsOn, terms: contractText(d.terms), payment_terms: contractText(d.paymentTerms),
     approval_method: d.method, approval_note: contractText(d.note), approved_at: new Date().toISOString(),

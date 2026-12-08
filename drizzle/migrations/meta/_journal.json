@@ -470,6 +470,27 @@
       "when": 1796728583887,
       "tag": "0066_offer_import_delivery_details",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796730382526,
+      "tag": "0067_offer_version_editing",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1796730528867,
+      "tag": "0068_offer_checked_approval",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1796730790169,
+      "tag": "0069_offer_edit_contract_validation",
+      "breakpoints": true
     }
   ]
 }

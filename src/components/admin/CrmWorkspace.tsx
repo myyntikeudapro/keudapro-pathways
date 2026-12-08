@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { WorkspaceAvatar } from './WorkspacePerson';
 import { LeadNextStep } from './CaseNextStep';
 import { CustomerFiles } from './CustomerFiles';
@@ -54,7 +55,7 @@ export function CrmLeads({ leads, tasks, team, me, onSaved, offers=[], openId }:
       const next=tasks.filter(t=>t.lead_id===l.id&&!t.completed_at).sort((a,b)=>a.due_at.localeCompare(b.due_at))[0];
       return <Card key={l.id} className="rounded-lg border-l-4 border-l-keuda-blue"><CardContent className="p-4 flex flex-col sm:flex-row gap-3 sm:items-center"><div className="flex-1 min-w-0 space-y-1"><div className="flex flex-wrap items-center gap-2"><h2 className="font-semibold">{l.name}</h2><Badge variant={l.status==='uusi'?'outline':'secondary'}>{l.status}</Badge>{!['koulutukseen','ei jatkoon'].includes(l.status)&&offers.some(o=>o.lead_id===l.id&&o.status==='accepted')&&<Badge>Tarjous hyväksytty</Badge>}</div><p className="text-sm text-muted-foreground break-all">{l.email}{l.organization?` · ${l.organization}`:''}</p><p className="text-xs text-muted-foreground">{team.find(t=>t.id===l.owner_id)?.email ?? 'Ei vastuuhenkilöä'} · {dateTime(l.created_at)}</p>{next&&<p className={`text-xs ${taskOverdue(next)?'text-destructive':'text-primary'}`}>{next.title} · {dateTime(next.due_at)}</p>}</div><Button variant="outline" onClick={()=>setSelected(l)}><UserRound className="h-4 w-4 mr-2"/>Asiakaskortti</Button></CardContent></Card>;
     })}
-    <Dialog open={!!selected} onOpenChange={v=>{if(!v)setSelected(null)}}><DialogContent className="ws-dialog ws-area-sales max-w-3xl max-h-[90dvh] overflow-y-auto">{selected&&<LeadEditor key={selected.id} lead={selected} leads={leads} offers={offers} tasks={tasks.filter(t=>t.lead_id===selected.id)} team={team} me={me} onRefresh={onSaved} onSaved={()=>{onSaved();setSelected(null)}}/>}</DialogContent></Dialog>
+    <Dialog open={!!selected} onOpenChange={v=>{if(!v)setSelected(null)}}><DialogContent className="ws-dialog ws-area-sales w-[calc(100vw-1rem)] max-w-3xl max-h-[90dvh] overflow-y-auto [&>*]:min-w-0">{selected&&<LeadEditor key={selected.id} lead={selected} leads={leads} offers={offers} tasks={tasks.filter(t=>t.lead_id===selected.id)} team={team} me={me} onRefresh={onSaved} onSaved={()=>{onSaved();setSelected(null)}}/>}</DialogContent></Dialog>
   </div>;
 }
 function LeadEditor({lead,leads,offers,tasks,team,me,onSaved,onRefresh}:{lead:Lead;leads:Lead[];offers:Offer[];tasks:Task[];team:TeamMember[];me:TeamMember;onSaved:()=>void;onRefresh:()=>void}) {
@@ -64,6 +65,7 @@ function LeadEditor({lead,leads,offers,tasks,team,me,onSaved,onRefresh}:{lead:Le
  const qc = useQueryClient();
  const refresh = () => { qc.invalidateQueries({ queryKey: ['customer_register'] }); qc.invalidateQueries({ queryKey: ['next_step_programme'] }); qc.invalidateQueries({ queryKey: ['sales_card_facts', lead.id] }); qc.invalidateQueries({ queryKey: ['sales_conflicts'] }); onRefresh(); };
  const [status,setStatus]=useState(lead.status); const [owner,setOwner]=useState(lead.owner_id??'none'); const [service,setService]=useState(lead.service_key??'muu'); const [notes,setNotes]=useState(lead.notes??''); const [value,setValue]=useState(lead.deal_value===null?'':String(lead.deal_value)); const [closed,setClosed]=useState(lead.sale_closed_at?.slice(0,10)??''); const [lost,setLost]=useState(lead.lost_reason??''); const [busy,setBusy]=useState(false);
+ const clearDirty = useUnsavedChanges(status !== lead.status || owner !== (lead.owner_id ?? 'none') || service !== (lead.service_key ?? 'muu') || notes !== (lead.notes ?? '') || value !== (lead.deal_value === null ? '' : String(lead.deal_value)) || closed !== (lead.sale_closed_at?.slice(0,10) ?? '') || lost !== (lead.lost_reason ?? ''));
  const activity=useQuery({queryKey:['lead_activity',lead.id],queryFn:async()=>{const {data,error}=await supabase.from('lead_activity').select('*').eq('lead_id',lead.id).order('created_at',{ascending:false}).limit(30);if(error)throw error;return data}});
  const save=async()=>{
    const amount=value.trim()===''?null:Number(value.replace(',','.'));
@@ -71,7 +73,7 @@ function LeadEditor({lead,leads,offers,tasks,team,me,onSaved,onRefresh}:{lead:Le
    if(status==='koulutukseen'&&!closed)return toast.error('Lisää kaupan päivämäärä.');
    if(status==='ei jatkoon'&&!lost.trim())return toast.error('Kirjaa syy, miksi asiakas ei jatka.');
    setBusy(true);const {data,error}=await supabase.from('booking_requests').update({status,owner_id:owner==='none'?null:owner,service_key:service,notes:notes.trim()||null,deal_value:amount,sale_closed_at:status==='koulutukseen'?new Date(`${closed}T12:00:00+02:00`).toISOString():null,lost_reason:status==='ei jatkoon'?lost.trim()||null:null,handled_by:me.email}).eq('id',lead.id).select('id');setBusy(false);
-   if(error||!data?.length)return toast.error('Tallennus epäonnistui.');toast.success('Asiakaskortti tallennettu');if(lead.owner_id!==(owner==='none'?null:owner)){const {error:notifyError}=await supabase.functions.invoke('crm-notify',{body:{lead_id:lead.id}});if(notifyError)toast.warning('Asiakas tallennettu; sähköposti-ilmoitusta ei voitu vahvistaa.');}onSaved();
+   if(error||!data?.length)return toast.error('Tallennus epäonnistui.');clearDirty();toast.success('Asiakaskortti tallennettu');if(lead.owner_id!==(owner==='none'?null:owner)){const {error:notifyError}=await supabase.functions.invoke('crm-notify',{body:{lead_id:lead.id}});if(notifyError)toast.warning('Asiakas tallennettu; sähköposti-ilmoitusta ei voitu vahvistaa.');}onSaved();
  };
  const fieldNames:Record<string,string>={status:'Tila',notes:'Muistiinpanot',owner_id:'Vastuuhenkilö',service_key:'Palvelu',deal_value:'Kaupan arvo',sale_closed_at:'Kaupan päivämäärä',lost_reason:'Ei jatkoon -syy'};
  const facts = useSalesCardFacts(lead, team); const d = facts.data;

@@ -1,4 +1,5 @@
-import { importedCustomerHref } from '@/lib/workspaceNextStep';
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
+import { customerLinkHref, importedCustomerHref } from '@/lib/workspaceNextStep';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, FileUp, Loader2, Lock, Sparkles } from 'lucide-react';
@@ -46,6 +47,8 @@ export function OfferImportDialog({ leads, onImported, open: controlledOpen, onO
   const source = isCall
     ? (callText.trim() ? callSourceText(callText) : '')
     : [pdf ? `--- Tarjous (${pdf.name}) ---\n${pdf.text}` : '', email.trim() ? `--- Sähköpostikeskustelu ---\n${email.trim()}` : '', attachmentsText(extras)].filter(Boolean).join('\n\n');
+  const hasChanges = open && (!!source.trim() || step === 'review');
+  const clearDirty = useUnsavedChanges(hasChanges);
   const lockConflict = lockedLead ? lockedBusinessIdConflict(lockedLead.businessId, extractedBid) : null;
   const title = isCall ? 'Sanele puhelun muistiinpanot' : 'Tuo tarjous tai keskustelu';
 
@@ -132,7 +135,7 @@ export function OfferImportDialog({ leads, onImported, open: controlledOpen, onO
     const res = data as { organization_id?: string; lead_id?: string; offer_id?: string; sources_saved?: number; replayed?: boolean; call_summary_saved?: boolean; tasks_saved?: number };
     const callNote = isCall && !res.replayed ? ` ${res.call_summary_saved ? 'Puhelun yhteenveto kirjattu historiaan. ' : ''}Tehtäviä lisätty: ${res.tasks_saved ?? 0}.` : '';
     toast.success(`${res.replayed ? 'Tuonti oli jo kirjattu – mitään ei tallennettu kahdesti. ' : lockedLead ? 'Tarjousluonnos kirjattu tälle kortille. ' : 'Tiedot kirjattu: asiakas ja tarjousluonnos. '}Lähteitä tallennettu erikseen: ${res.sources_saved ?? 0}.${callNote} Tilausta ei vahvistettu.`);
-    onImported(); setOpen(false); reset();
+    clearDirty(); onImported(); setOpen(false); reset();
     if (lockedLead) return;
     const destination = importedCustomerHref(res);
     if (destination) navigate(destination);
@@ -142,14 +145,14 @@ export function OfferImportDialog({ leads, onImported, open: controlledOpen, onO
   const setStepAt = (i: number, patch: Partial<CallStep>) => setSteps(prev => prev.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const lockedField = (k: ImportFieldKey) => !!lockedLead && (k === 'organization_name' || k === 'business_id');
 
-  return <Dialog open={open} onOpenChange={o => { setOpen(o); if (!o && !busy) reset(); }}>
+  return <Dialog open={open} onOpenChange={o => { if (!o && (busy || (hasChanges && !window.confirm('Hylätäänkö tuonnin tallentamattomat tiedot?')))) return; if (!o) clearDirty(); setOpen(o); if (!o) reset(); }}>
     {controlledOpen === undefined && <DialogTrigger asChild><Button variant="secondary" size="sm"><Sparkles className="mr-2 h-4 w-4" />Tuo tarjous tai keskustelu</Button></DialogTrigger>}
     <DialogContent className="ws-dialog ws-area-sales max-h-[90dvh] w-[calc(100vw-1rem)] max-w-3xl overflow-y-auto p-4 sm:p-6">
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>Tekoäly ehdottaa tiedot, sinä tarkistat ja vahvistat. Mitään ei tallenneta ennen vahvistusta. Tuonti ei koskaan merkitse kauppaa voitetuksi, vahvista tilausta, lähetä viestejä tai käynnistä laskutusta.</DialogDescription>
       </DialogHeader>
-      {lockedLead && <p className="flex items-start gap-2 rounded-md border bg-muted/40 p-2 text-sm"><Lock className="mt-0.5 h-4 w-4 shrink-0" /><span>Kirjataan tälle kortille: <span className="font-medium">{lockedLead.organizationName}</span> ({lockedLead.businessId})</span></p>}
+      {lockedLead && <div className="space-y-2"><Button type="button" variant="outline" size="sm" onClick={() => { if (hasChanges && !window.confirm('Asiakasvalinnan vaihtaminen sulkee tuonnin. Hylätäänkö tallentamattomat tiedot?')) return; clearDirty(); setOpen(false); reset(); navigate(customerLinkHref(lockedLead.id)); }}>Muuta asiakasvalintaa</Button><p className="flex items-start gap-2 rounded-md border bg-muted/40 p-2 text-sm"><Lock className="mt-0.5 h-4 w-4 shrink-0" /><span>Kirjataan tälle kortille: <span className="font-medium">{lockedLead.organizationName}</span> ({lockedLead.businessId})</span></p></div>}
       {step === 'input' ? <div className="space-y-4">
         {isCall ? <>
           <CallNotesRecorder disabled={busy} onTranscript={t => setCallText(prev => (prev.trim() ? `${prev.trim()}\n\n${t}` : t))} />
@@ -176,7 +179,8 @@ export function OfferImportDialog({ leads, onImported, open: controlledOpen, onO
                 : LONG_FIELDS[k] ? <Textarea id={`f-${k}`} rows={k === 'content' ? 8 : 3} maxLength={LONG_FIELDS[k]} value={values[k]} onChange={e => setValue(k, e.target.value)} />
                 : DATE_FIELDS.includes(k) ? <Input id={`f-${k}`} type="date" value={values[k]} onChange={e => setValue(k, e.target.value)} />
                 : <Input id={`f-${k}`} value={values[k]} readOnly={lockedField(k)} className={lockedField(k) ? 'bg-muted' : undefined} onChange={e => setValue(k, e.target.value)} />}
-              {lockedField(k) && <p className="text-xs text-muted-foreground">Kortin asiakas – ei muutettavissa tässä.</p>}
+              {lockedField(k) && <p className="text-xs text-muted-foreground">Kortin asiakas – vaihdetaan asiakasvalinnan kautta.</p>}
+              {values[k] !== (f.value ?? '') && <p className="text-xs text-primary">Muokattu käsin</p>}
               {f.quote && <p className="text-xs italic text-muted-foreground">Lähde: ”{f.quote}”</p>}
             </div>;
           })}

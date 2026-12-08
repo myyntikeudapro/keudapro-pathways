@@ -25,3 +25,10 @@ describe('recording customer approval of an offer version', () => {
     await expect(approveOfferVersion({ from: () => chain }, 'v1', draft)).rejects.toThrow('OFFER_VERSION_NOT_APPROVED');
   });
 });
+
+ it('checked approval sends the precise edited revision and fails on a stale server response', async () => {
+   let args: Record<string, unknown> | null = null;
+   const db = { from: () => { throw new Error('direct update must not run'); }, rpc: async (_name: string, input: Record<string, unknown>) => { args = input; return { data: null, error: new Error('OFFER_CHANGED') }; } };
+   await expect(approveOfferVersion(db, 'v-checked', draft, 7)).rejects.toThrow('OFFER_CHANGED');
+   expect(args).toEqual({ p_version: 'v-checked', p_expected: 7, p_draft: draft });
+ });

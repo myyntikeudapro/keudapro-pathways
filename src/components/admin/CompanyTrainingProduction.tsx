@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { StepButton } from './StepButton';
 import { useCompanyHandoffs } from '@/hooks/useCompanyHandoffs';
 import { handoffSteps, handoffStepGaps, participantGaps, HANDOFF_STAGE, type HandoffStepKey } from '@/lib/handoffSteps';
@@ -15,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { ArrowRight, Plus, Save, Check, Undo2, Trash2 } from 'lucide-react';
+import { ArrowRight, Plus, Save, Check, Undo2, Trash2, Pencil } from 'lucide-react';
 import { listTrainerProgrammes, companyWorkflow, companyErrorText, buildCapacity, readinessLabel, type CapacityStationInput, type CapacitySlotInput, type CompanySnapshot } from '@/lib/companyTrainingWorkflow';
 import { helsinkiLocal as local } from '@/lib/helsinkiTime';
 
@@ -85,6 +86,13 @@ function CapacityForm({ snap, onSaved, reload, canSave = true, onBehalf = false,
   const [participants, setParticipants] = useState<number>(Array.isArray(cap.participantIds) && cap.participantIds.length ? cap.participantIds.length : offered ?? 0);
   const [stations, setStations] = useState<CapacityStationInput[]>(Array.isArray(cap.stations) ? cap.stations.map(({ trainerIds, ...s }: any) => s) : []);
   const [slots, setSlots] = useState<CapacitySlotInput[]>(Array.isArray(cap.slots) ? cap.slots.map((s: any) => ({ stationId: s.stationId, participantId: s.participantId, machineId: s.machineId, startsAt: local(s.startsAt), endsAt: local(s.endsAt) })) : []);
+  const [initial] = useState({ participants, stations, slots });
+  const [editing, setEditing] = useState(!Array.isArray(cap.participantIds) || cap.participantIds.length === 0);
+  const [keepCount, setKeepCount] = useState<number | null>(null);
+  const sourceCount = plannedParticipants((snap as any).programme?.text);
+  const dirty = JSON.stringify({ participants, stations, slots }) !== JSON.stringify(initial);
+  const clearDirty = useUnsavedChanges(dirty);
+  const cancel = () => { setParticipants(initial.participants); setStations(initial.stations); setSlots(initial.slots); setEditing(false); };
   const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [result, setResult] = useState('');
   const run = async (fn: () => Promise<unknown>, ok: string) => { setBusy(true); setError(''); setResult(''); try { await fn(); setResult(ok); } catch (e) { setError(companyErrorText(e)); } finally { setBusy(false); } };
   const pIds = Array.from({ length: Math.max(0, participants) }, (_, i) => `p${i + 1}`);
@@ -104,7 +112,9 @@ function CapacityForm({ snap, onSaved, reload, canSave = true, onBehalf = false,
     <div className="flex flex-wrap items-center gap-2 text-sm"><Badge variant="outline">Revisio {snap.revision}</Badge><span>{fmt(snap.programme?.startsAt)} – {fmt(snap.programme?.endsAt)}</span></div>
     <div className="text-sm"><WorkspacePerson person={{ id: trainerId }} name={snap.programme?.trainers?.[0] ?? "Vastuukouluttaja"} role="Vastuukouluttaja" /></div><p className="whitespace-pre-wrap text-sm">{snap.programme?.text}</p>
     </>}
-    <div className="max-w-[16rem]"><label htmlFor={pid} className="text-sm font-medium">Osallistujamäärä</label><Input id={pid} type="number" inputMode="numeric" min={1} max={500} placeholder="esim. 20" value={participants || ''} onChange={e => setParticipants(Math.trunc(num(e.target.value)) || 0)} /><p className="mt-1 text-xs text-muted-foreground">{offered && participants === offered ? 'Ehdotus: tarjouksessa asiakkaalle kerrottu osallistujamäärä. Muuta, jos määrä on tarkentunut.' : 'Arvio riittää, jos tarkka määrä ei ole vielä tiedossa.'}</p></div>
+    <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-semibold">Osallistujat ja kapasiteetti</h4><Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}><Pencil className="mr-2 h-4 w-4" />Muokkaa tietoja</Button></div>
+    {sourceCount !== null && sourceCount !== participants && sourceCount !== keepCount && <div className="space-y-2 border-l-2 border-primary pl-3 text-sm"><p>Ohjelmassa osallistujamäärä on {sourceCount}, kapasiteetissa {participants || 'ei täytetty'}. Nykyistä määrää ei ole muutettu.</p><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" size="sm" onClick={() => { setEditing(true); setParticipants(sourceCount); }}>Ota ohjelman määrä</Button><Button type="button" variant="ghost" size="sm" onClick={() => setKeepCount(sourceCount)}>Säilytä kapasiteetin määrä</Button></div></div>}
+    <fieldset disabled={!editing} className="space-y-3"><div className="max-w-[16rem]"><label htmlFor={pid} className="text-sm font-medium">Osallistujamäärä</label><Input id={pid} type="number" inputMode="numeric" min={1} max={500} placeholder="esim. 20" value={participants || ''} onChange={e => setParticipants(Math.trunc(num(e.target.value)) || 0)} /><p className="mt-1 text-xs text-muted-foreground">{offered && participants === offered ? 'Ehdotus: tarjouksessa asiakkaalle kerrottu osallistujamäärä. Muuta, jos määrä on tarkentunut.' : 'Arvio riittää, jos tarkka määrä ei ole vielä tiedossa.'}</p></div>
     <details open={stations.length > 0 || slots.length > 0 || undefined} className="rounded-md border p-2"><summary className="cursor-pointer text-sm">Rastit ja harjoitusvuorot – vain konekoulutuksissa (valinnainen)</summary><div className="mt-3 space-y-4">
     <div className="space-y-2"><h3 className="text-sm font-semibold">Rastit (valinnainen)</h3>
       {stations.length === 0 && <p className="text-xs text-muted-foreground">Ei rasteja – sopii tekoäly- ja yleiskoulutuksiin, joissa ei käytetä koneita.</p>}
@@ -132,15 +142,16 @@ function CapacityForm({ snap, onSaved, reload, canSave = true, onBehalf = false,
       <Button size="sm" variant="outline" onClick={() => setSlots([...slots, { stationId: stations[0]?.id ?? '', participantId: 'p1', machineId: s0Machine(stations[0]?.machineIds), startsAt: local(snap.programme?.startsAt), endsAt: local(snap.programme?.endsAt) }])}><Plus className="mr-1 h-4 w-4" />Lisää vuoro</Button>
     </div>
     </div></details>
+    </fieldset>
     {capacityDone && <p className="text-sm font-medium text-primary">✓ Kapasiteetti on hyväksytty tälle ohjelmaversiolle.</p>}
     {!compact && capacityMissing.length > 0 && <div><h3 className="text-sm font-semibold">Vielä tekemättä</h3><Missing items={capacityMissing} /></div>}
     {onBehalf && <p className="rounded-md border bg-muted/50 p-2 text-xs">Hyväksyt tuotannon vastuuhenkilönä <strong>kouluttajan puolesta</strong>. Hyväksyntä tallentuu omalla nimelläsi, ja kouluttaja voi myöhemmin päivittää kapasiteetin itse.</p>}
-    <div className="flex flex-wrap items-center gap-2">
-      <StepButton className="h-auto max-w-full whitespace-normal py-2 text-left" busy={busy} missing={saveGaps} onRun={() => run(async () => { const next = await workflow.saveCapacity(snap.id, buildCapacity({ participants, trainerId, stations, slots }) as any); await workflow.approveCapacity(next.id); await onSaved(next.id); }, 'Kapasiteetti tallennettu, hyväksytty ja luettu takaisin')}><Check className="mr-2 h-4 w-4" />{capacityDone ? 'Tallenna muutos ja hyväksy' : 'Tallenna ja hyväksy kapasiteetti'}</StepButton>
-    </div>
+    {editing && <div className="flex flex-wrap items-center gap-2">
+      <StepButton className="h-auto max-w-full whitespace-normal py-2 text-left" busy={busy} missing={saveGaps} onRun={() => run(async () => { const next = await workflow.saveCapacity(snap.id, buildCapacity({ participants, trainerId, stations, slots }) as any); await workflow.approveCapacity(next.id); clearDirty(); await onSaved(next.id); }, 'Kapasiteetti tallennettu, hyväksytty ja luettu takaisin')}><Check className="mr-2 h-4 w-4" />{capacityDone ? 'Tallenna muutos ja hyväksy' : 'Tallenna ja hyväksy kapasiteetti'}</StepButton><Button type="button" variant="ghost" disabled={busy} onClick={cancel}>Peruuta muutokset</Button>
+    </div>}
     <details className="text-sm"><summary className="cursor-pointer text-xs text-muted-foreground">Muut vaihtoehdot: tallenna hyväksymättä tai hyväksy jo tallennettu</summary>
       <div className="mt-2 flex flex-wrap gap-2">
-        <StepButton variant="outline" size="sm" busy={busy} missing={saveGaps} onRun={() => run(async () => { const next = await workflow.saveCapacity(snap.id, buildCapacity({ participants, trainerId, stations, slots }) as any); await onSaved(next.id); }, 'Kapasiteetti tallennettu uutena revisiona ja luettu takaisin')}><Save className="mr-2 h-4 w-4" />Tallenna hyväksymättä</StepButton>
+        <StepButton variant="outline" size="sm" busy={busy} missing={saveGaps} onRun={() => run(async () => { const next = await workflow.saveCapacity(snap.id, buildCapacity({ participants, trainerId, stations, slots }) as any); clearDirty(); await onSaved(next.id); }, 'Kapasiteetti tallennettu uutena revisiona ja luettu takaisin')}><Save className="mr-2 h-4 w-4" />Tallenna hyväksymättä</StepButton>
         <StepButton variant="outline" size="sm" busy={busy} missing={snap.readiness.missing.some(m => ['capacity_shape', 'capacity_empty', 'capacity_window_identity'].includes(m)) ? [{ label: 'Tallennettu osallistujamäärä – tallenna ensin osallistujamäärä tälle ohjelmaversiolle', focus: pid }] : capacityDone ? ['Kapasiteetti on jo hyväksytty'] : []} onRun={() => run(async () => { await workflow.approveCapacity(snap.id); await reload(); }, 'Kapasiteetti hyväksytty ja luettu takaisin')}><Check className="mr-2 h-4 w-4" />Hyväksy tallennettu versio</StepButton>
       </div></details>
     <Status error={error} result={result} />

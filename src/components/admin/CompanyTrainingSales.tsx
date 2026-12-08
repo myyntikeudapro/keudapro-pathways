@@ -1,3 +1,5 @@
+import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
+import { useAuth } from '@/hooks/useAuth';
 import { LeadNextStep } from './CaseNextStep';
 import { ProgrammeCopy } from './TrainingCopyTools';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -14,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { Save, Check, Link2, Send } from 'lucide-react';
+import { Save, Check, Link2, Send, Pencil } from 'lucide-react';
 import { companyWorkflow, companyErrorText, nextRevisionInput, readinessLabel, type CompanyStaffSnapshot } from '@/lib/companyTrainingWorkflow';
 import { readAll } from '@/lib/crm';
 import { OrderConfirmationForm } from './OrderConfirmationForm';
@@ -23,6 +25,7 @@ import { CustomerLinkDialog } from '@/components/admin/CustomerLinkDialog';
 import { CompanyCapacityPanel } from '@/components/admin/CompanyTrainingProduction';
 import { helsinkiLocal as local } from '@/lib/helsinkiTime';
 import { StepButton } from './StepButton';
+import { upstreamDefaults } from '@/lib/offerEditing';
 import { approvalNoteProposal, programmeProposal } from '@/lib/programmeDefaults';
 import { attachGaps, capacityPending, deferredHandoffGaps, handoffGaps, programmeApproveGaps, programmeSaveGaps } from '@/lib/stepChecks';
 
@@ -93,7 +96,7 @@ function CaseProgramme({ leadId, team, refreshKey, part = 'all' }: { leadId: str
     if (lines.error) throw lines.error;
     const toContract = (v: any): Contract => { const rows = lines.data.filter((l: any) => l.version_id === v.id); return { amount: rows.reduce((sum: number,l: any) => sum + Number(l.quantity)*Number(l.unit_price),0), vat_basis: v.vat_basis, vat_rate: v.vat_rate === null ? null : Number(v.vat_rate), vat_reason: v.vat_reason, content: v.content, lines: rows.map((l: any) => ({line_no:l.line_no,description:l.description,quantity:Number(l.quantity),unit_price:Number(l.unit_price)})), starts_on:v.starts_on, ends_on:v.ends_on, terms:v.terms, payment_terms:v.payment_terms, billing_mode:v.billing_mode, billing_installments:v.billing_installments ?? [] }; };
     // Only a human-approved version can back an order; the newest unapproved version is offered for approval instead.
-    const acceptedOffers = (offers.data ?? []).map((o: any) => { const own = versions.data.filter((v: any) => v.offer_id === o.id); const v = own.find((v: any) => v.approved_at); const p = v ? null : own.find((v: any) => !v.approved_at); return { ...o, versionId: v?.id ?? null, approvalMethod: v?.approval_method ?? null, approvalNote: v?.approval_note ?? null, contract: v ? toContract(v) : null, pending: p ? { id: p.id, versionNo: p.version_no, contract: toContract(p) } : null }; });
+    const acceptedOffers = (offers.data ?? []).map((o: any) => { const own = versions.data.filter((v: any) => v.offer_id === o.id); const v = own.find((v: any) => v.approved_at); const p = own.find((candidate: any) => !candidate.approved_at && (!v || candidate.version_no > v.version_no)); return { ...o, versionId: v?.id ?? null, approvalMethod: v?.approval_method ?? null, approvalNote: v?.approval_note ?? null, contract: v ? toContract(v) : null, pending: p ? { id: p.id, versionNo: p.version_no, contract: toContract(p) } : null }; });
     const org = lead.data?.organization_id ? await db.from('crm_organizations').select('id,name,business_id').eq('id', lead.data.organization_id).maybeSingle() : { data: null, error: null };
     if (org.error) throw org.error;
     const contact = lead.data?.contact_id ? await db.from('crm_contacts').select('id,name,email').eq('id', lead.data.contact_id).maybeSingle() : { data: null, error: null };
@@ -115,14 +118,18 @@ function CaseProgramme({ leadId, team, refreshKey, part = 'all' }: { leadId: str
   if (params.get('tilaus') && !orders.some(o => o.id === params.get('tilaus'))) return <p role="alert">Valittu tilaus ei kuulu tähän myyntimahdollisuuteen.</p>;
   const selectedOrders = orders.filter(o => !params.get('tilaus') || o.id === params.get('tilaus'));
   const showOrder = part !== 'production'; const showProduction = part !== 'order';
-  return <>{showOrder && <><div id={orders.length ? 'order-review' : undefined} tabIndex={-1} className={orders.length ? 'space-y-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md' : 'hidden'}>{selectedOrders.map((o: { id: string }) => <div key={o.id} data-flow-task={params.get('tilaus') === o.id || selectedOrders.length === 1 ? 'order' : `order-${o.id}`}><BillingPlanPanel orderId={o.id} /></div>)}</div>{orders.length > 0 && <p className="rounded-md border bg-muted/40 p-2 text-sm">Tilaus on vahvistettu. Etenemisen tehtävä näkyy kortin Seuraava vaihe -alueessa.</p>}{orders.length === 0 && offers.length === 0 && <div className="flex flex-wrap items-center gap-2 rounded-md border border-dashed p-2 text-sm text-muted-foreground"><span>Tilauksen vahvistus avautuu tähän, kun asiakkaan hyväksyntä on kirjattu tarjoukselle.</span><Button asChild variant="outline" size="sm"><Link to={salesTaskHref(lead.id, 'offers')} onClick={() => window.dispatchEvent(new Event(FLOW_REFOCUS))}>Tarkista tarjous ja kirjaa hyväksyntä</Link></Button></div>}{orders.length === 0 && offers.length > 0 && <div data-flow-task="order"><OrderConfirmationForm key={params.get('tarjous') ?? 'choose'} initialOfferId={params.get('tarjous')} lead={lead} buyer={buyer} buyerContact={buyerContact} offers={offers} busy={busy} run={run} onLinked={() => qc.invalidateQueries({ queryKey: key })} /></div>}</>}{showProduction && <ProgrammeForm defaultReceiver={defaultReceiver} hasOffer={offers.length > 0} key={`${snapshot?.id ?? 'new'}:${params.get('tilaus') ?? ''}`} lead={lead} snapshot={snapshot} team={team} orders={orders} handoffs={handoffs} deliveries={deliveries} templates={templates} busy={busy} run={run} error={error} result={result} />}</>;
+  return <>{showOrder && <><div id={orders.length ? 'order-review' : undefined} tabIndex={-1} className={orders.length ? 'space-y-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md' : 'hidden'}>{selectedOrders.map((o: { id: string }) => <div key={o.id} data-flow-task={params.get('tilaus') === o.id || selectedOrders.length === 1 ? 'order' : `order-${o.id}`}><BillingPlanPanel orderId={o.id} /></div>)}</div>{orders.length > 0 && <p className="rounded-md border bg-muted/40 p-2 text-sm">Tilaus on vahvistettu: sovittu sisältö, hinta, ALV ja sopimuspäivät säilyvät lukittuina. Tuotannon ohjelmaa ja toteutusaikoja voi täydentää omissa osioissaan; ne eivät muuta tilaussopimusta.</p>}{orders.length === 0 && offers.length === 0 && <div className="flex flex-wrap items-center gap-2 rounded-md border border-dashed p-2 text-sm text-muted-foreground"><span>Tilauksen vahvistus avautuu tähän, kun asiakkaan hyväksyntä on kirjattu tarjoukselle.</span><Button asChild variant="outline" size="sm"><Link to={salesTaskHref(lead.id, 'offers')} onClick={() => window.dispatchEvent(new Event(FLOW_REFOCUS))}>Tarkista tarjous ja kirjaa hyväksyntä</Link></Button></div>}{orders.length === 0 && offers.length > 0 && <div data-flow-task="order"><OrderConfirmationForm key={params.get('tarjous') ?? 'choose'} initialOfferId={params.get('tarjous')} lead={lead} buyer={buyer} buyerContact={buyerContact} offers={offers} busy={busy} run={run} onLinked={() => qc.invalidateQueries({ queryKey: key })} /></div>}</>}{showProduction && <ProgrammeForm defaultReceiver={defaultReceiver} hasOffer={offers.length > 0} key={`${snapshot?.id ?? 'new'}:${params.get('tilaus') ?? ''}`} lead={lead} snapshot={snapshot} team={team} orders={orders} handoffs={handoffs} deliveries={deliveries} templates={templates} busy={busy} run={run} error={error} result={result} />}</>;
 }
 
 function ProgrammeForm({ defaultReceiver, hasOffer, lead, snapshot, team, orders, handoffs, deliveries, templates, busy, run, error, result }: any) {
   const [params] = useSearchParams();
   const s = snapshot as CompanyStaffSnapshot | null;
   const sourceOrder = (orders as any[]).find(o => o.id === params.get('tilaus')) ?? (orders.length === 1 ? orders[0] : null);
-  const proposal = programmeProposal(s ? null : sourceOrder);
+  const proposal = programmeProposal(sourceOrder);
+  const { user } = useAuth();
+  const canEdit = user?.id === lead.owner_id;
+  const [editing, setEditing] = useState(!s);
+  const [kept, setKept] = useState<Record<string, string>>({});
   const team0 = team as Team;
   const [text, setText] = useState(s?.programme?.text ?? proposal.text);
   const [promises, setPromises] = useState(s?.promises ?? '');
@@ -144,16 +151,40 @@ function ProgrammeForm({ defaultReceiver, hasOffer, lead, snapshot, team, orders
   const handoff = handoffs.find((h: any) => h.order_id === order);
   const deferred = !!handoff?.company_deferred_at && handoff?.company_programme_id === s?.id;
   const handoffText = handoff?.company_programme_id === s?.id ? ({ submitted: deferred ? 'Luovutettu tuotannon täydennettäväksi, odottaa vastaanottoa' : 'Luovutettu, odottaa vastaanottoa', accepted: deferred ? 'Tuotanto vastaanotti ja täydentää' : 'Tuotanto vastaanotti', returned: 'Palautettu täydennettäväksi' } as Record<string, string>)[handoff?.company_state] : undefined;
-  const save = () => run(() => workflow.save(nextRevisionInput({ caseId: lead.id, current: s, text, promises, startsAt: start, endsAt: end, receiverId: receiver, trainerId: trainer, trainers: trainer ? [email(trainer)] : [] })), s ? 'Uusi revisio tallennettu ja luettu takaisin' : 'Ohjelmaluonnos tallennettu ja luettu takaisin');
-  const unsaved = !!s && (text.trim() !== (s.programme?.text ?? '').trim() || promises.trim() !== (s.promises ?? '').trim() || start !== local(s.programme?.startsAt) || end !== local(s.programme?.endsAt) || receiver !== (s.production_owner_id ?? '') || trainer !== (s.responsible_trainer_id ?? ''));
+  const save = () => run(async () => { await workflow.save(nextRevisionInput({ caseId: lead.id, current: s, text, promises, startsAt: start, endsAt: end, receiverId: receiver, trainerId: trainer, trainers: trainer ? [email(trainer)] : [] })); clearDirty(); }, s ? 'Uusi revisio tallennettu ja luettu takaisin' : 'Ohjelmaluonnos tallennettu ja luettu takaisin');
+  const [initial] = useState({ text, promises, start, end, receiver, trainer });
+  const unsaved = JSON.stringify({ text, promises, start, end, receiver, trainer }) !== JSON.stringify(initial);
+  const clearDirty = useUnsavedChanges(unsaved || note !== noteProposed || !!deferReason.trim());
+  const cancel = () => { setText(initial.text); setPromises(initial.promises); setStart(initial.start); setEnd(initial.end); setReceiver(initial.receiver); setTrainer(initial.trainer); setEditing(!s); };
+  useEffect(() => {
+    const touched = new Set<'text' | 'start' | 'end'>();
+    if (text !== initial.text) touched.add('text');
+    if (start !== initial.start) touched.add('start');
+    if (end !== initial.end) touched.add('end');
+    const current = { text, start, end };
+    const next = upstreamDefaults(current, { text: proposal.text, start: proposal.start, end: proposal.end }, touched);
+    if (next.text !== text) setText(next.text);
+    if (next.start !== start) setStart(next.start);
+    if (next.end !== end) setEnd(next.end);
+    // Upstream changes never replace a value or a field cleared by a person.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [proposal.text, proposal.start, proposal.end]);
+  const sourceChanges = [
+    { key: 'text', label: 'Sisältö', current: text, value: proposal.text, apply: setText, different: text.trim() !== proposal.text.trim() },
+    { key: 'start', label: 'Alkaa', current: start, value: proposal.start, apply: setStart, different: proposal.fromOrder.times ? start !== proposal.start : start.slice(0, 10) !== proposal.start.slice(0, 10) },
+    { key: 'end', label: 'Päättyy', current: end, value: proposal.end, apply: setEnd, different: proposal.fromOrder.times ? end !== proposal.end : end.slice(0, 10) !== proposal.end.slice(0, 10) },
+  ].filter(c => c.value && c.different && kept[c.key] !== c.value);
+
   const awaitingApproval = !!s && s.state !== 'approved';
   const submitted = handoff?.company_programme_id === s?.id && ['submitted', 'accepted'].includes(handoff?.company_state);
   return <div data-flow-task={awaitingApproval ? undefined : 'programme'} className="space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold text-keuda-blue">Koulutusohjelma</h3>{canEdit && <Button type="button" variant="outline" size="sm" onClick={() => { setEditing(true); window.setTimeout(() => document.getElementById('ct-text')?.focus(), 0); }}><Pencil className="mr-2 h-4 w-4" />Muokkaa ohjelmaa</Button>}</div>
+    {sourceChanges.length > 0 && <section aria-label="Tilauksen ja ohjelman erot" className="space-y-2 border-l-2 border-primary pl-3"><h4 className="text-sm font-semibold">Tilauksen tieto eroaa ohjelmasta</h4>{sourceChanges.map(c => <div key={c.key} className="space-y-1 text-sm"><p className="font-medium">{c.label}</p><div className="grid gap-2 sm:grid-cols-2"><p className="whitespace-pre-wrap break-words"><span className="block text-xs text-muted-foreground">Ohjelmassa</span>{c.current || 'Ei täytetty'}</p><p className="whitespace-pre-wrap break-words"><span className="block text-xs text-muted-foreground">Vahvistetussa tilauksessa</span>{c.value}</p></div>{canEdit && <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" size="sm" onClick={() => { setEditing(true); c.apply(c.value); }}>Ota tilauksen tieto</Button><Button type="button" variant="ghost" size="sm" onClick={() => setKept(k => ({ ...k, [c.key]: c.value }))}>Säilytä ohjelman tieto</Button></div>}</div>)}</section>}
     <div className="flex flex-wrap items-center gap-2 text-sm">
       {s ? <><Badge variant="outline">Revisio {s.revision}</Badge><Badge variant={s.state === 'approved' ? 'default' : 'secondary'}>{s.state === 'approved' ? 'Ohjelma hyväksytty' : 'Luonnos'}</Badge>{s.readiness.ready ? <Badge>Aloitusvalmis</Badge> : <span className="text-muted-foreground">Aloitukselta puuttuu {s.readiness.missing.length}</span>}</> : <span className="text-muted-foreground">Ohjelmaa ei ole vielä tallennettu.</span>}
     </div>
     {s && <div className="flex flex-wrap gap-4 text-sm">{[[s.sales_owner_id, "Myyjä"], [s.responsible_trainer_id, "Kouluttaja"], [s.production_owner_id, "Tuotanto"]].map(([id, role]) => <WorkspacePerson key={role} person={(team as Team).find(t => t.id === id)} name={email(id)} role={role} />)}</div>}
-    <div className="grid gap-3 sm:grid-cols-2">
+    <fieldset disabled={!editing || !canEdit} className="space-y-3"><div className="grid gap-3 sm:grid-cols-2">
       <div><label className="text-xs text-muted-foreground">Myyjä (asiakkaan vastuuhenkilö)</label><div className="mt-2"><WorkspacePerson person={(team as Team).find(t => t.id === lead.owner_id)} name={email(lead.owner_id)} /></div></div>
       <Pick label="Vastuukouluttaja" value={trainer} onChange={setTrainer} options={options} empty="Kouluttaja avoin – tuotanto nimeää" />
       <Pick label="Tuotantovastaava" value={receiver} onChange={setReceiver} options={options} />
@@ -162,10 +193,12 @@ function ProgrammeForm({ defaultReceiver, hasOffer, lead, snapshot, team, orders
       <div><label htmlFor="ct-end" className="text-xs text-muted-foreground">Päättyy</label><Input id="ct-end" type="datetime-local" value={end} onChange={e => setEnd(e.target.value)} /></div>
       {!s && proposal.fromOrder.dates && start === proposal.start && end === proposal.end && <p className="text-xs text-keuda-blue sm:col-span-2">{proposal.fromOrder.times ? 'Päivä ja kellonaika on tuotu vahvistetusta tilauksesta – muuta, jos sovittu aika on toinen.' : 'Päivä on tuotu vahvistetusta tilauksesta. Kellonaika 9.00–16.00 on oletus – muuta, jos sovittu aika on toinen.'}</p>}
     </div>
-    {!submitted && <ProgrammeCopy caseId={lead.id} hasText={!!text.trim()} onCopy={(t, p) => { setText(t); if (p !== null) setPromises(p); window.setTimeout(() => document.getElementById('ct-text')?.focus(), 0); }} />}
+    {editing && canEdit && !submitted && <ProgrammeCopy caseId={lead.id} hasText={!!text.trim()} onCopy={(t, p) => { setText(t); if (p !== null) setPromises(p); window.setTimeout(() => document.getElementById('ct-text')?.focus(), 0); }} />}
     <div><label htmlFor="ct-text" className="text-xs text-muted-foreground">Ohjelma</label><Textarea id="ct-text" rows={6} maxLength={20000} value={text} onChange={e => setText(e.target.value)} />{!s && proposal.fromOrder.text && text.trim() === proposal.text && <p className="mt-1 text-xs text-keuda-blue">Ehdotus: asiakkaan hyväksymän tarjouksen sisältö. Voit tallentaa sen sellaisenaan tai täydentää ohjelmaa.</p>}</div>
     <div><label htmlFor="ct-promises" className="text-xs text-muted-foreground">Asiakkaalle luvattu (näkyy tuotannolle)</label><Textarea id="ct-promises" rows={2} maxLength={4000} value={promises} onChange={e => setPromises(e.target.value)} /></div>
-    <StepButton id="ct-save" busy={busy} missing={programmeSaveGaps({ text, start, end, receiver, trainer })} onRun={save}><Save className="mr-2 h-4 w-4" />{s ? 'Tallenna uusi revisio' : 'Tallenna ohjelmaluonnos'}</StepButton>
+    </fieldset>
+    {editing && canEdit && <div className="flex flex-wrap gap-2"><StepButton id="ct-save" busy={busy} missing={programmeSaveGaps({ text, start, end, receiver, trainer })} onRun={save}><Save className="mr-2 h-4 w-4" />{s ? 'Tallenna uusi revisio' : 'Tallenna ohjelmaluonnos'}</StepButton><Button type="button" variant="ghost" disabled={busy} onClick={cancel}>Peruuta muutokset</Button></div>}
+    {editing && s && <p className="text-xs text-muted-foreground">Tallennus tekee uuden ohjelmarevision. Ohjelman ja kapasiteetin hyväksyntä tarkistetaan uudelle versiolle; tilaussopimus ei muutu. Yksittäisten toteutuskertojen ajat eivät siirry automaattisesti.</p>}
     {s && <>
       {s.state !== 'approved' && <div data-flow-task="programme" className="scroll-mt-48 space-y-2 border-t pt-3 focus-visible:outline-none"><h3 className="text-sm font-semibold">Ohjelman hyväksyntä</h3><p className="text-xs text-muted-foreground">Tarkista yllä olevat tiedot, kirjoita lyhyt tarkistusmerkintä (esim. ”Aika ja sisältö tarkistettu asiakkaan kanssa”) ja paina Hyväksy ohjelma. Hyväksynnän tekee asiakkaan vastuumyyjä.</p><div className="flex flex-wrap items-end gap-2"><div className="flex-1 min-w-[12rem]"><label htmlFor="ct-note" className="text-xs text-muted-foreground">Tarkistusmerkintä</label><Input id="ct-note" maxLength={1000} value={note} onChange={e => setNote(e.target.value)} />{noteProposed && note === noteProposed && <p className="mt-1 text-xs text-keuda-blue">Ehdotus – ohjelma vastaa vahvistettua tilausta. Muuta tarvittaessa.</p>}</div><StepButton busy={busy} missing={programmeApproveGaps({ note, unsaved, missing: s.readiness.missing })} onRun={() => run(() => workflow.approveProgramme(s.id, note.trim()), 'Ohjelma hyväksytty ja luettu takaisin')}><Check className="mr-2 h-4 w-4" />Hyväksy ohjelma</StepButton></div></div>}
       <div data-flow-task="attach" className="grid gap-3 border-t pt-3 sm:grid-cols-2">

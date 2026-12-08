@@ -3,18 +3,21 @@ import { Button, type ButtonProps } from '@/components/ui/button';
 import type { StepGap } from '@/lib/stepChecks';
 
 /** A step button that stays clickable: with gaps it names them and moves to the first field instead of running. */
-export function StepButton({ missing, onRun, busy, children, ...props }: Omit<ButtonProps, 'onClick' | 'disabled'> & { missing: (StepGap | string)[]; onRun: () => void; busy?: boolean }) {
+export function StepButton({ missing, onRun, onMissing, busy, children, ...props }: Omit<ButtonProps, 'onClick' | 'disabled'> & { missing: (StepGap | string)[]; onRun: () => void; onMissing?: () => void; busy?: boolean }) {
   const [shown, setShown] = useState(false);
   const gaps = [...new Map(missing.map(m => (typeof m === 'string' ? { label: m } : m)).map(m => [m.label, m])).values()];
   const click = () => {
     if (!gaps.length) { setShown(false); onRun(); return; }
     setShown(true);
+    onMissing?.();
+    window.setTimeout(() => {
     const id = gaps.find(g => g.focus)?.focus;
     const el = id ? document.getElementById(id) : null;
     if (!el) return;
     el.closest('details')?.setAttribute('open', '');
     el.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     el.focus({ preventScroll: true });
+    }, 0);
   };
   return <>
     <Button {...props} disabled={busy} onClick={click}>{children}</Button>
