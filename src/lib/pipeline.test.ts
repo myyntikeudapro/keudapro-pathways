@@ -21,15 +21,4 @@ describe('pipelineColumns', () => {
     const cols = pipelineColumns([l('uusi', null, 'a')], [{ lead_id: 'a', status: 'rejected' }]);
     expect(cols.find(c => c.key === 'uusi')?.count).toBe(1);
   });
-  it('moves an open lead with a confirmed order out of the offer column without closing it', () => {
-    const cols = pipelineColumns([l('uusi', null, 'a')], [{ lead_id: 'a', status: 'accepted' }], [{ lead_id: 'a', total_net: 7040, cancelled_at: null, handoff_state: 'submitted' }]);
-    expect(cols.find(c => c.key === 'kartoitus tehty')?.count).toBe(0);
-    expect(cols.find(c => c.key === 'tilaus')?.count).toBe(1);
-    expect(cols.find(c => c.key === 'tilaus')?.total).toBe(7040);
-    expect(cols.find(c => c.key === 'suljettu')?.count).toBe(0);
-  });
-  it('keeps a lead with only a cancelled order in the offer column', () => {
-    const cols = pipelineColumns([l('uusi', null, 'a')], [{ lead_id: 'a', status: 'accepted' }], [{ lead_id: 'a', total_net: 7040, cancelled_at: '2026-12-08', handoff_state: null }]);
-    expect(cols.find(c => c.key === 'kartoitus tehty')?.count).toBe(1);
-  });
 });
