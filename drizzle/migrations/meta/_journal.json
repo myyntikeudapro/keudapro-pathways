@@ -463,6 +463,13 @@
       "when": 1796628621148,
       "tag": "0065_satu_staff_profile_avatar",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1796728583887,
+      "tag": "0066_offer_import_delivery_details",
+      "breakpoints": true
     }
   ]
 }

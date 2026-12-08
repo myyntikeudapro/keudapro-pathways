@@ -27,8 +27,8 @@ export function importedSources(rows: SourceInteraction[]): ImportedSource[] {
 }
 
 /** One separately shown source: a stored document (UX-2) or a legacy import section re-split for display only. */
-export type CardSource = { kind: 'pdf' | 'email' | 'call' | 'other'; name: string | null; text: string; at: string | null; stored: boolean; storagePath: string | null };
-export type StoredSourceDoc = { kind: 'pdf' | 'email' | 'call'; original_name: string | null; text_content: string; created_at: string; storage_path: string | null };
+export type CardSource = { kind: 'pdf' | 'email' | 'call' | 'attachment' | 'other'; name: string | null; text: string; at: string | null; stored: boolean; storagePath: string | null };
+export type StoredSourceDoc = { kind: 'pdf' | 'email' | 'call' | 'attachment'; original_name: string | null; text_content: string; created_at: string; storage_path: string | null };
 
 const sameInstant = (a: string | null, b: string | null) => !!a && !!b && Date.parse(a) === Date.parse(b);
 /**
@@ -46,7 +46,7 @@ export function cardSources(docs: StoredSourceDoc[], rows: SourceInteraction[]):
   ].filter((x): x is NonNullable<typeof x> => !!x));
   return [...stored, ...legacy].sort((a, b) => (a.at ?? '').localeCompare(b.at ?? ''));
 }
-export const sourceLabel = (s: Pick<CardSource, 'kind' | 'name'>) => s.kind === 'pdf' ? `PDF${s.name ? `: ${s.name}` : ''}` : s.kind === 'email' ? 'Sähköposti' : s.kind === 'call' ? 'Puhelun sanelu (litteroitu)' : 'Tuotu teksti';
+export const sourceLabel = (s: Pick<CardSource, 'kind' | 'name'>) => s.kind === 'pdf' ? `PDF${s.name ? `: ${s.name}` : ''}` : s.kind === 'email' ? 'Sähköposti' : s.kind === 'call' ? 'Puhelun sanelu (litteroitu)' : s.kind === 'attachment' ? `Muut liitteet${s.name ? `: ${s.name}` : ''} (luettu teksti)` : 'Tuotu teksti';
 
 export type PromiseSuggestion = { text: string; quote: string; kind: CardSource['kind']; source: string };
 // A promise needs an explicit commitment verb; bare topic words (materiaali, tallenne, todistus) are never enough.

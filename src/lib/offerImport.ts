@@ -3,8 +3,9 @@
 
 export const IMPORT_FIELDS = [
   "organization_name", "business_id", "contact_name", "contact_role", "contact_email", "contact_phone",
-  "service", "implementations", "duration", "delivery", "unit_price", "vat_rate", "billing_mode",
-  "preferred_timing", "approved", "approval_evidence",
+  "service", "implementations", "duration", "delivery", "unit_price", "vat_rate", "billing_mode", "payment_terms", "terms",
+  "preferred_timing", "starts_on", "ends_on", "schedule", "participants", "target_group", "location", "trainer_wish",
+  "content", "goals", "other_requests", "approved", "approval_evidence",
 ] as const;
 export type ImportFieldKey = (typeof IMPORT_FIELDS)[number];
 export type Confidence = "varma" | "epavarma";
@@ -18,7 +19,34 @@ export const FIELD_LABELS: Record<ImportFieldKey, string> = {
   duration: "Kesto", delivery: "Toteutustapa", unit_price: "Hinta / toteutus (€, alv 0 %)", vat_rate: "Alv %",
   billing_mode: "Laskutustapa", preferred_timing: "Toivottu ajankohta", approved: "Hyväksynyt tarjouksen (ehdotus)",
   approval_evidence: "Hyväksynnän todiste",
+  payment_terms: "Maksuehto", terms: "Sopimus- ja peruutusehdot", starts_on: "Koulutus alkaa", ends_on: "Koulutus päättyy",
+  schedule: "Päivät ja kellonajat", participants: "Osallistujamäärä", target_group: "Kohderyhmä", location: "Paikka ja tilatoiveet",
+  trainer_wish: "Kouluttajatoive", content: "Sisältö ja ohjelma", goals: "Tarve ja tavoite", other_requests: "Muut toiveet toteutukseen",
 };
+/** Review form sections: the offer itself and what the delivery will need. */
+export const FIELD_GROUPS: { title: string; keys: ImportFieldKey[] }[] = [
+  { title: "Asiakas", keys: ["organization_name", "business_id", "contact_name", "contact_role", "contact_email", "contact_phone"] },
+  { title: "Tarjous", keys: ["service", "implementations", "duration", "delivery", "unit_price", "vat_rate", "billing_mode", "payment_terms", "terms"] },
+  { title: "Toteutus", keys: ["preferred_timing", "starts_on", "ends_on", "schedule", "participants", "target_group", "location", "trainer_wish"] },
+  { title: "Sisältö ja toiveet", keys: ["content", "goals", "other_requests"] },
+  { title: "Hyväksyntä", keys: ["approved", "approval_evidence"] },
+];
+/** Multi-line fields and their length limits (the database enforces the same limits). */
+export const LONG_FIELDS: Partial<Record<ImportFieldKey, number>> = { content: 4000, terms: 2000, goals: 1000, other_requests: 1000, schedule: 1000, location: 1000 };
+export const DATE_FIELDS: ImportFieldKey[] = ["starts_on", "ends_on"];
+/** Delivery details saved with the offer draft; sent only when filled, so earlier replay hashes stay identical. */
+export const DETAIL_FIELDS = ["starts_on", "ends_on", "schedule", "participants", "target_group", "location", "trainer_wish", "content", "goals", "other_requests", "terms", "payment_terms"] as const;
+const maxLength = (k: ImportFieldKey) => LONG_FIELDS[k] ?? 500;
+
+/** "2027-01-12" or "12.1.2027" → ISO day; anything else → null. */
+export function parseDay(input: string | null | undefined): string | null {
+  const s = String(input ?? "").trim();
+  const fi = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(s);
+  const iso = fi ? `${fi[3]}-${fi[2].padStart(2, "0")}-${fi[1].padStart(2, "0")}` : s;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const d = new Date(`${iso}T12:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso ? iso : null;
+}
 export const BILLING_LABELS: Record<BillingMode, string> = { start: "Koulutuksen alkaessa", installments: "Osissa", end: "Koulutuksen päätyttyä" };
 
 const squash = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
@@ -95,7 +123,7 @@ export function normalizeExtraction(raw: unknown, source: string): ImportFields 
   for (const key of IMPORT_FIELDS) {
     const r = obj[key] as Partial<ImportField> | undefined;
     if (!r || typeof r !== "object") { out[key] = empty(); continue; }
-    let value = typeof r.value === "string" && r.value.trim() ? r.value.trim().slice(0, 500) : null;
+    let value = typeof r.value === "string" && r.value.trim() ? r.value.trim().slice(0, maxLength(key)) : null;
     const quote = typeof r.quote === "string" && r.quote.trim() ? r.quote.trim().slice(0, 300) : null;
     let confidence: Confidence = r.confidence === "varma" ? "varma" : "epavarma";
     if (value !== null) {
@@ -107,6 +135,7 @@ export function normalizeExtraction(raw: unknown, source: string): ImportFields 
         : key === "billing_mode" ? parseBillingMode(value)
         : key === "approved" ? (() => { const a = parseApproval(value); return a === null ? null : a ? "kyllä" : "ei"; })()
         : key === "contact_email" ? (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value) ? value.toLowerCase() : null)
+        : key === "starts_on" || key === "ends_on" ? parseDay(value)
         : value;
       if (canon === null) { value = null; confidence = "epavarma"; }
       else value = canon;
@@ -143,6 +172,12 @@ export function validateForm(f: ImportForm): ImportCheck {
   if (v.billing_mode === "installments") e.push("Osissa laskutettavat erät kirjataan tilauksen vahvistuksen jälkeen – valitse tässä alkaessa tai päätyttyä, tai jätä tyhjäksi");
   if (v.contact_email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.contact_email.trim())) e.push("Sähköposti on virheellinen");
   if (v.contact_email.trim() && !v.contact_name.trim()) e.push("Yhteyshenkilön nimi puuttuu");
+  const start = parseDay(v.starts_on), end = parseDay(v.ends_on);
+  if (v.starts_on.trim() && !start) e.push("Koulutuksen alkamispäivä on virheellinen");
+  if (v.ends_on.trim() && !end) e.push("Koulutuksen päättymispäivä on virheellinen");
+  if (end && !start) e.push("Anna myös koulutuksen alkamispäivä");
+  if (start && end && end < start) e.push("Koulutus ei voi päättyä ennen alkamista");
+  for (const k of IMPORT_FIELDS) if (v[k].trim().length > maxLength(k)) e.push(`${FIELD_LABELS[k]} on liian pitkä (enintään ${maxLength(k)} merkkiä)`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(f.expectedClose)) e.push("Arvioitu päätöspäivä puuttuu");
   if (!f.sourceText.trim()) e.push("Alkuperäinen teksti puuttuu");
   return { ok: e.length === 0, errors: e };
@@ -179,6 +214,7 @@ export function buildImportCommand(f: ImportForm, opKey: string) {
     source_text: f.sourceText,
     // Only present when true, so earlier replay hashes stay identical.
     ...(f.lockedToLead ? { locked_to_lead: true } : {}),
+    ...Object.fromEntries(DETAIL_FIELDS.map((k) => [k, k === "starts_on" || k === "ends_on" ? parseDay(v[k]) : v[k].trim()] as const).filter(([, val]) => !!val)),
   };
   return { rpc: IMPORT_RPC, args: { p, p_op_key: opKey } };
 }
@@ -202,6 +238,8 @@ export const IMPORT_ERRORS: Record<string, string> = {
   LEAD_NOT_LINKED: "Korttia ei ole liitetty asiakkaaseen. Valitse asiakas ensin.",
   LEAD_LOCK_INVALID: "Kortin tietoja ei löytynyt. Mitään ei kirjattu.",
   CALL_INVALID: "Puhelun yhteenveto tai jatkotoimet ovat puutteellisia. Mitään ei kirjattu.",
+  DATES_INVALID: "Koulutuksen päivät ovat virheelliset. Mitään ei kirjattu.",
+  DETAILS_TOO_LONG: "Jokin toteutuksen tiedoista on liian pitkä. Mitään ei kirjattu.",
 };
 export function importErrorMessage(message: string | undefined): string {
   const key = Object.keys(IMPORT_ERRORS).find((k) => message?.includes(k));
@@ -210,16 +248,21 @@ export function importErrorMessage(message: string | undefined): string {
 
 /** Import with separately stored sources; wraps crm_import_offer in the same transaction. */
 export const SOURCE_RPC = "crm_import_offer_with_sources" as const;
-export type SourceDocInput = { kind: "pdf" | "email" | "call"; name: string | null; text: string; storage_path: string | null };
+export type SourceDocInput = { kind: "pdf" | "email" | "call" | "attachment"; name: string | null; text: string; storage_path: string | null };
+export type AttachmentText = { name: string; text: string };
+/** Other attachments are kept as read text only, in one source with a heading per file. */
+export const attachmentsText = (files: AttachmentText[]) => files.filter(f => f.text.trim()).map(f => `--- Liite (${f.name}) ---\n${f.text.trim()}`).join("\n\n");
 /** Private storage path, deterministic per import so a retried upload cannot create a second file. */
 export const sourceFilePath = (opKey: string) => `${opKey}/tarjous.pdf`;
 /** PDF and email are separate sources; the email text is kept exactly as entered (only outer whitespace trimmed). */
-export function buildSourceDocs(input: { pdf: { name: string; text: string; storagePath: string | null } | null; email: string; call?: string }): SourceDocInput[] {
+export function buildSourceDocs(input: { pdf: { name: string; text: string; storagePath: string | null } | null; email: string; call?: string; attachments?: AttachmentText[] }): SourceDocInput[] {
   const out: SourceDocInput[] = [];
   if (input.pdf && input.pdf.text.trim()) out.push({ kind: "pdf", name: input.pdf.name.slice(0, 255), text: input.pdf.text, storage_path: input.pdf.storagePath });
   if (input.email.trim()) out.push({ kind: "email", name: null, text: input.email.trim(), storage_path: null });
   // The dictated call is stored as reviewed text only; audio is never stored.
   if (input.call?.trim()) out.push({ kind: "call", name: null, text: input.call.trim(), storage_path: null });
+  const extra = attachmentsText(input.attachments ?? []);
+  if (extra) out.push({ kind: "attachment", name: (input.attachments ?? []).filter(f => f.text.trim()).map(f => f.name).join(", ").slice(0, 255), text: extra, storage_path: null });
   return out;
 }
 

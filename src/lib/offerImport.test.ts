@@ -57,3 +57,27 @@ describe("tuonti ei vahvista tilausta", () => {
     expect(validateForm(form()).ok).toBe(true);
   });
 });
+
+describe("delivery details in the import", () => {
+  const base: ImportForm = { leadId: null, expectedClose: "2026-12-31", serviceKey: null, sourceText: "lähde",
+    values: { ...blank, organization_name: "Testi Oy", business_id: "0112038-9", service: "Aseptiikka", implementations: "1", unit_price: "900" } };
+  it("keeps the earlier payload when no details are given", () => {
+    const p = buildImportCommand(base, "op-12345678").args.p as Record<string, unknown>;
+    for (const k of ["starts_on", "ends_on", "schedule", "participants", "content", "terms", "payment_terms"]) expect(k in p).toBe(false);
+  });
+  it("sends participants, days, times and content with the offer draft", () => {
+    const f = { ...base, values: { ...base.values, starts_on: "12.1.2027", ends_on: "2027-01-12", schedule: "12.1.2027 klo 9.00–11.00", participants: "20", content: "Käsihygienia\nSuojaimet" } };
+    expect(validateForm(f).ok).toBe(true);
+    expect(buildImportCommand(f, "op-12345678").args.p).toMatchObject({ starts_on: "2027-01-12", ends_on: "2027-01-12", schedule: "12.1.2027 klo 9.00–11.00", participants: "20", content: "Käsihygienia\nSuojaimet" });
+  });
+  it("rejects an end before the start and an end without a start", () => {
+    expect(validateForm({ ...base, values: { ...base.values, starts_on: "2027-01-12", ends_on: "2027-01-10" } }).ok).toBe(false);
+    expect(validateForm({ ...base, values: { ...base.values, ends_on: "2027-01-10" } }).ok).toBe(false);
+  });
+  it("normalises proposed days and keeps long content", () => {
+    const src = "Koulutus pidetään 12.1.2027. Sisältö: " + "a".repeat(900);
+    const n = normalizeExtraction({ starts_on: { value: "12.1.2027", confidence: "varma", quote: "Koulutus pidetään 12.1.2027" }, content: { value: "a".repeat(900), confidence: "varma", quote: "Sisältö:" } }, src);
+    expect(n.starts_on).toMatchObject({ value: "2027-01-12", confidence: "varma" });
+    expect(n.content.value).toHaveLength(900);
+  });
+});

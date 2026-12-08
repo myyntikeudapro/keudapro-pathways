@@ -4474,6 +4474,7 @@ export type Database = {
         Args: { p_offer: string; p_restore?: boolean }
         Returns: undefined
       }
+      crm_one_line: { Args: { t: string }; Returns: string }
       crm_read_billing_plan: { Args: { p_order_id: string }; Returns: Json }
       crm_save_billing_plan: {
         Args: {

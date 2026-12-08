@@ -2,6 +2,7 @@ import { StepButton } from './StepButton';
 import { useCompanyHandoffs } from '@/hooks/useCompanyHandoffs';
 import { handoffSteps, handoffStepGaps, participantGaps, HANDOFF_STAGE, type HandoffStepKey } from '@/lib/handoffSteps';
 import { useAuth } from '@/hooks/useAuth';
+import { plannedParticipants } from '@/lib/programmeDefaults';
 import { NextStep } from './NextStep';
 import { receiveHref, salesTaskHref, trainingTaskHref } from '@/lib/workspaceNextStep';
 import { useFlowTaskFocus } from '@/hooks/useFlowTaskFocus';
@@ -79,7 +80,9 @@ function CapacityForm({ snap, onSaved, reload, canSave = true, onBehalf = false,
   const cap = (snap.capacity ?? {}) as any;
   const trainerId: string = cap.responsibleTrainerId ?? '';
   const machines: string[] = (Array.isArray((snap as any).resources) ? (snap as any).resources : Array.isArray((snap as any).resource_plan) ? (snap as any).resource_plan : []).map((r: any) => String(r.resourceId)).filter(Boolean);
-  const [participants, setParticipants] = useState<number>(Array.isArray(cap.participantIds) ? cap.participantIds.length : 0);
+  // An unsaved capacity starts from the participant count the customer was offered; it stays a visible, editable proposal.
+  const offered = Array.isArray(cap.participantIds) && cap.participantIds.length ? null : plannedParticipants((snap as any).programme?.text);
+  const [participants, setParticipants] = useState<number>(Array.isArray(cap.participantIds) && cap.participantIds.length ? cap.participantIds.length : offered ?? 0);
   const [stations, setStations] = useState<CapacityStationInput[]>(Array.isArray(cap.stations) ? cap.stations.map(({ trainerIds, ...s }: any) => s) : []);
   const [slots, setSlots] = useState<CapacitySlotInput[]>(Array.isArray(cap.slots) ? cap.slots.map((s: any) => ({ stationId: s.stationId, participantId: s.participantId, machineId: s.machineId, startsAt: local(s.startsAt), endsAt: local(s.endsAt) })) : []);
   const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [result, setResult] = useState('');
@@ -101,7 +104,7 @@ function CapacityForm({ snap, onSaved, reload, canSave = true, onBehalf = false,
     <div className="flex flex-wrap items-center gap-2 text-sm"><Badge variant="outline">Revisio {snap.revision}</Badge><span>{fmt(snap.programme?.startsAt)} – {fmt(snap.programme?.endsAt)}</span></div>
     <div className="text-sm"><WorkspacePerson person={{ id: trainerId }} name={snap.programme?.trainers?.[0] ?? "Vastuukouluttaja"} role="Vastuukouluttaja" /></div><p className="whitespace-pre-wrap text-sm">{snap.programme?.text}</p>
     </>}
-    <div className="max-w-[16rem]"><label htmlFor={pid} className="text-sm font-medium">Osallistujamäärä</label><Input id={pid} type="number" inputMode="numeric" min={1} max={500} placeholder="esim. 20" value={participants || ''} onChange={e => setParticipants(Math.trunc(num(e.target.value)) || 0)} /><p className="mt-1 text-xs text-muted-foreground">Arvio riittää, jos tarkka määrä ei ole vielä tiedossa.</p></div>
+    <div className="max-w-[16rem]"><label htmlFor={pid} className="text-sm font-medium">Osallistujamäärä</label><Input id={pid} type="number" inputMode="numeric" min={1} max={500} placeholder="esim. 20" value={participants || ''} onChange={e => setParticipants(Math.trunc(num(e.target.value)) || 0)} /><p className="mt-1 text-xs text-muted-foreground">{offered && participants === offered ? 'Ehdotus: tarjouksessa asiakkaalle kerrottu osallistujamäärä. Muuta, jos määrä on tarkentunut.' : 'Arvio riittää, jos tarkka määrä ei ole vielä tiedossa.'}</p></div>
     <details open={stations.length > 0 || slots.length > 0 || undefined} className="rounded-md border p-2"><summary className="cursor-pointer text-sm">Rastit ja harjoitusvuorot – vain konekoulutuksissa (valinnainen)</summary><div className="mt-3 space-y-4">
     <div className="space-y-2"><h3 className="text-sm font-semibold">Rastit (valinnainen)</h3>
       {stations.length === 0 && <p className="text-xs text-muted-foreground">Ei rasteja – sopii tekoäly- ja yleiskoulutuksiin, joissa ei käytetä koneita.</p>}
