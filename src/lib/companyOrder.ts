@@ -1,5 +1,7 @@
 import { vatErrors, type VatBasis, type ContractLine } from './orderReview';
 import { supabase } from '@/integrations/supabase/client';
+import { CRM_SERVICES } from './crm';
+import type { StepGap } from './stepChecks';
 
 const db = supabase as any;
 const must = <T,>(r: { data: T; error: any }) => { if (r.error) throw r.error; return r.data; };
@@ -21,6 +23,18 @@ export function orderInputErrors(i: Partial<CompanyOrderInput>): string[] {
   if (!i.terms?.trim() || !i.paymentTerms?.trim()) e.push('sopimus- ja maksuehdot');
   if (!i.approvalNote?.trim()) e.push('asiakkaan hyväksynnän kuvaus');
   return e;
+}
+
+export const ORDER_SERVICES = Object.entries(CRM_SERVICES).filter(([k]) => k !== 'all');
+
+/** Server requirements outside the contract fields: without them the order is rejected, so the form names them first. */
+export function orderStepGaps(i: { serviceKey?: string | null; approvalMethod?: string | null; endsOn?: string | null; ownerId?: string | null }): StepGap[] {
+  const gaps: StepGap[] = [];
+  if (!i.serviceKey || !ORDER_SERVICES.some(([k]) => k === i.serviceKey)) gaps.push({ label: 'Palvelu – valitse, mihin palveluun tilaus kuuluu', focus: 'order-service' });
+  if (!i.ownerId) gaps.push({ label: 'Vastuumyyjä – valitse vastuuhenkilö asiakaskortin Yhteenveto-välilehdellä' });
+  if (!i.endsOn) gaps.push({ label: 'Päättymispäivä', focus: 'order-ends_on' });
+  if (!i.approvalMethod) gaps.push({ label: 'Asiakkaan hyväksyntätapa', focus: 'order-method' });
+  return gaps;
 }
 
 /**
