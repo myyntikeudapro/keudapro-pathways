@@ -2,7 +2,7 @@ import { salesFlow, type FlowState } from './companyFlow';
 import { liveOffers } from './correctionRules';
 import type { BoardRow } from './productionBoard';
 import { caseProgress, productionProgress, type WorkspaceProgress } from './workspaceProgress';
-import { capacityPending } from './stepChecks';
+import { capacityPending, sessionsPending } from './stepChecks';
 
 export type NextTask = 'offers' | 'order' | 'programme' | 'capacity' | 'attach' | 'handoff' | 'receive';
 export type NextStepState = {
@@ -79,8 +79,8 @@ function resolveCaseNextStep(i: CaseStepInput): NextStepState {
   if (h?.state === 'submitted') return { ...base, billingHref, role: 'Tuotantovastaava', ownerId: h.ownerId,
     waiting: h.ownerId !== i.viewerId, stage: h.deferred ? 'Luovutettu – tuotanto täydentää' : 'Odottaa tuotannon vastaanottoa', issues: h.ownerId ? [] : ['Tuotantovastuuhenkilö puuttuu'],
     action: { label: 'Avaa vastaanotto', href: receiveHref(h.id) } };
-  if (h?.state === 'accepted' && i.delivery && h.deferred && (!p?.trainerId || capacityPending(p?.missing ?? []))) return { ...base, billingHref, role: 'Tuotantovastaava', ownerId: h.ownerId,
-    waiting: !!i.viewerId && i.viewerId !== h.ownerId, stage: 'Tuotanto täydentää kouluttajan ja kapasiteetin',
+  if (h?.state === 'accepted' && i.delivery && ((h.deferred && (!p?.trainerId || capacityPending(p?.missing ?? []))) || sessionsPending(p?.missing ?? []))) return { ...base, billingHref, role: 'Tuotantovastaava', ownerId: h.ownerId,
+    waiting: !!i.viewerId && i.viewerId !== h.ownerId, stage: 'Tuotanto täydentää kouluttajan, toteutuskerrat ja kapasiteetin',
     issues: [...(p?.trainerId ? [] : ['Vastuukouluttaja nimeämättä']), ...(p?.missing ?? []).filter(m => m !== 'handoff_not_accepted')],
     action: { label: 'Avaa täydennys', href: receiveHref(h.id) } };
   if (h?.state === 'accepted' && i.delivery) return { ...base, billingHref, role: 'Tuotantovastaava', ownerId: h.ownerId,
@@ -89,17 +89,14 @@ function resolveCaseNextStep(i: CaseStepInput): NextStepState {
   const flow = salesFlow({ hasOffer: offer?.status === 'accepted', hasOrder: true, programmeSaved: !!p,
     programmeApproved: p?.approved === true, missing: p?.missing ?? [], attached: !!i.delivery, handoff: h?.state });
   const current = flow.steps[flow.current]?.key;
-  const map: Record<string, [NextTask, string]> = { programme: ['programme', p ? 'Tarkista ohjelman hyväksyntä' : 'Valmistele luovutus'],
-    capacity: ['capacity', 'Tarkista kapasiteetti'], attach: ['attach', 'Kytke tilaus'], handoff: ['handoff', 'Valmistele luovutus'], accepted: ['receive', 'Avaa vastaanotto'] };
-  // The seller need not wait for capacity: the own next task is attaching the order and then the deferred handoff.
-  const sellerWaits = current === 'capacity' && !!i.viewerId && i.viewerId !== p?.ownerId && i.viewerId !== p?.trainerId;
-  const action: [NextTask, string] | null = sellerWaits ? (i.delivery ? ['handoff', 'Luovuta tuotannon täydennettäväksi'] : ['attach', 'Kytke tilaus']) : current ? map[current] : null;
-  const stages: Record<string, string> = { programme: p ? 'Ohjelma odottaa hyväksyntää' : 'Tilaus vahvistettu – ohjelma puuttuu', capacity: 'Kapasiteetti odottaa hyväksyntää', attach: 'Tilaus odottaa kytkentää', handoff: 'Luovutus valmisteilla', accepted: 'Odottaa tuotannon vastaanottoa' };
+  const map: Record<string, [NextTask, string]> = { programme: ['programme', p ? 'Tarkista ohjelman hyväksyntä' : 'Tarkista ohjelma'],
+    handoff: ['handoff', 'Luovuta tuotantoon'], accepted: ['receive', 'Avaa vastaanotto'] };
+  const action: [NextTask, string] | null = current ? map[current] : null;
+  const stages: Record<string, string> = { programme: p ? 'Ohjelma odottaa hyväksyntää' : 'Tilaus vahvistettu – ohjelma puuttuu', handoff: 'Valmis luovutettavaksi tuotantoon', accepted: 'Odottaa tuotannon vastaanottoa' };
+  // What production completes after the handoff is not the seller's open issue.
+  const PRODUCTION_CODES = ['capacity_unapproved', 'capacity_shape', 'capacity_empty', 'capacity_window_identity', 'sessions_unscheduled', 'handoff_not_accepted', 'confirmed_order_delivery_missing', 'preparation_tasks_open', 'programme_session_mismatch'];
   return { ...base, billingHref, flow, stage: stages[current ?? ''] ?? 'Luovutus käsitelty',
-    role: current === 'capacity' ? 'Vastuukouluttaja / tuotantovastaava' : base.role,
-    ownerId: current === 'capacity' && i.viewerId === p?.ownerId ? p.ownerId : current === 'capacity' ? p?.trainerId : base.ownerId,
-    waiting: current === 'capacity' ? !!i.viewerId && i.viewerId !== p?.ownerId && i.viewerId !== p?.trainerId : base.waiting,
-    issues: [...base.issues, ...(p?.missing ?? [])], action: action ? task(...action) : undefined,
+    issues: [...base.issues, ...(p?.missing ?? []).filter(m => !PRODUCTION_CODES.includes(m))], action: action ? task(...action) : undefined,
     complete: flow.current === -1 };
 }
 /** Production guidance uses the existing board calculation, not a new readiness rule. */

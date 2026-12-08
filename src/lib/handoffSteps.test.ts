@@ -17,7 +17,11 @@ describe('handoffSteps', () => {
   });
   it('then the customer notice, which exists only for deferred handoffs', () => {
     expect(keys({ state: 'accepted', trainerId: 't', missing: ['preparation_tasks_open'], notifyTask: { done: false } })).toBe('notify');
-    expect(handoffSteps({ state: 'accepted', trainerId: 't', missing: [] }).steps.map(s => s.key)).toEqual(['receive', 'trainer', 'capacity', 'prepare']);
+    expect(handoffSteps({ state: 'accepted', trainerId: 't', missing: [] }).steps.map(s => s.key)).toEqual(['receive', 'trainer', 'sessions', 'capacity', 'prepare']);
+  });
+  it('sessions are agreed after the trainer and before capacity', () => {
+    expect(keys({ state: 'accepted', trainerId: 't', missing: ['sessions_unscheduled', 'capacity_unapproved'] })).toBe('sessions');
+    expect(keys({ state: 'accepted', trainerId: 't', missing: ['capacity_unapproved'] })).toBe('capacity');
   });
   it('ends at preparation when everything is done', () => {
     expect(keys({ state: 'accepted', trainerId: 't', missing: [], notifyTask: { done: true } })).toBe('prepare');
@@ -27,7 +31,7 @@ describe('handoffSteps', () => {
     expect(handoffStepGaps(steps, 'notify', id)).toEqual([
       { label: 'Vaihe 1: Vastaanota luovutus', focus: 'f-receive' },
       { label: 'Vaihe 2: Nimeä kouluttaja', focus: 'f-trainer' },
-      { label: 'Vaihe 3: Aseta osallistujamäärä ja hyväksy kapasiteetti', focus: 'f-capacity' },
+      { label: 'Vaihe 4: Aseta osallistujamäärä ja hyväksy kapasiteetti', focus: 'f-capacity' },
     ]);
     expect(handoffStepGaps(steps, 'receive', id)).toEqual([]);
   });

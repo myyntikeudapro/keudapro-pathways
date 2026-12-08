@@ -491,6 +491,20 @@
       "when": 1796730790169,
       "tag": "0069_offer_edit_contract_validation",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1796745710263,
+      "tag": "0070_company_sessions_and_early_handoff",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1796746090903,
+      "tag": "0071_company_sessions_legacy_multiday",
+      "breakpoints": true
     }
   ]
 }

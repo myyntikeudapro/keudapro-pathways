@@ -51,6 +51,15 @@ export function companyWorkflow(rpc: CompanyRpc) {
       if (!reason.trim()) throw new Error('COMPANY_DEFERRAL_REASON_REQUIRED');
       return act('company_handoff_submit_deferred',{p_id:id,p_order:orderId,p_reason:reason.trim()},id);
     },
+    /** One step for the seller: attaches the confirmed order and hands the training over; the message to production is optional. */
+    handoffToProduction: (id: string, orderId: string, template: string, message: string) =>
+      act('company_handoff_to_production',{p_id:id,p_order:orderId,p_template:template,p_message:message.trim()||null},id),
+    /** The seller or the production owner agrees the session list; the server returns the new revision. */
+    saveSessions: async (id: string, sessions: unknown[]) => {
+      const nextId = await rpc('company_sessions_save',{p_id:id,p_sessions:sessions});
+      if (typeof nextId !== 'string') throw new Error('COMPANY_RESPONSE_INVALID');
+      return read(nextId);
+    },
     /** Production owner names the trainer; the server returns the new revision that the handoff follows. */
     assignTrainer: async (id: string, trainerId: string) => {
       const nextId = await rpc('company_assign_trainer',{p_id:id,p_trainer:trainerId});
@@ -69,14 +78,19 @@ export type CompanyStaffSnapshot = CompanySnapshot & {
   resource_plan?: unknown[]; resource_list_verified?: boolean; promises?: string; case_lead_id?: string;
 };
 export function nextRevisionInput(input: { caseId: string; current: CompanyStaffSnapshot | null; text: string; promises: string;
-  startsAt: string; endsAt: string; receiverId: string; trainerId: string; trainers: string[] }) {
+  startsAt: string; endsAt: string; receiverId: string; trainerId: string; trainers: string[];
+  /** Sales gives whole days: the programme then spans the first day's start to the last day's end and day times live on the session rows. */
+  sessions?: unknown[]; plannedSessions?: number | null; plannedParticipants?: number | null }) {
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(input.startsAt) && /^\d{4}-\d{2}-\d{2}$/.test(input.endsAt);
   let startsAt: string, endsAt: string;
-  try { startsAt = helsinkiIso(input.startsAt); endsAt = helsinkiIso(input.endsAt); } catch { throw new Error('COMPANY_PROGRAMME_INVALID'); }
+  try { startsAt = helsinkiIso(dateOnly ? `${input.startsAt}T00:00` : input.startsAt); endsAt = helsinkiIso(dateOnly ? `${input.endsAt}T23:59` : input.endsAt); } catch { throw new Error('COMPANY_PROGRAMME_INVALID'); }
   const start = Date.parse(startsAt), end = Date.parse(endsAt);
   if (!input.text.trim() || !input.receiverId || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) throw new Error('COMPANY_PROGRAMME_INVALID');
   return {
     caseId: input.caseId, expectedId: input.current?.id ?? null,
-    programme: { version: '', customer: '', year: Number(helsinkiLocal(startsAt).slice(0, 4)), text: input.text.trim(), startsAt, endsAt, trainers: input.trainers, promises: input.promises.trim() } as Programme & { promises: string },
+    programme: { version: '', customer: '', year: Number(helsinkiLocal(startsAt).slice(0, 4)), text: input.text.trim(), startsAt, endsAt, trainers: input.trainers, promises: input.promises.trim(),
+      ...(dateOnly ? { dateOnly: true } : {}), ...(input.sessions ? { sessions: input.sessions } : {}),
+      ...(input.plannedSessions !== undefined ? { plannedSessions: input.plannedSessions } : {}), ...(input.plannedParticipants !== undefined ? { plannedParticipants: input.plannedParticipants } : {}) } as Programme & { promises: string },
     capacity: ((input.current?.capacity ?? {}) as CapacityPlan),
     resources: Array.isArray(input.current?.resource_plan) ? input.current.resource_plan : [],
     resourceVerified: input.current?.resource_list_verified === true,
@@ -117,6 +131,8 @@ const COMPANY_ERRORS: Record<string, string> = {
   ORDER_FORBIDDEN: 'Sinulla ei ole oikeutta vahvistaa tilausta.',
   'Kirjaudu uudelleen': 'Istunto on vanhentunut. Kirjaudu uudelleen ja vahvista tilaus sen jälkeen.',
   OP_KEY_REUSED: 'Tallennustunnus on jo käytetty eri tietoihin. Avaa kortti uudelleen.',
+  COMPANY_SESSIONS_INVALID: 'Toteutuskertojen tiedot eivät kelpaa. Tarkista päivät ja kellonajat.',
+  COMPANY_SESSIONS_OWNER_REQUIRED: 'Toteutuskerrat voi tallentaa asiakkaan vastuumyyjä tai tuotantovastaava.',
   COMPANY_STALE_REVISION: 'Ohjelmasta on tallennettu uudempi revisio. Lataa kortti uudelleen.',
   COMPANY_SALES_REQUIRED: 'Vain asiakkaan vastuumyyjä voi tehdä tämän.',
   COMPANY_RESPONSIBILITIES_INVALID: 'Tuotantovastaavan tai kouluttajan rooli ei kelpaa.',
@@ -179,7 +195,7 @@ export const READINESS_LABELS: Record<string, string> = {
   multiple_delivery_review_required: 'Useita toteutuksia, vaatii tarkistuksen',
   programme_date_invalid: 'Ohjelman teksti tai alku- ja loppuaika puuttuu tai on virheellinen',
   old_year: 'Ohjelman tekstissä on eri vuoden päivämäärä kuin koulutuksen alkamisvuosi',
-  conflicting_clock: 'Ohjelman tekstin kellonaika (klo …) ei vastaa Alkaa–Päättyy-aikoja',
+  sessions_unscheduled: 'Toteutuskertojen päivä tai kellonajat sopimatta', sessions_invalid: 'Toteutuskertojen tiedot ovat virheelliset – tallenna toteutuskerrat uudelleen',
   old_customer: 'Ohjelman tekstissä mainitaan aiemman version asiakas', old_trainer: 'Ohjelman tekstissä mainitaan aiemman version kouluttaja',
   programme_invalid_data: 'Ohjelman tiedot ovat virheelliset – tallenna uusi revisio', programme_missing: 'Ohjelmaa ei löydy',
   capacity_window_identity: 'Kapasiteettia ei ole tallennettu tälle ohjelmaversiolle',
@@ -199,3 +215,13 @@ export function readTrainerProgrammes(value: unknown): TrainerProgrammeRow[] {
   });
 }
 export const listTrainerProgrammes = async (rpc: CompanyRpc) => readTrainerProgrammes(await rpc('company_my_trainer_programmes_with_company', {}));
+
+/** Programme period for display: whole days when sales gave dates only, otherwise the saved times. */
+export function programmeWindow(p?: { startsAt?: string; endsAt?: string } | null, start = p?.startsAt, end = p?.endsAt): string {
+  if (!start || !end) return '–';
+  const a = helsinkiLocal(start), b = helsinkiLocal(end);
+  const day = (v: string) => `${Number(v.slice(8, 10))}.${Number(v.slice(5, 7))}.${v.slice(0, 4)}`;
+  if (a.slice(11) === '00:00' && b.slice(11) === '23:59') return a.slice(0, 10) === b.slice(0, 10) ? day(a) : `${day(a)} – ${day(b)}`;
+  const clock = (v: string) => v.slice(11).replace(':', '.');
+  return `${day(a)} klo ${clock(a)} – ${a.slice(0, 10) === b.slice(0, 10) ? '' : `${day(b)} klo `}${clock(b)}`;
+}

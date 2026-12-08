@@ -3,6 +3,8 @@ export type Programme = {
   version: string; customer: string; year: number; text: string;
   startsAt: string; endsAt: string; trainers: string[];
   customerAliases?: string[];
+  /** Day times live on the session list; a date-only programme spans whole days. */
+  dateOnly?: boolean; sessions?: unknown; plannedSessions?: number; plannedParticipants?: number;
 };
 export function programmeReview(source: Programme, target: Programme) {
   const findings: string[] = [];
@@ -13,23 +15,10 @@ export function programmeReview(source: Programme, target: Programme) {
   const start = Date.parse(target.startsAt), end = Date.parse(target.endsAt);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) findings.push('invalid_times');
   else {
-    const fmt = new Intl.DateTimeFormat('fi-FI', { timeZone: 'Europe/Helsinki', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-    const clock = (date: number) => fmt.format(new Date(date)).replace('.', ':');
-    const mentions = [...target.text.matchAll(/klo\s+(\d{1,2})(?:[.:](\d{2}))?\s*[–-]\s*(\d{1,2})(?:[.:](\d{2}))?/gi)];
-    for (const mention of mentions) {
-      const from = `${mention[1].padStart(2, '0')}:${mention[2] ?? '00'}`;
-      const to = `${mention[3].padStart(2, '0')}:${mention[4] ?? '00'}`;
-      if (from !== clock(start) || to !== clock(end)) { findings.push('conflicting_clock'); break; }
-    }
     const localYear = Number(new Intl.DateTimeFormat('en', { timeZone: 'Europe/Helsinki', year: 'numeric' }).format(new Date(start)));
     if (localYear !== target.year) findings.push('conflicting_year');
     for (const date of target.text.matchAll(/\b\d{1,2}\.\d{1,2}\.(\d{4})\b/g)) {
       if (Number(date[1]) !== target.year && !findings.includes('old_year')) findings.push('old_year');
-    }
-    const startClock = clock(start);
-    const startMinutes = Number(startClock.slice(0, 2)) * 60 + Number(startClock.slice(3));
-    for (const time of target.text.matchAll(/klo\s+(\d{1,2})[.:](\d{2})(?!\s*[–-])/gi)) {
-      if (Number(time[1]) * 60 + Number(time[2]) < startMinutes && !findings.includes('conflicting_clock')) findings.push('conflicting_clock');
     }
   }
   return findings;

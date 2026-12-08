@@ -17,8 +17,11 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { ArrowRight, Plus, Save, Check, Undo2, Trash2, Pencil } from 'lucide-react';
-import { listTrainerProgrammes, companyWorkflow, companyErrorText, buildCapacity, readinessLabel, type CapacityStationInput, type CapacitySlotInput, type CompanySnapshot } from '@/lib/companyTrainingWorkflow';
+import { listTrainerProgrammes, companyWorkflow, companyErrorText, buildCapacity, readinessLabel, programmeWindow, type CapacityStationInput, type CapacitySlotInput, type CompanySnapshot } from '@/lib/companyTrainingWorkflow';
 import { helsinkiLocal as local } from '@/lib/helsinkiTime';
+import { readSessions, sessionFromWindow, sessionGaps, sessionLabel, sessionsFromOffer, sessionSummary, openSessions, storeSessions, type SessionRow } from '@/lib/programmeSessions';
+import { sessionsPending } from '@/lib/stepChecks';
+import { SessionsPanel, sessionFieldId } from './SessionsPanel';
 
 const db = supabase as any;
 // Every write goes through the companyWorkflow port; UI renders only the state read back afterwards.
@@ -45,7 +48,7 @@ export function CompanyTrainerCapacity() {
     {list.isError && <p role="alert" className="text-sm text-destructive">Omia ohjelmia ei voitu lukea.</p>}
     {list.data?.length === 0 && <p className="text-sm text-muted-foreground">Sinulle ei ole nimetty yrityskoulutuksen ohjelmia.</p>}
     {!!list.data?.length && <ul aria-label="Omat ohjelmat" className="divide-y rounded border">{list.data.map(p => <li key={p.id}><Button variant="ghost" type="button" aria-current={p.id === id || undefined} onClick={() => open(p.id)} className={`h-auto w-full flex-wrap justify-start gap-2 whitespace-normal p-3 text-left text-sm ${p.id === id ? 'bg-muted' : ''}`}>
-      <span className="w-full break-words font-semibold text-keuda-blue">{p.company_name ?? 'Yrityksen nimi puuttuu'}</span><span>{fmt(p.starts_at ?? undefined)} – {fmt(p.ends_at ?? undefined)}</span><Badge variant="outline">Revisio {p.revision}</Badge><Badge variant="secondary">{stateText(p.state)}</Badge><Badge variant={p.capacity_approved ? 'default' : 'outline'}>{p.capacity_approved ? 'Kapasiteetti hyväksytty' : 'Kapasiteetti hyväksymättä'}</Badge>
+      <span className="w-full break-words font-semibold text-keuda-blue">{p.company_name ?? 'Yrityksen nimi puuttuu'}</span><span>{programmeWindow(null, p.starts_at ?? undefined, p.ends_at ?? undefined)}</span><Badge variant="outline">Revisio {p.revision}</Badge><Badge variant="secondary">{stateText(p.state)}</Badge><Badge variant={p.capacity_approved ? 'default' : 'outline'}>{p.capacity_approved ? 'Kapasiteetti hyväksytty' : 'Kapasiteetti hyväksymättä'}</Badge>
     </Button></li>)}</ul>}
     {id && <TrainerProgramme key={id} id={id} onRevision={open} />}
   </section>;
@@ -109,7 +112,7 @@ function CapacityForm({ snap, onSaved, reload, canSave = true, onBehalf = false,
     {!isEditor && <NextStep owner={snap.programme?.trainers?.[0]} step={{ stage: capacityDone ? 'Kapasiteetti hyväksytty' : 'Kapasiteetin valmistelu', role: 'Vastuukouluttaja', ownerId: trainerId, issues: capacityMissing, progress: { current: capacityDone ? -1 : 0, steps: [{ key: 'capacity', label: 'Kapasiteetti', done: capacityDone }] }, action: { label: 'Tarkista osallistujamäärä ja kapasiteetti', href: capacityHref } }} />}
     {snap.company_name !== undefined && <h3 className="break-words text-base font-semibold text-keuda-blue">{snap.company_name ?? 'Yrityksen nimi puuttuu'}</h3>}
     {!compact && <>
-    <div className="flex flex-wrap items-center gap-2 text-sm"><Badge variant="outline">Revisio {snap.revision}</Badge><span>{fmt(snap.programme?.startsAt)} – {fmt(snap.programme?.endsAt)}</span></div>
+    <div className="flex flex-wrap items-center gap-2 text-sm"><Badge variant="outline">Revisio {snap.revision}</Badge><span>{programmeWindow(snap.programme)}</span></div>
     <div className="text-sm"><WorkspacePerson person={{ id: trainerId }} name={snap.programme?.trainers?.[0] ?? "Vastuukouluttaja"} role="Vastuukouluttaja" /></div><p className="whitespace-pre-wrap text-sm">{snap.programme?.text}</p>
     </>}
     <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-semibold">Osallistujat ja kapasiteetti</h4><Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}><Pencil className="mr-2 h-4 w-4" />Muokkaa tietoja</Button></div>
@@ -210,6 +213,8 @@ function HandoffCard({ item, mine, refresh, team }: { item: any; mine: boolean; 
   const pickedTrainer = trainer || snap.responsible_trainer_id || '';
   const participantCount = Array.isArray(snap.capacity?.participantIds) ? snap.capacity.participantIds.length : 0;
   const prepareHref = delivery ? trainingTaskHref(delivery.id, 'aikataulu') : null;
+  const savedRows = readSessions(snap.programme?.sessions);
+  const sessionsDone = savedRows ? `${sessionSummary(savedRows)}${savedRows.length <= 3 ? `: ${savedRows.map(sessionLabel).join(', ')}` : ''}.` : `Yksi toteutuskerta: ${programmeWindow(snap.programme)}.`;
   // A step that is not yet its turn: the button stays clickable and names the earlier steps instead of running.
   const early = (k: HandoffStepKey) => <StepButton id={fid(k)} variant="outline" size="sm" busy={busy} missing={before(k)} onRun={() => undefined}>{flow.steps.find(s => s.key === k)?.action}</StepButton>;
   const waitingOwner = <p className="text-sm text-muted-foreground">Odottaa tuotantovastaavaa{ownerEmail ? ` (${ownerEmail})` : ''}. Vain hän voi tehdä tämän vaiheen.</p>;
@@ -219,7 +224,7 @@ function HandoffCard({ item, mine, refresh, team }: { item: any; mine: boolean; 
     <div className="flex flex-wrap items-center gap-2"><strong>{delivery?.title ?? 'Toteutus'}</strong><Badge variant="outline">Revisio {row.company_revision}</Badge><Badge variant={row.company_state === 'accepted' ? 'default' : returned ? 'destructive' : 'secondary'}>{state}</Badge>{snap.readiness.ready ? <Badge>Aloitusvalmis</Badge> : null}</div>
     <NextStep owner={mine ? 'Oma tuotantovastuu' : blocked ? null : ownerEmail ?? null} step={{ progress: blocked ? undefined : { current: flow.current, steps: flow.steps }, stage: stale ? 'Luovutus koskee aiempaa revisiota' : returned ? 'Palautettu myyntiin täydennettäväksi' : HANDOFF_STAGE[cur.key], role: blocked ? 'Myyjä' : 'Tuotantovastaava', ownerId: blocked ? snap.sales_owner_id : row.production_owner_id, waiting: !mine && !blocked, issues: returned ? [row.company_return_reason || 'Palautuksen syy puuttuu'] : missing,
       action: blocked ? { label: 'Korjaa luovutuksen ohjelma', href: salesTaskHref(snap.case_lead_id, 'programme', undefined, row.order_id) } : cur.key === 'prepare' && prepareHref ? { label: cur.action, href: prepareHref } : { label: cur.action, href: receiveHref(row.id) + '&tehtava=receive-complete' } }} />
-    {deferred && <p className="rounded-md border border-ws-bronze/40 bg-ws-bronze-light p-2 text-sm"><strong>Luovutettu tuotannon täydennettäväksi</strong> {fmt(row.company_deferred_at)}. Myyjän perustelu: {row.company_deferred_reason}</p>}
+    {deferred && <p className="rounded-md border border-ws-bronze/40 bg-ws-bronze-light p-2 text-sm"><strong>Luovutettu tuotannon täydennettäväksi</strong> {fmt(row.company_deferred_at)}. Kouluttaja, toteutuskerrat ja kapasiteetti täydennetään alla.{row.company_deferred_reason ? ` Myyjän viesti: ${row.company_deferred_reason}` : ''}</p>}
     {stale && <p className="text-sm text-destructive">Ohjelmasta on uudempi revisio {snap.revision}. Myyjä luovuttaa uuden version; tässä ei ole sinulle tehtävää.</p>}
     {returned && <p className="text-sm">Palautettu myyntiin. Palautuksen syy: {row.company_return_reason}. Myyjä korjaa ohjelman ja luovuttaa uudelleen.</p>}
     {!blocked && <>
@@ -236,10 +241,14 @@ function HandoffCard({ item, mine, refresh, team }: { item: any; mine: boolean; 
         </StepRow>
         <StepRow {...at('trainer')} summary={at('trainer').done ? <WorkspacePerson person={team.find(t => t.id === snap.responsible_trainer_id) ?? { id: snap.responsible_trainer_id }} name={trainerName} role="Vastuukouluttaja" /> : undefined}>
           {at('trainer').done ? (mine && deferred && <details className="text-sm"><summary className="cursor-pointer text-xs text-muted-foreground">Vaihda kouluttaja</summary><div className="mt-2">{trainerPicker}</div><p className="mt-1 text-xs text-muted-foreground">Vaihto luo ohjelmasta uuden version, ja kapasiteetti hyväksytään sille uudelleen.</p></details>)
-            : !mine ? (at('trainer').current && waitingOwner) : at('trainer').current ? <><p className="text-sm">Valitse kouluttaja, kun hän on tiedossa. Myynti luovutti koulutuksen ilman nimettyä kouluttajaa.</p>{trainerPicker}</> : early('trainer')}
+            : !mine ? (at('trainer').current && waitingOwner) : at('trainer').current ? <><p className="text-sm">Valitse kouluttaja, kun hän on tiedossa.</p>{trainerPicker}</> : early('trainer')}
+        </StepRow>
+        <StepRow {...at('sessions')} summary={at('sessions').done ? sessionsDone : undefined}>
+          {at('sessions').done ? (mine && <details className="text-sm"><summary className="cursor-pointer text-xs text-muted-foreground">Muuta toteutuskertoja</summary><div className="mt-2"><SessionsStep key={snap.id} snap={snap} orderId={row.order_id} busy={busy} run={run} idPrefix={fid('sessions')} /></div></details>)
+            : !mine ? (at('sessions').current && waitingOwner) : at('sessions').current ? <><p className="text-sm">Sovi asiakkaan ja kouluttajan kanssa jokaisen toteutuskerran päivä ja kellonajat. Rivit on esitäytetty tarjouksen tiedoista – tarkista, täydennä ja tallenna. Voit tallentaa keskeneräisenä; vaihe valmistuu, kun jokaisella rivillä on päivä ja kellonajat.</p><SessionsStep key={snap.id} snap={snap} orderId={row.order_id} busy={busy} run={run} idPrefix={fid('sessions')} /></> : early('sessions')}
         </StepRow>
         <StepRow {...at('capacity')} summary={at('capacity').done ? `Kapasiteetti hyväksytty${participantCount ? ` – ${participantCount} osallistujaa` : ''}.` : undefined}>
-          {at('capacity').done ? (mine && deferred && <details className="text-sm"><summary className="cursor-pointer text-xs text-muted-foreground">Muuta osallistujamäärää</summary><div className="mt-2"><CompanyCapacityPanel compact programmeId={snap.id} onChanged={refresh} /></div></details>)
+          {at('capacity').done ? (mine && <details className="text-sm"><summary className="cursor-pointer text-xs text-muted-foreground">Muuta osallistujamäärää</summary><div className="mt-2"><CompanyCapacityPanel compact programmeId={snap.id} onChanged={refresh} /></div></details>)
             : !mine ? (at('capacity').current && waitingOwner) : at('capacity').current ? <><p id={fid('capacity')} tabIndex={-1} className="text-sm">Kirjoita osallistujamäärä ja paina <strong>Tallenna ja hyväksy kapasiteetti</strong>. Muuta ei tarvita, ellei koulutuksessa käytetä koneita.</p><CompanyCapacityPanel compact programmeId={snap.id} onChanged={refresh} /></> : early('capacity')}
         </StepRow>
         {notifyTask && <StepRow {...at('notify')} summary={at('notify').done ? 'Asiakkaalle on ilmoitettu kouluttaja ja tehtävä on kuitattu.' : undefined}>
@@ -249,7 +258,7 @@ function HandoffCard({ item, mine, refresh, team }: { item: any; mine: boolean; 
         </StepRow>}
         <StepRow {...at('prepare')}>
           {!prepareHref ? <p className="text-sm text-muted-foreground">Toteutusta ei löydy tälle tilaukselle.</p> : at('prepare').current ? <>
-            <p className="text-sm">Luovutus on valmis. Seuraavaksi lisätään opetuskerrat ja kouluttajat koulutuskortilla.</p>
+            <p className="text-sm">Luovutus on valmis. Sovitut toteutuskerrat näkyvät koulutuskortilla sessioina; varaa niille kouluttajat ja hoida valmistelutehtävät.</p>
             <Button id={fid('prepare')} onClick={() => navigate(prepareHref)}>Avaa koulutuksen valmistelu<ArrowRight className="ml-2 h-4 w-4" /></Button></> : mine ? early('prepare') : null}
         </StepRow>
       </ol>
@@ -259,6 +268,7 @@ function HandoffCard({ item, mine, refresh, team }: { item: any; mine: boolean; 
       <summary className="cursor-pointer font-semibold text-keuda-blue">Ohjelma ja luovutuksen tiedot</summary>
       <div className="mt-3 space-y-3">
         <div>{snap.responsible_trainer_id ? <WorkspacePerson person={team.find(t => t.id === snap.responsible_trainer_id) ?? { id: snap.responsible_trainer_id }} name={trainerName} role="Vastuukouluttaja" /> : <Badge variant="outline">Vastuukouluttaja nimeämättä</Badge>}</div>
+        <p><span className="text-muted-foreground">Ajankohta: </span>{programmeWindow(snap.programme)}{typeof snap.programme?.plannedSessions === 'number' ? ` · ${snap.programme.plannedSessions} toteutuskertaa` : ''}{typeof snap.programme?.plannedParticipants === 'number' ? ` · noin ${snap.programme.plannedParticipants} osallistujaa` : ''}</p>
         <p className="whitespace-pre-wrap">{snap.programme?.text}</p>
         {snap.promises && <p><span className="text-muted-foreground">Asiakkaalle luvattu: </span>{snap.promises}</p>}
         <div><div className="flex items-center justify-between text-xs"><span>Aloitusvalmius</span><span>{snap.readiness.ready ? 'Valmis' : `${missing.length} puutetta`}{crit.length ? ` · kriittiset ${doneN}/${crit.length}` : ''}</span></div>
@@ -272,4 +282,24 @@ function HandoffCard({ item, mine, refresh, team }: { item: any; mine: boolean; 
       </div>
     </details>
   </article>;
+}
+
+/** Production (or the seller) agrees the session rows; saving keeps the approvals and the handoff on the new revision. */
+function SessionsStep({ snap, orderId, busy, run, idPrefix }: { snap: any; orderId: string; busy: boolean; run: (fn: () => Promise<unknown>, ok: string) => Promise<void>; idPrefix: string }) {
+  const saved = readSessions(snap.programme?.sessions);
+  const [rows, setRows] = useState<SessionRow[]>(() => { if (saved) return saved; const one = sessionFromWindow(local(snap.programme?.startsAt), local(snap.programme?.endsAt)); return one.length ? one : sessionsFromOffer(snap.programme?.text).rows; });
+  const [initial] = useState(rows);
+  const changed = JSON.stringify(storeSessions(rows)) !== JSON.stringify(storeSessions(initial));
+  const clearDirty = useUnsavedChanges(changed);
+  const open = openSessions(rows);
+  const nothingNew = !!saved && !changed;
+  return <div className="space-y-3">
+    <SessionsPanel rows={rows} onChange={setRows} idPrefix={idPrefix} proposed={!saved && !changed} orderId={orderId} />
+    <div className="flex flex-wrap items-center gap-2">
+      <StepButton id={idPrefix} busy={busy} missing={[...(nothingNew ? [sessionsPending(snap.readiness.missing) ? 'Täytä avoimille riveille päivä ja kellonajat – muutoksia ei ole vielä tehty' : 'Toteutuskerrat on jo tallennettu – muuta rivejä ennen tallennusta'] : []), ...(rows.length ? [] : ['Vähintään yksi toteutuskerta – paina Lisää toteutuskerta']), ...sessionGaps(rows, sessionFieldId(idPrefix))]}
+        onRun={() => run(async () => { await workflow.saveSessions(snap.id, storeSessions(rows)); clearDirty(); }, open ? `Toteutuskerrat tallennettu – ${open} vielä sopimatta` : 'Toteutuskerrat tallennettu ja luettu takaisin')}><Save className="mr-2 h-4 w-4" />Tallenna toteutuskerrat</StepButton>
+      {changed && <Button type="button" variant="ghost" disabled={busy} onClick={() => setRows(initial)}>Peruuta muutokset</Button>}
+    </div>
+    {open > 0 && <p className="text-xs text-muted-foreground">{open} toteutuskertaa on vielä sopimatta. Koulutusta ei voi käynnistää ennen kuin jokaisella on päivä ja kellonajat.</p>}
+  </div>;
 }

@@ -1,15 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { attachGaps, capacityPending, deferredHandoffGaps, handoffGaps, programmeApproveGaps, programmeSaveGaps } from './stepChecks';
+import { attachGaps, capacityPending, deferredHandoffGaps, handoffGaps, productionHandoffGaps, programmeApproveGaps, programmeSaveGaps, sessionsPending } from './stepChecks';
 
 const labels = (g: { label: string }[]) => g.map(x => x.label);
-const full = { text: 'Ohjelma', start: '2027-01-28T13:00', end: '2027-01-28T15:00', receiver: 'r', trainer: 't' };
+const full = { text: 'Ohjelma', start: '2027-01-28', end: '2027-01-28', receiver: 'r', trainer: 't' };
 
 describe('step buttons name what is missing', () => {
   it('saving the programme lists every empty field', () => {
     expect(programmeSaveGaps(full)).toEqual([]);
     expect(labels(programmeSaveGaps({ text: ' ', start: '', end: '', receiver: '', trainer: '' })))
-      .toEqual(['Tuotantovastaava', 'Alkamisaika', 'Päättymisaika', 'Ohjelman sisältö']);
-    expect(labels(programmeSaveGaps({ ...full, end: full.start }))).toEqual(['Päättymisajan on oltava alkamisajan jälkeen']);
+      .toEqual(['Tuotantovastaava', 'Alkamispäivä', 'Päättymispäivä', 'Ohjelman sisältö']);
+    expect(labels(programmeSaveGaps({ ...full, end: '2027-01-27' }))).toEqual(['Päättymispäivä ei voi olla ennen alkamispäivää']);
+    expect(programmeSaveGaps({ ...full, plannedSessions: '12', plannedParticipants: '' })).toEqual([]);
+    expect(labels(programmeSaveGaps({ ...full, plannedSessions: 'neljä' }))[0]).toContain('Toteutuskertojen määrä');
+  });
+  it('handing off needs only the approved content and a confirmed order – not trainer, sessions or capacity', () => {
+    const ok = { approved: true, unsaved: false, missing: ['capacity_unapproved', 'sessions_unscheduled', 'handoff_not_accepted'], orderCount: 1, order: 'o', template: 't', attached: false };
+    expect(productionHandoffGaps(ok)).toEqual([]);
+    expect(labels(productionHandoffGaps({ ...ok, approved: false }))).toEqual(['Ohjelman hyväksyntä (Hyväksy ohjelma)']);
+    expect(labels(productionHandoffGaps({ ...ok, orderCount: 0, order: '' }))[0]).toContain('Vahvistettu tilaus');
+    expect(labels(productionHandoffGaps({ ...ok, template: '' }))).toEqual(['Toteutuspohja']);
+    expect(productionHandoffGaps({ ...ok, template: '', attached: true })).toEqual([]);
+    expect(sessionsPending(['sessions_unscheduled'])).toBe(true); expect(sessionsPending(['capacity_unapproved'])).toBe(false);
   });
   it('approving needs a review note, saved changes and no programme defects', () => {
     expect(programmeApproveGaps({ note: 'Tarkistettu', unsaved: false, missing: ['programme_unapproved', 'capacity_unapproved'] })).toEqual([]);

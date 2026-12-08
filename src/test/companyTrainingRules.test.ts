@@ -15,7 +15,7 @@ describe('Ohjelmakopion tarkistukset',()=>{
   it('nostaa vuoden 2025 tarkistettavaksi vuoden 2026 luonnoksessa',()=>expect(programmeReview(old,{...target,text:'Vuoden 2025 ohjelma'})).toContain('old_year'));
   it('nostaa vanhan kouluttajan tarkistettavaksi',()=>expect(programmeReview(old,{...target,text:'TESTI Vanha'})).toContain('old_trainer'));
   it('tarkistaa klo 9–14 Helsinki-ajassa eikä UTC-ajassa',()=>expect(programmeReview(old,{...target,text:'klo 9–14'})).toEqual([]));
-  it('tunnistaa ristiriitaisen klo 9–13',()=>expect(programmeReview(old,{...target,text:'klo 9–13'})).toContain('conflicting_clock'));
+  it('ei vertaa ohjelmatekstin kellonaikoja alku- ja loppuaikaan',()=>expect(programmeReview(old,{...target,text:'klo 9–13'})).toEqual([]));
   it('kopioi vain ohjelman eikä osallistujia, läsnäoloa tai hyväksyntää',()=>{
     const copy=copyProgramme({...old,participants:['private'],approvedAt:'old',attendance:['old']} as Programme,target);
     expect(copy.state).toBe('draft');expect(copy.sourceVersion).toBe('2025-1');
@@ -46,5 +46,5 @@ describe('Kapasiteetin valmistelusäännöt, eivät nykykannan valmiusportti',()
 describe('Lähdemäärittelyn kopioitumisriskit synteettisin nimin',()=>{
   it('vanhan asiakkaan lyhenne nousee tarkistettavaksi',()=>expect(programmeReview({...old,customerAliases:['V&O']},{...target,text:'V&O ohjelma'})).toContain('old_customer'));
   it('väärä 2.4.2025-päivä nousee tarkistettavaksi',()=>expect(programmeReview(old,{...target,text:'Ohjelma 2.4.2025'})).toContain('old_year'));
-  it('kierroksen 8.30 aloitus ennen klo 9 alkua nousee tarkistettavaksi',()=>expect(programmeReview(old,{...target,text:'Rasti klo 8.30'})).toContain('conflicting_clock'));
+  it('kierroksen 8.30 aloitus ei estä hyväksyntää',()=>expect(programmeReview(old,{...target,text:'Rasti klo 8.30'})).toEqual([]));
 });

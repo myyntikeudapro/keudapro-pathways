@@ -3585,6 +3585,7 @@ export type Database = {
           id: string
           location: string | null
           offering_schedule_key: string | null
+          programme_session_key: string | null
           provider_name: string | null
           region: string | null
           seq: number
@@ -3600,6 +3601,7 @@ export type Database = {
           id?: string
           location?: string | null
           offering_schedule_key?: string | null
+          programme_session_key?: string | null
           provider_name?: string | null
           region?: string | null
           seq: number
@@ -3614,6 +3616,7 @@ export type Database = {
           id?: string
           location?: string | null
           offering_schedule_key?: string | null
+          programme_session_key?: string | null
           provider_name?: string | null
           region?: string | null
           seq?: number
@@ -4213,6 +4216,15 @@ export type Database = {
         Args: { p_id: string; p_order: string; p_reason: string }
         Returns: undefined
       }
+      company_handoff_to_production: {
+        Args: {
+          p_id: string
+          p_message?: string
+          p_order: string
+          p_template: string
+        }
+        Returns: undefined
+      }
       company_is_owner: { Args: { p_table: unknown }; Returns: boolean }
       company_latest: {
         Args: { p_id: string }
@@ -4316,6 +4328,15 @@ export type Database = {
         }
       }
       company_resource_defects: { Args: { p_id: string }; Returns: string[] }
+      company_session_defects: {
+        Args: { p_programme: Json }
+        Returns: string[]
+      }
+      company_sessions_save: {
+        Args: { p_id: string; p_sessions: Json }
+        Returns: string
+      }
+      company_sync_sessions: { Args: { p_id: string }; Returns: undefined }
       crm_ai_import_consume: { Args: { p_user: string }; Returns: boolean }
       crm_approve_offer_checked: {
         Args: { p_draft: Json; p_expected: number; p_version: string }

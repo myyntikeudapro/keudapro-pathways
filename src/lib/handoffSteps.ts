@@ -1,7 +1,7 @@
-import { capacityPending, type StepGap } from './stepChecks';
+import { capacityPending, sessionsPending, type StepGap } from './stepChecks';
 
 /** The production side of a handoff as one linear checklist. Display only – the server checks stay the authority. */
-export type HandoffStepKey = 'receive' | 'trainer' | 'capacity' | 'notify' | 'prepare';
+export type HandoffStepKey = 'receive' | 'trainer' | 'sessions' | 'capacity' | 'notify' | 'prepare';
 export type HandoffStep = { key: HandoffStepKey; label: string; action: string; done: boolean };
 export type HandoffStepsInput = {
   state: string; trainerId?: string | null; missing: string[];
@@ -10,7 +10,7 @@ export type HandoffStepsInput = {
 };
 
 export const HANDOFF_STAGE: Record<HandoffStepKey, string> = {
-  receive: 'Odottaa vastaanottoa', trainer: 'Kouluttaja nimeämättä', capacity: 'Osallistujamäärä ja kapasiteetti hyväksymättä',
+  receive: 'Odottaa vastaanottoa', trainer: 'Kouluttaja nimeämättä', sessions: 'Toteutuskerrat sopimatta', capacity: 'Osallistujamäärä ja kapasiteetti hyväksymättä',
   notify: 'Asiakkaalle ilmoittamatta', prepare: 'Luovutus valmis – jatka valmisteluun',
 };
 
@@ -18,6 +18,7 @@ export function handoffSteps(i: HandoffStepsInput): { steps: HandoffStep[]; curr
   const steps: HandoffStep[] = [
     { key: 'receive', label: 'Vastaanotto', action: 'Vastaanota luovutus', done: i.state === 'accepted' },
     { key: 'trainer', label: 'Kouluttaja', action: 'Nimeä kouluttaja', done: !!i.trainerId },
+    { key: 'sessions', label: 'Toteutuskerrat', action: 'Sovi toteutuskerrat: päivät ja kellonajat', done: !sessionsPending(i.missing) },
     { key: 'capacity', label: 'Osallistujamäärä', action: 'Aseta osallistujamäärä ja hyväksy kapasiteetti', done: !!i.trainerId && !capacityPending(i.missing) },
     ...(i.notifyTask ? [{ key: 'notify' as const, label: 'Asiakasviesti', action: 'Ilmoita asiakkaalle ja kuittaa', done: i.notifyTask.done }] : []),
     { key: 'prepare', label: 'Valmistelu', action: 'Avaa koulutuksen valmistelu', done: false },
