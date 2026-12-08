@@ -11,7 +11,7 @@ import { PKS_COACH_ENABLED, PKS_COACH_ID } from "@/data/coachRegistry";
 import photo from "@/assets/tyohonvalmennus-pks.jpg.asset.json";
 import brochureFi from "@/assets/tyohonvalmennus-pks-esite-fi.pdf.asset.json";
 import brochureSv from "@/assets/tyohonvalmennus-pks-esite-sv.pdf.asset.json";
-import brochureEn from "@/assets/tyohonvalmennus-pks-esite-en.pdf.asset.json";
+import brochureEn from "@/assets/tyohonvalmennus-pks-esite-en-paivitetty.pdf.asset.json";
 import cvPhoto from "@/assets/pks-cv-osaaminen.jpg";
 import applicationPhoto from "@/assets/pks-tyohakemus.jpg";
 import interviewPhoto from "@/assets/pks-tyohaastattelu.jpg";
