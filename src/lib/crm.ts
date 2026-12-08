@@ -68,9 +68,13 @@ export function pipelineStage(lead: Lead, offers: PipelineOffer[] = []) {
   if (offers.some(o => o.lead_id === lead.id && ['draft', 'sent', 'accepted'].includes(o.status))) return 'kartoitus tehty';
   return lead.status === 'kartoitus tehty' ? 'kartoitus tehty' : lead.status === 'yhteydessä' ? 'yhteydessä' : 'uusi';
 }
+/** The closed column lists newest first and shows this many before "Lisää". */
+export const CLOSED_VISIBLE = 5;
+const closedAt = (l: Lead) => l.sale_closed_at ?? l.updated_at ?? l.created_at ?? '';
 export function pipelineColumns(leads: Lead[], offers: PipelineOffer[] = []) {
   return PIPELINE_COLUMNS.map(c => {
     const items = leads.filter(l => pipelineStage(l, offers) === c.key);
+    if (c.key === 'suljettu') items.sort((a, b) => closedAt(b).localeCompare(closedAt(a)));
     return { ...c, items, count: items.length, total: items.reduce((s, l) => s + Number(l.deal_value ?? 0), 0) };
   });
 }

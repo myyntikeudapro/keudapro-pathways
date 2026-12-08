@@ -21,4 +21,8 @@ describe('pipelineColumns', () => {
     const cols = pipelineColumns([l('uusi', null, 'a')], [{ lead_id: 'a', status: 'rejected' }]);
     expect(cols.find(c => c.key === 'uusi')?.count).toBe(1);
   });
+  it('lists closed deals newest first', () => {
+    const cols = pipelineColumns([{ ...l('koulutukseen', 1, 'old'), sale_closed_at: '2026-11-01T10:00:00Z' }, { ...l('koulutukseen', 1, 'new'), sale_closed_at: '2026-12-08T10:00:00Z' }] as Lead[]);
+    expect(cols.find(c => c.key === 'suljettu')?.items.map(x => x.id)).toEqual(['new', 'old']);
+  });
 });
