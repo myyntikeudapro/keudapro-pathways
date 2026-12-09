@@ -16,13 +16,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
-import { ArrowRight, Plus, Save, Check, Undo2, Trash2, Pencil } from 'lucide-react';
+import { ArrowRight, Save, Check, Undo2, Pencil } from 'lucide-react';
 import { listTrainerProgrammes, companyWorkflow, companyErrorText, buildCapacity, readinessLabel, programmeWindow, type CapacityStationInput, type CapacitySlotInput, type CompanySnapshot } from '@/lib/companyTrainingWorkflow';
 import { helsinkiLocal as local } from '@/lib/helsinkiTime';
 import { readSessions, sessionFromWindow, sessionGaps, sessionLabel, sessionsFromOffer, sessionSummary, openSessions, storeSessions, type SessionRow } from '@/lib/programmeSessions';
 import { sessionsPending } from '@/lib/stepChecks';
 import { SessionsPanel, sessionFieldId } from './SessionsPanel';
 import { QuickAddTrainer } from './QuickAddTrainer';
+import { TrainingResources, TrainingTrainers } from './TrainingTeam';
 import { registeredTrainerOptions } from '@/lib/registeredTrainers';
 
 const db = supabase as any;
@@ -85,7 +86,6 @@ function CapacityForm({ snap, onSaved, reload, canSave = true, onBehalf = false,
   const capacityHref = isEditor && caseId ? salesTaskHref(caseId, 'capacity') : `/admin/tuotanto?${new URLSearchParams({ ohjelma: snap.id, tehtava: 'capacity' })}`;
   const cap = (snap.capacity ?? {}) as any;
   const trainerId: string = cap.responsibleTrainerId ?? '';
-  const machines: string[] = (Array.isArray((snap as any).resources) ? (snap as any).resources : Array.isArray((snap as any).resource_plan) ? (snap as any).resource_plan : []).map((r: any) => String(r.resourceId)).filter(Boolean);
   // An unsaved capacity starts from the participant count the customer was offered; it stays a visible, editable proposal.
   const offered = Array.isArray(cap.participantIds) && cap.participantIds.length ? null : plannedParticipants((snap as any).programme?.text);
   const [participants, setParticipants] = useState<number>(Array.isArray(cap.participantIds) && cap.participantIds.length ? cap.participantIds.length : offered ?? 0);
@@ -100,12 +100,7 @@ function CapacityForm({ snap, onSaved, reload, canSave = true, onBehalf = false,
   const cancel = () => { setParticipants(initial.participants); setStations(initial.stations); setSlots(initial.slots); setEditing(false); };
   const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [result, setResult] = useState('');
   const run = async (fn: () => Promise<unknown>, ok: string) => { setBusy(true); setError(''); setResult(''); try { await fn(); setResult(ok); } catch (e) { setError(companyErrorText(e)); } finally { setBusy(false); } };
-  const pIds = Array.from({ length: Math.max(0, participants) }, (_, i) => `p${i + 1}`);
-  const setSt = (i: number, patch: Partial<CapacityStationInput>) => setStations(stations.map((s, j) => j === i ? { ...s, ...patch } : s));
-  const setSl = (i: number, patch: Partial<CapacitySlotInput>) => setSlots(slots.map((s, j) => j === i ? { ...s, ...patch } : s));
   const num = (v: string) => Number(v.replace(',', '.'));
-  const s0Machine = (ids?: string[]) => ids?.[0] ?? '';
-  const shortId = (m: string) => `Kone ${m.slice(-4)}`;
   const capacityMissing = snap.readiness.missing.filter(m => !['handoff_not_accepted', 'preparation_tasks_open', 'blockers_open', 'confirmed_order_delivery_missing', 'programme_unapproved'].includes(m));
   const capacityDone = !snap.readiness.missing.some(m => ['capacity_unapproved', 'capacity_shape', 'capacity_empty', 'stale_approval'].includes(m));
   const pid = `ct-participants-${snap.id}`;
@@ -117,37 +112,11 @@ function CapacityForm({ snap, onSaved, reload, canSave = true, onBehalf = false,
     <div className="flex flex-wrap items-center gap-2 text-sm"><Badge variant="outline">Revisio {snap.revision}</Badge><span>{programmeWindow(snap.programme)}</span></div>
     <div className="text-sm"><WorkspacePerson person={{ id: trainerId }} name={snap.programme?.trainers?.[0] ?? "Vastuukouluttaja"} role="Vastuukouluttaja" /></div><p className="whitespace-pre-wrap text-sm">{snap.programme?.text}</p>
     </>}
-    <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-semibold">Osallistujat ja kapasiteetti</h4><Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}><Pencil className="mr-2 h-4 w-4" />Muokkaa tietoja</Button></div>
+    <div className="flex flex-wrap items-center justify-between gap-2"><h4 className="text-sm font-semibold">Osallistujamäärä ja lisäresurssit</h4><Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}><Pencil className="mr-2 h-4 w-4" />Muokkaa tietoja</Button></div>
     {sourceCount !== null && sourceCount !== participants && sourceCount !== keepCount && <div className="space-y-2 border-l-2 border-primary pl-3 text-sm"><p>Ohjelmassa osallistujamäärä on {sourceCount}, kapasiteetissa {participants || 'ei täytetty'}. Nykyistä määrää ei ole muutettu.</p><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" size="sm" onClick={() => { setEditing(true); setParticipants(sourceCount); }}>Ota ohjelman määrä</Button><Button type="button" variant="ghost" size="sm" onClick={() => setKeepCount(sourceCount)}>Säilytä kapasiteetin määrä</Button></div></div>}
     <fieldset disabled={!editing} className="space-y-3"><div className="max-w-[16rem]"><label htmlFor={pid} className="text-sm font-medium">Osallistujamäärä</label><Input id={pid} type="number" inputMode="numeric" min={1} max={500} placeholder="esim. 20" value={participants || ''} onChange={e => setParticipants(Math.trunc(num(e.target.value)) || 0)} /><p className="mt-1 text-xs text-muted-foreground">{offered && participants === offered ? 'Ehdotus: tarjouksessa asiakkaalle kerrottu osallistujamäärä. Muuta, jos määrä on tarkentunut.' : 'Arvio riittää, jos tarkka määrä ei ole vielä tiedossa.'}</p></div>
-    <details open={stations.length > 0 || slots.length > 0 || undefined} className="rounded-md border p-2"><summary className="cursor-pointer text-sm">Rastit ja harjoitusvuorot – vain konekoulutuksissa (valinnainen)</summary><div className="mt-3 space-y-4">
-    <div className="space-y-2"><h3 className="text-sm font-semibold">Rastit (valinnainen)</h3>
-      {stations.length === 0 && <p className="text-xs text-muted-foreground">Ei rasteja – sopii tekoäly- ja yleiskoulutuksiin, joissa ei käytetä koneita.</p>}
-      {stations.map((s, i) => <div key={i} className="grid gap-2 rounded border p-2 sm:grid-cols-7">
-        <Input aria-label={`Rasti ${i + 1} tunnus`} value={s.id} onChange={e => setSt(i, { id: e.target.value })} />
-        <select aria-label={`Rasti ${i + 1} pakollisuus`} className="h-10 rounded-md border border-input bg-background px-2 text-sm" value={s.requirement} onChange={e => setSt(i, { requirement: e.target.value as any })}><option value="required">Pakollinen</option><option value="optional">Valinnainen</option></select>
-        <Input aria-label={`Rasti ${i + 1} ohjattu min`} title="Ohjattu aika (min)" inputMode="numeric" value={s.guidedMinutes} onChange={e => setSt(i, { guidedMinutes: num(e.target.value) })} />
-        <Input aria-label={`Rasti ${i + 1} siirtymä min`} title="Siirtymä (min)" inputMode="numeric" value={s.transitionMinutes} onChange={e => setSt(i, { transitionMinutes: num(e.target.value) })} />
-        <Input aria-label={`Rasti ${i + 1} rinnakkain`} title="Turvallisesti rinnakkain" inputMode="numeric" value={s.safeParallel} onChange={e => setSt(i, { safeParallel: num(e.target.value) })} />
-        <Input aria-label={`Rasti ${i + 1} per kouluttaja`} title="Osallistujia per kouluttaja" inputMode="numeric" value={s.participantsPerTrainer} onChange={e => setSt(i, { participantsPerTrainer: num(e.target.value) })} />
-        <div className="flex flex-wrap items-center gap-2 text-xs">{machines.map(m => <label key={m} className="flex items-center gap-1"><input type="checkbox" checked={s.machineIds.includes(m)} onChange={e => setSt(i, { machineIds: e.target.checked ? [...s.machineIds, m] : s.machineIds.filter(x => x !== m) })} />{shortId(m)}</label>)}<Button size="icon" variant="ghost" aria-label={`Poista rasti ${i + 1}`} onClick={() => setStations(stations.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button></div>
-      </div>)}
-      <p className="text-xs text-muted-foreground">Sarakkeet: tunnus · pakollisuus · ohjattu aika min · siirtymä min · turvallisesti rinnakkain · osallistujia per kouluttaja · koneet</p>
-      <Button size="sm" variant="outline" onClick={() => setStations([...stations, { id: `s${stations.length + 1}`, requirement: 'required', guidedMinutes: 60, transitionMinutes: 0, safeParallel: 1, participantsPerTrainer: 1, machineIds: [] }])}><Plus className="mr-1 h-4 w-4" />Lisää rasti</Button>
-    </div>
-    <div className="space-y-2"><h3 className="text-sm font-semibold">Harjoitusvuorot</h3>
-      {slots.map((s, i) => <div key={i} className="grid gap-2 sm:grid-cols-6">
-        <select aria-label={`Vuoro ${i + 1} rasti`} className="h-10 rounded-md border border-input bg-background px-2 text-sm" value={s.stationId} onChange={e => setSl(i, { stationId: e.target.value })}><option value="">Rasti</option>{stations.map(st => <option key={st.id} value={st.id}>{st.id}</option>)}</select>
-        <select aria-label={`Vuoro ${i + 1} osallistuja`} className="h-10 rounded-md border border-input bg-background px-2 text-sm" value={s.participantId} onChange={e => setSl(i, { participantId: e.target.value })}><option value="">Osallistuja</option>{pIds.map(p => <option key={p} value={p}>{p}</option>)}</select>
-        <select aria-label={`Vuoro ${i + 1} kone`} className="h-10 rounded-md border border-input bg-background px-2 text-sm" value={s.machineId} onChange={e => setSl(i, { machineId: e.target.value })}><option value="">Ei konetta</option>{machines.map(m => <option key={m} value={m}>{shortId(m)}</option>)}</select>
-        <Input aria-label={`Vuoro ${i + 1} alkaa`} type="datetime-local" value={s.startsAt} onChange={e => setSl(i, { startsAt: e.target.value })} />
-        <Input aria-label={`Vuoro ${i + 1} päättyy`} type="datetime-local" value={s.endsAt} onChange={e => setSl(i, { endsAt: e.target.value })} />
-        <Button size="icon" variant="ghost" aria-label={`Poista vuoro ${i + 1}`} onClick={() => setSlots(slots.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>
-      </div>)}
-      <Button size="sm" variant="outline" onClick={() => setSlots([...slots, { stationId: stations[0]?.id ?? '', participantId: 'p1', machineId: s0Machine(stations[0]?.machineIds), startsAt: local(snap.programme?.startsAt), endsAt: local(snap.programme?.endsAt) }])}><Plus className="mr-1 h-4 w-4" />Lisää vuoro</Button>
-    </div>
-    </div></details>
     </fieldset>
+    {isEditor && !compact && <TrainingResources caseId={caseId} />}
     {capacityDone && <p className="text-sm font-medium text-primary">✓ Kapasiteetti on hyväksytty tälle ohjelmaversiolle.</p>}
     {!compact && capacityMissing.length > 0 && <div><h3 className="text-sm font-semibold">Vielä tekemättä</h3><Missing items={capacityMissing} /></div>}
     {onBehalf && <p className="rounded-md border bg-muted/50 p-2 text-xs">Hyväksyt tuotannon vastuuhenkilönä <strong>kouluttajan puolesta</strong>. Hyväksyntä tallentuu omalla nimelläsi, ja kouluttaja voi myöhemmin päivittää kapasiteetin itse.</p>}
@@ -231,7 +200,7 @@ function HandoffCard({ item, mine, refresh, team }: { item: any; mine: boolean; 
     <StepButton id={fid('notify')} busy={busy} missing={before('notify')} onRun={() => run(async () => { const r = await db.from('prod_tasks').update({ completed_at: new Date().toISOString() }).eq('id', notifyTask.id).select('id'); if (r.error || !r.data?.length) throw new Error('task_update_failed'); }, 'Asiakasviesti kuitattu tehdyksi')}><Check className="mr-2 h-4 w-4" />Kuittaa: asiakkaalle ilmoitettu</StepButton></>;
   const waitingOwner = <p className="text-sm text-muted-foreground">Odottaa tuotantovastaavaa{ownerEmail ? ` (${ownerEmail})` : ''}. Vain hän voi tehdä tämän vaiheen.</p>;
   const trainerPicker = <div className="space-y-2"><div className="flex flex-wrap items-end gap-2"><div className="min-w-0 basis-56 flex-1"><label htmlFor={fid('trainer')} className="text-sm font-medium">Vastuukouluttaja</label><select id={fid('trainer')} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={pickedTrainer} onChange={e => setTrainer(e.target.value)}><option value="">Valitse kouluttaja</option>{trainerOptions.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}{pickedTrainer && !trainerOptions.some(t => t.id === pickedTrainer) && <option value={pickedTrainer}>{snap.programme?.trainers?.[0] ?? 'Valittu kouluttaja'}</option>}</select></div>
-    <QuickAddTrainer disabled={busy} onAdded={id => { setTrainer(id); setResult('Kouluttaja tallennettu rekisteriin ja valittu. Vahvista nimeäminen koulutukselle.'); }} />
+    <QuickAddTrainer label="Uusi henkilö rekisteriin" disabled={busy} onAdded={id => { setTrainer(id); setResult('Kouluttaja tallennettu rekisteriin ja valittu. Vahvista nimeäminen koulutukselle.'); }} />
     <StepButton busy={busy} variant={snap.responsible_trainer_id ? 'outline' : 'default'} missing={[...before('trainer'), ...(!pickedTrainer ? [{ label: 'Vastuukouluttaja – valitse kouluttaja listasta', focus: fid('trainer') }] : pickedTrainer === snap.responsible_trainer_id ? [{ label: 'Tämä kouluttaja on jo nimetty – valitse toinen, jos haluat vaihtaa', focus: fid('trainer') }] : [])]} onRun={() => run(async () => { await workflow.assignTrainer(snap.id, pickedTrainer); setTrainer(''); }, 'Kouluttaja nimetty ja luettu takaisin')}><Check className="mr-2 h-4 w-4" />{snap.responsible_trainer_id ? 'Vaihda kouluttaja' : 'Nimeä kouluttaja'}</StepButton></div>{trainers.isError && <p role="alert" className="text-sm text-destructive">Kouluttajarekisteriä ei voitu lukea. Yritä uudelleen avaamalla näkymä.</p>}</div>;
   return <article data-flow-task={`handoff-${row.id}`} className="space-y-3 rounded border p-3">
     <div className="flex flex-wrap items-center gap-2"><strong>{delivery?.title ?? 'Toteutus'}</strong><Badge variant="outline">Revisio {row.company_revision}</Badge><Badge variant={row.company_state === 'accepted' ? 'default' : returned ? 'destructive' : 'secondary'}>{state}</Badge>{snap.readiness.ready ? <Badge>Aloitusvalmis</Badge> : null}</div>
@@ -255,6 +224,7 @@ function HandoffCard({ item, mine, refresh, team }: { item: any; mine: boolean; 
         <StepRow {...at('trainer')} summary={at('trainer').done ? <WorkspacePerson person={team.find(t => t.id === snap.responsible_trainer_id) ?? { id: snap.responsible_trainer_id }} name={trainerName} role="Vastuukouluttaja" /> : undefined}>
           {at('trainer').done ? (mine && deferred && <details className="text-sm"><summary className="cursor-pointer text-xs text-muted-foreground">Vaihda kouluttaja</summary><div className="mt-2">{trainerPicker}</div><p className="mt-1 text-xs text-muted-foreground">Vaihto luo ohjelmasta uuden version, ja kapasiteetti hyväksytään sille uudelleen.</p></details>)
             : !mine ? (at('trainer').current && waitingOwner) : at('trainer').current ? <><p className="text-sm">Valitse kouluttaja, kun hän on tiedossa. Jos kouluttaja ei ole vielä selvillä, voit sopia koulutuskerrat ensin.</p>{trainerPicker}</> : later('trainer', trainerPicker)}
+          {row.company_state === 'accepted' && <TrainingTrainers caseId={snap.case_lead_id} responsibleId={snap.responsible_trainer_id} responsibleName={trainerName} team={team} canPromote={mine && deferred && !!snap.responsible_trainer_id} onChanged={refresh} />}
         </StepRow>
         <StepRow {...at('sessions')} summary={at('sessions').done ? sessionsDone : undefined}>
           {at('sessions').done ? (mine && <details className="text-sm"><summary className="cursor-pointer text-xs text-muted-foreground">Muuta koulutuskertoja</summary><div className="mt-2"><SessionsStep key={snap.id} snap={snap} orderId={row.order_id} busy={busy} run={run} idPrefix={fid('sessions')} /></div></details>)
@@ -262,7 +232,8 @@ function HandoffCard({ item, mine, refresh, team }: { item: any; mine: boolean; 
         </StepRow>
         <StepRow {...at('capacity')} summary={at('capacity').done ? `Kapasiteetti hyväksytty${participantCount ? ` – ${participantCount} osallistujaa` : ''}.` : undefined}>
           {at('capacity').done ? (mine && <details className="text-sm"><summary className="cursor-pointer text-xs text-muted-foreground">Muuta osallistujamäärää</summary><div className="mt-2"><CompanyCapacityPanel compact programmeId={snap.id} onChanged={refresh} /></div></details>)
-            : !mine ? (at('capacity').current && waitingOwner) : at('capacity').current ? <><p id={fid('capacity')} tabIndex={-1} className="text-sm">Kirjoita osallistujamäärä ja paina <strong>Tallenna ja hyväksy kapasiteetti</strong>. Muuta ei tarvita, ellei koulutuksessa käytetä koneita.</p><CompanyCapacityPanel compact programmeId={snap.id} onChanged={refresh} /></> : later('capacity', <><p id={fid('capacity')} tabIndex={-1} className="text-sm">Kirjoita osallistujamäärä ja paina <strong>Tallenna ja hyväksy kapasiteetti</strong>.</p><CompanyCapacityPanel compact programmeId={snap.id} onChanged={refresh} /></>)}
+            : !mine ? (at('capacity').current && waitingOwner) : at('capacity').current ? <><p id={fid('capacity')} tabIndex={-1} className="text-sm">Kirjoita osallistujamäärä ja paina <strong>Tallenna ja hyväksy kapasiteetti</strong>. Lisäresurssit ovat valinnaisia.</p><CompanyCapacityPanel compact programmeId={snap.id} onChanged={refresh} /></> : later('capacity', <><p id={fid('capacity')} tabIndex={-1} className="text-sm">Kirjoita osallistujamäärä ja paina <strong>Tallenna ja hyväksy kapasiteetti</strong>.</p><CompanyCapacityPanel compact programmeId={snap.id} onChanged={refresh} /></>)}
+          {row.company_state === 'accepted' && <TrainingResources caseId={snap.case_lead_id} />}
         </StepRow>
         {notifyTask && <StepRow {...at('notify')} summary={at('notify').done ? 'Asiakkaalle on ilmoitettu kouluttaja ja tehtävä on kuitattu.' : undefined}>
           {!at('notify').done && (!mine ? (at('notify').current && waitingOwner) : at('notify').current ? notifyBody : later('notify', notifyBody))}

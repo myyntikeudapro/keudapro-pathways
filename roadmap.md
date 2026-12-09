@@ -1,6 +1,12 @@
 ## Kirjausten peruminen (9.12.2026)
 - [x] Toteuman peruminen (henkilökunta; kouluttaja vain oman kirjauksensa), laatupoikkeaman uudelleenavaus; 9 sääntötestiä ja esikatselun tarkistus stubatulla tallennuksella. Oikeaa toteumaa ei peruttu.
-- [ ] Rastit ja lisäresurssit vaiheessa 4: odottaa käyttäjän valintaa (siirto valmisteluun / piilotus / paikalleen)
+
+## Useampi kouluttaja ja lisäresurssit (suunnitelma hyväksytty 9.12.2026)
+- [x] 1) Tietokanta: koulutuksen kouluttajat ja lisäresurssit, lisäys/poisto/vastuun vaihto, varaus koulutuskerroille
+- [x] 2) Yhteinen kouluttajalista: luovutuskortin vaihe 2, myynnin ohjelmalomake, koulutuksen kortin Aikataulu
+- [x] 3) Vaihe 4: rastit ja harjoitusvuorot pois, tilalle lisäresurssit
+- [x] 4) Testit, selaintarkistus, AGENTS.md (tallennukset pysäytetty; oikeaa lisäystä, poistoa tai vastuun vaihtoa ei ajettu palvelimella)
+- [ ] Käyttäjän ensimmäinen oikea lisäys: kouluttaja ja lisäresurssi oikealle koulutukselle
 
 ## Kouluttajan pikalisäys (9.12.2026)
 - [x] Rekisterin pikalisäys ja suora kouluttajavalinta ilman kirjautumistunnusta

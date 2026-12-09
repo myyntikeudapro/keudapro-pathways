@@ -98,6 +98,12 @@ export function nextRevisionInput(input: { caseId: string; current: CompanyStaff
   };
 }
 const COMPANY_ERRORS: Record<string, string> = {
+  COMPANY_TRAINER_DUPLICATE: 'Kouluttaja on jo tällä koulutuksella.',
+  COMPANY_TRAINER_ROLE_INVALID: 'Valitse rooli: kouluttaja tai apukouluttaja.',
+  COMPANY_TEAM_OWNER_REQUIRED: 'Kouluttajia ja lisäresursseja voi muuttaa tapauksen myyjä, tuotannon vastuuhenkilö tai pääkäyttäjä.',
+  COMPANY_RESOURCE_NOT_FOUND: 'Riviä ei enää löydy. Päivitä näkymä.',
+  COMPANY_RESOURCE_KIND_INVALID: 'Valitse lisäresurssin tyyppi.',
+  COMPANY_RESOURCE_TEXT_INVALID: 'Tarkista lisäresurssin tekstit: kuvaus on pakollinen ja enintään 200 merkkiä.',
   VAT_SELECTION_REQUIRED: 'Valitse ALV-käsittely tietoisesti ennen tilauksen vahvistamista.',
   VAT_RATE_INVALID: 'ALV-kanta ei vastaa valittua käsittelyä.',
   VAT_REASON_REQUIRED: 'Kirjoita valitun ALV-käsittelyn peruste.',

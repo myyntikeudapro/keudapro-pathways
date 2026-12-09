@@ -1,3 +1,4 @@
+import { TrainingTrainers } from './TrainingTeam';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { useAuth } from '@/hooks/useAuth';
 import { LeadNextStep } from './CaseNextStep';
@@ -215,6 +216,7 @@ function ProgrammeForm({ defaultReceiver, hasOffer, lead, snapshot, team, orders
       {s ? <><Badge variant="outline">Revisio {s.revision}</Badge><Badge variant={s.state === 'approved' ? 'default' : 'secondary'}>{s.state === 'approved' ? 'Ohjelma hyväksytty' : 'Luonnos'}</Badge>{s.readiness.ready ? <Badge>Aloitusvalmis</Badge> : null}</> : <span className="text-muted-foreground">Ohjelmaa ei ole vielä tallennettu.</span>}
     </div>
     {s && <div className="flex flex-wrap gap-4 text-sm">{[[s.sales_owner_id, "Myyjä"], [s.responsible_trainer_id, "Kouluttaja"], [s.production_owner_id, "Tuotanto"]].map(([id, role]) => <WorkspacePerson key={role} person={(team as Team).find(t => t.id === id)} name={email(id)} role={role} />)}</div>}
+    <TrainingTrainers caseId={lead.id} responsibleId={s?.responsible_trainer_id} responsibleName={s?.programme?.trainers?.[0]} team={team as Team} />
     <fieldset disabled={!editing || !canEdit} className="space-y-3"><div className="grid gap-3 sm:grid-cols-2">
       <div><label className="text-xs text-muted-foreground">Myyjä (asiakkaan vastuuhenkilö)</label><div className="mt-2"><WorkspacePerson person={(team as Team).find(t => t.id === lead.owner_id)} name={email(lead.owner_id)} /></div></div>
       <Pick label="Vastuukouluttaja" value={trainer} onChange={setTrainer} options={options} empty="Kouluttaja avoin – tuotanto nimeää" />

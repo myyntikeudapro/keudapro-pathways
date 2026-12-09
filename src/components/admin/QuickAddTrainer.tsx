@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Plus, Save } from 'lucide-react';
 
-export function QuickAddTrainer({ onAdded, disabled }: { onAdded: (id: string) => void; disabled?: boolean }) {
+export function QuickAddTrainer({ onAdded, disabled, label = 'Lisää kouluttaja' }: { onAdded: (id: string) => void; disabled?: boolean; label?: string }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
@@ -18,12 +18,12 @@ export function QuickAddTrainer({ onAdded, disabled }: { onAdded: (id: string) =
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   return <>
-    <Button type="button" variant="outline" disabled={disabled} onClick={() => { setError(''); setOpen(true); }}><Plus className="mr-2 h-4 w-4" />Lisää kouluttaja</Button>
+    <Button type="button" variant="outline" disabled={disabled} onClick={() => { setError(''); setOpen(true); }}><Plus className="mr-2 h-4 w-4" />{label}</Button>
     <Dialog open={open} onOpenChange={next => { if (!busy) setOpen(next); }}>
       <DialogContent className="ws-dialog max-h-[90dvh] overflow-y-auto">
         <DialogHeader><DialogTitle>Uusi kouluttaja</DialogTitle></DialogHeader>
         <form className="space-y-3" onSubmit={async e => {
-          e.preventDefault(); if (busy || !name.trim()) return;
+          e.preventDefault(); e.stopPropagation(); if (busy || !name.trim()) return;
           setBusy(true); setError('');
           try {
             const { data, error: failure } = await supabase.from('exp_experts').insert({ name: name.trim(), email: email.trim() || null, phone: phone.trim() || null, region: region.trim(), kind, remote_ok: remote, user_id: null }).select('id,user_id,name,status').single();

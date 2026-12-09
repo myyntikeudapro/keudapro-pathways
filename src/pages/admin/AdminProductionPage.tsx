@@ -5,6 +5,7 @@ import { productionNextStep } from '@/lib/workspaceNextStep';
 import { productionTotals } from '@/lib/productionTotals';
 import { useFlowTaskFocus } from '@/hooks/useFlowTaskFocus';
 import { BillingPlanPanel } from '@/components/admin/BillingPlanPanel';
+import { TrainingTeamByProgramme } from '@/components/admin/TrainingTeam';
 import { WorkspaceHeader, headerGhost } from '@/components/admin/WorkspaceHeader';
 import { WorkspaceNav } from "@/components/admin/WorkspaceNav";
 import { AttendancePanel } from '@/components/admin/AttendancePanel';
@@ -311,6 +312,7 @@ function DeliveryDetail({ id, data, team, email, back }: { id: string; data: typ
     {exc.length > 0 && <div className="rounded-xl border border-destructive/40 border-l-4 border-l-destructive bg-ws-risk-light p-4 shadow-card sm:p-5"><h3 className="flex items-center gap-2 text-lg font-semibold text-destructive"><AlertTriangle className="h-5 w-5" />Poikkeamat ({exc.length})</h3><ul className="mt-2 space-y-1.5 text-sm">{exc.map(e => <li key={e.key}><Badge variant="destructive" className="mr-2">{EXCEPTION_LABEL[e.kind]}</Badge>{e.label} <span className="text-xs text-muted-foreground">· <WorkspacePerson person={team.find(m => m.id === e.ownerId)} name={email(e.ownerId)} size="xs" /></span></li>)}</ul></div>}
     </>}
     {show('aikataulu') && <Section open title="Koulutuskerrat ja kouluttajavaraukset">
+      {!d.archived_at && <TrainingTeamByProgramme programmeId={(d as any).company_programme_id} team={team} />}
       <ul className="divide-y text-sm">{sessions.map(x => { const bks = data.bookings.filter(b => b.session_id === x.id && b.status !== 'peruttu'); const held = data.actuals.some(a => a.session_id === x.id && a.held === true); return <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 py-2"><span><strong>{x.seq}. {x.title}</strong> · {dateTime(x.starts_at)}–{dateTime(x.ends_at)}<span className="block text-xs text-muted-foreground">Kouluttaja: {bks.length ? bks.map(b => <WorkspacePerson key={b.id} person={team.find(m => m.id === b.trainer_id)} name={email(b.trainer_id)} size="xs" />) : 'ei varattu'} · Toteuma: {held ? 'kirjattu' : 'ei kirjattu'}</span></span>
         <span className="flex flex-wrap gap-2"><div className="w-full max-w-56"><Choice label="Varaa kouluttaja" value="" onChange={v => act.mutate(() => { const existing = bookingToReuse(data.bookings, x.id, v); return existing ? db.from('prod_trainer_bookings').update({ status: 'varattu' }).eq('id', existing) : db.from('prod_trainer_bookings').insert({ session_id: x.id, trainer_id: v }); })} options={people} /></div>
           {bks.map(b => <Button key={b.id} size="sm" variant="ghost" disabled={act.isPending || held} title={`Peru kouluttajan ${email(b.trainer_id)} varaus`} aria-label={`Peru varaus: ${x.title}, ${email(b.trainer_id)}`} onClick={() => { if (window.confirm('Perutaanko tämä kouluttajavaraus? Voit valita sen jälkeen uuden kouluttajan.')) act.mutate(() => db.from('prod_trainer_bookings').update({ status: 'peruttu' }).eq('id', b.id)); }}><X className="mr-1 h-4 w-4" />Peru varaus</Button>)}

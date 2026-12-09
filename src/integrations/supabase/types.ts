@@ -3846,6 +3846,57 @@ export type Database = {
           },
         ]
       }
+      prod_training_resources: {
+        Row: {
+          added_by: string | null
+          all_sessions: boolean
+          case_lead_id: string
+          created_at: string
+          id: string
+          kind: string
+          label: string
+          note: string | null
+          session_note: string | null
+          trainer_ref: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_by?: string | null
+          all_sessions?: boolean
+          case_lead_id: string
+          created_at?: string
+          id?: string
+          kind: string
+          label: string
+          note?: string | null
+          session_note?: string | null
+          trainer_ref?: string | null
+          updated_at?: string
+        }
+        Update: {
+          added_by?: string | null
+          all_sessions?: boolean
+          case_lead_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          label?: string
+          note?: string | null
+          session_note?: string | null
+          trainer_ref?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prod_training_resources_case_lead_id_fkey"
+            columns: ["case_lead_id"]
+            isOneToOne: false
+            referencedRelation: "booking_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       public_ai_usage: {
         Row: {
           bucket_key: string
@@ -4186,6 +4237,10 @@ export type Database = {
         Args: { p_id: string; p_order: string; p_template: string }
         Returns: string
       }
+      company_book_co_trainer: {
+        Args: { p_case: string; p_trainer: string }
+        Returns: undefined
+      }
       company_book_responsible_trainer: {
         Args: { p_id: string }
         Returns: undefined
@@ -4338,6 +4393,22 @@ export type Database = {
         }
       }
       company_resource_defects: { Args: { p_id: string }; Returns: string[] }
+      company_resource_remove: {
+        Args: { p_resource: string }
+        Returns: undefined
+      }
+      company_resource_save: {
+        Args: {
+          p_all: boolean
+          p_case: string
+          p_kind: string
+          p_label: string
+          p_note: string
+          p_resource: string
+          p_sessions: string
+        }
+        Returns: string
+      }
       company_session_defects: {
         Args: { p_programme: Json }
         Returns: string[]
@@ -4347,6 +4418,17 @@ export type Database = {
         Returns: string
       }
       company_sync_sessions: { Args: { p_id: string }; Returns: undefined }
+      company_team_case: { Args: { p_case: string }; Returns: string }
+      company_trainer_add: {
+        Args: { p_case: string; p_role: string; p_trainer: string }
+        Returns: string
+      }
+      company_trainer_label: { Args: { p_trainer: string }; Returns: string }
+      company_trainer_promote: { Args: { p_resource: string }; Returns: string }
+      company_trainer_remove: {
+        Args: { p_resource: string }
+        Returns: undefined
+      }
       crm_ai_import_consume: { Args: { p_user: string }; Returns: boolean }
       crm_approve_offer_checked: {
         Args: { p_draft: Json; p_expected: number; p_version: string }
