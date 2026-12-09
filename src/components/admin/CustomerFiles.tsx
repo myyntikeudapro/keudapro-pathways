@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { RowActions } from './RowActions';
 import { dateTime } from '@/lib/crm';
-import { ACCEPT, FILE_GROUPS, fileErrorText, fileProblem, fileSize, groupFiles, groupLabel, splitByScope, type FileGroup, type FileScope } from '@/lib/customerFiles';
+import { ACCEPT, FILE_GROUPS, FILE_TYPES_TEXT, fileErrorText, fileProblem, fileSize, groupFiles, groupLabel, mergePicked, saveLabel, splitByScope, type FileGroup, type FileScope } from '@/lib/customerFiles';
 import { FILES_BUCKET, addFile, downloadFile, fetchFiles, removeFile, updateFile, type CustomerFile, type SourceFile } from '@/lib/customerFilesApi';
 
 const SOURCE_BUCKET = 'crm-source-files';
@@ -138,33 +138,40 @@ function AddForm({ scope, leads, deliveries, defaultGroup, onDone }: { scope: Fi
   const [group, setGroup] = useState<string>(defaultGroup);
   const [lead, setLead] = useState(scope.leadId ?? '');
   const [delivery, setDelivery] = useState(scope.deliveryId ?? '');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false); const [current, setCurrent] = useState(''); const [over, setOver] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const valid = files.filter(f => !fileProblem(f));
+  // The list is read before the input is cleared: a state updater that reads the input later finds it empty.
+  const pick = (list: FileList | null) => { const picked = Array.from(list ?? []); if (!picked.length) return; setFiles(prev => mergePicked(prev, picked)); setErrors([]); };
   const fixedCard = !!(scope.leadId || scope.deliveryId);
   const save = async () => {
     if (!valid.length) { setErrors(['Valitse ainakin yksi tiedosto, joka voidaan lisätä.']); input.current?.focus(); return; }
     setBusy(true); const failed: File[] = []; const messages: string[] = [];
     for (const f of valid) {
+      setCurrent(f.name);
       try { await addFile(f, { category: group as FileGroup, organizationId: scope.organizationId, leadId: lead || null, deliveryId: delivery || null }); }
       catch (e) { failed.push(f); messages.push(`${f.name}: ${fileErrorText(e)}`); }
     }
-    setBusy(false);
+    setBusy(false); setCurrent('');
     const ok = valid.length - failed.length;
     if (ok) toast.success(ok === 1 ? 'Tiedosto lisätty.' : `${ok} tiedostoa lisätty.`);
     if (failed.length) { setFiles(failed); setErrors(messages); } else onDone();
   };
   return <>
-    <DialogHeader><DialogTitle>Lisää tiedosto</DialogTitle><DialogDescription>Enintään 25 Mt / tiedosto. PDF, Word, Excel, PowerPoint, kuvat, TXT ja CSV. Tiedosto tallentuu vain työtilan henkilöstön nähtäväksi, eikä sitä lähetetä asiakkaalle.</DialogDescription></DialogHeader>
+    <DialogHeader><DialogTitle>Lisää tiedosto</DialogTitle><DialogDescription>Enintään 25 Mt / tiedosto. {FILE_TYPES_TEXT}. Tiedosto tallentuu vain työtilan henkilöstön nähtäväksi, eikä sitä lähetetä asiakkaalle.</DialogDescription></DialogHeader>
     <form className="space-y-4" onSubmit={e => { e.preventDefault(); save(); }}>
-      <div className="space-y-1"><Label htmlFor="cf-files">Tiedostot</Label><Input id="cf-files" ref={input} type="file" multiple accept={ACCEPT} onChange={e => { setFiles(prev => [...prev, ...Array.from(e.target.files ?? [])]); setErrors([]); e.target.value = ''; }} /></div>
-      {files.length > 0 && <ul className="divide-y rounded-md border text-sm">{files.map((f, i) => { const p = fileProblem(f); return <li key={`${f.name}-${i}`} className="flex items-start gap-2 p-2"><div className="min-w-0 flex-1"><p className="break-all">{f.name} <span className="text-xs text-muted-foreground">· {fileSize(f.size)}</span></p>{p && <p role="alert" className="text-xs text-destructive">Ei lisätä: {p}</p>}</div><Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0" aria-label={`Poista valinnasta: ${f.name}`} onClick={() => setFiles(files.filter((_, j) => j !== i))}><X className="h-4 w-4" /></Button></li>; })}</ul>}
+      <div className={`space-y-2 rounded-md border border-dashed p-3 ${over ? 'border-primary bg-primary/5' : ''}`} onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={e => { e.preventDefault(); setOver(false); if (!busy) pick(e.dataTransfer.files); }}>
+        <Label htmlFor="cf-files">Tiedostot</Label>
+        <input id="cf-files" ref={input} type="file" multiple accept={ACCEPT} className="sr-only" disabled={busy} onChange={e => { pick(e.target.files); e.target.value = ''; }} />
+        <div className="flex flex-wrap items-center gap-3"><Button type="button" variant="outline" disabled={busy} onClick={() => input.current?.click()}><FolderOpen className="mr-2 h-4 w-4" />Valitse tiedostot</Button><span role="status" className="text-sm text-muted-foreground">{files.length === 0 ? 'Ei valittuja tiedostoja. Voit myös raahata tiedostot tähän.' : files.length === 1 ? '1 tiedosto valittu' : `${files.length} tiedostoa valittu`}</span></div>
+      </div>
+      {files.length > 0 && <ul className="divide-y rounded-md border text-sm">{files.map((f, i) => { const p = fileProblem(f); return <li key={`${f.name}-${i}`} className="flex items-start gap-2 p-2"><div className="min-w-0 flex-1"><p className="break-all">{f.name} <span className="text-xs text-muted-foreground">· {fileSize(f.size)}</span></p>{p && <p role="alert" className="text-xs text-destructive">Ei lisätä: {p}</p>}</div>{busy && current === f.name && <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin" aria-label="Tallennetaan" />}<Button type="button" size="icon" variant="ghost" className="h-7 w-7 shrink-0" disabled={busy} aria-label={`Poista valinnasta: ${f.name}`} onClick={() => setFiles(files.filter((_, j) => j !== i))}><X className="h-4 w-4" /></Button></li>; })}</ul>}
       <Pick id="cf-group" label="Ryhmä" value={group} onChange={setGroup} options={FILE_GROUPS.map(g => [g[0], g[1]] as [string, string])} />
       {!fixedCard && leads.length > 0 && <Pick id="cf-lead" label="Liitä myyntityöhön (valinnainen)" value={lead} onChange={setLead} options={withCurrent(leads, null, '')} />}
       {!fixedCard && deliveries.length > 0 && <Pick id="cf-delivery" label="Liitä koulutukseen (valinnainen)" value={delivery} onChange={setDelivery} options={withCurrent(deliveries, null, '')} />}
       {group === 'osallistujat' && <p className="text-xs text-muted-foreground">Osallistujalistoissa on henkilötietoja. Lisää vain tarpeellinen ja poista, kun sitä ei enää tarvita.</p>}
       {errors.length > 0 && <ul role="alert" className="space-y-1 text-sm text-destructive">{errors.map(m => <li key={m}>{m}</li>)}</ul>}
-      <DialogFooter><Button type="submit" disabled={busy}>{busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}{valid.length > 1 ? `Lisää ${valid.length} tiedostoa` : 'Lisää tiedosto'}</Button></DialogFooter>
+      <DialogFooter><Button type="submit" disabled={busy}>{busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}{busy ? `Tallennetaan${current ? `: ${current}` : '…'}` : saveLabel(valid.length)}</Button></DialogFooter>
     </form>
   </>;
 }

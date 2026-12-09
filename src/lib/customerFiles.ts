@@ -22,9 +22,13 @@ export const FILE_TYPES: Record<string, string> = {
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   ppt: 'application/vnd.ms-powerpoint',
   pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp',
-  txt: 'text/plain', csv: 'text/csv',
+  png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', heic: 'image/heic', heif: 'image/heif',
+  txt: 'text/plain', csv: 'text/csv', rtf: 'application/rtf',
+  odt: 'application/vnd.oasis.opendocument.text', ods: 'application/vnd.oasis.opendocument.spreadsheet', odp: 'application/vnd.oasis.opendocument.presentation',
+  zip: 'application/zip',
 };
+/** One sentence for the form and for refusals, so the list is stated once. */
+export const FILE_TYPES_TEXT = 'PDF, Word, Excel, PowerPoint, OpenDocument, kuvat (PNG, JPG, WebP, GIF, HEIC), TXT, CSV, RTF ja ZIP';
 export const ACCEPT = Object.keys(FILE_TYPES).map(e => `.${e}`).join(',');
 export const extension = (name: string) => { const i = name.lastIndexOf('.'); return i > 0 ? name.slice(i + 1).toLowerCase() : ''; };
 /** The content type is decided by the extension, never by what the browser reports. */
@@ -32,7 +36,7 @@ export const contentType = (name: string) => FILE_TYPES[extension(name)] ?? null
 
 /** null = the file can be added, text = why not. */
 export function fileProblem(f: { name: string; size: number }): string | null {
-  if (!contentType(f.name)) return 'Tiedostotyyppiä ei tueta. Sallittuja ovat PDF, Word, Excel, PowerPoint, kuvat (PNG, JPG, WebP), TXT ja CSV.';
+  if (!contentType(f.name)) return `Tiedostotyyppiä ei tueta. Sallittuja ovat ${FILE_TYPES_TEXT}.`;
   if (f.size <= 0) return 'Tiedosto on tyhjä.';
   if (f.size > MAX_FILE_BYTES) return 'Tiedosto on yli 25 Mt.';
   return null;
@@ -86,3 +90,11 @@ export function fileErrorText(e: unknown): string {
   if (/row-level security|42501|Unauthorized/i.test(msg)) return ERRORS.FILE_DENIED;
   return 'Tiedoston käsittely epäonnistui. Yritä uudelleen.';
 }
+
+/** Picked files must be read out of the input before it is cleared; the same file picked twice is listed once. */
+export function mergePicked<T extends { name: string; size: number; lastModified?: number }>(current: T[], picked: T[]): T[] {
+  const key = (f: T) => `${f.name}|${f.size}|${f.lastModified ?? ''}`;
+  const seen = new Set(current.map(key));
+  return [...current, ...picked.filter(f => !seen.has(key(f)) && !!seen.add(key(f)))];
+}
+export const saveLabel = (n: number) => n > 1 ? `Tallenna ${n} tiedostoa` : 'Tallenna tiedosto';

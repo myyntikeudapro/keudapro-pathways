@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FILE_GROUPS, MAX_FILE_BYTES, contentType, fileErrorText, fileProblem, fileSize, groupFiles, splitByScope, storagePath } from './customerFiles';
+import { FILE_GROUPS, MAX_FILE_BYTES, contentType, fileErrorText, fileProblem, fileSize, groupFiles, mergePicked, saveLabel, splitByScope, storagePath } from './customerFiles';
 
 const f = (id: string, over: Partial<{ category: string; created_at: string; lead_id: string | null; delivery_id: string | null }> = {}) => ({ id, name: id, category: 'muut', created_at: '2026-12-01T10:00:00Z', lead_id: null, delivery_id: null, organization_id: 'org', ...over });
 
@@ -11,7 +11,8 @@ describe('asiakkaan tiedostot', () => {
   });
   it('sallii vain sovitut tiedostotyypit päätteen perusteella', () => {
     for (const n of ['t.pdf', 't.DOCX', 't.xlsx', 't.pptx', 't.png', 't.JPG', 't.txt', 't.csv']) expect(fileProblem({ name: n, size: 10 })).toBeNull();
-    for (const n of ['t.exe', 't.zip', 't.html', 'ilmanpaatetta', '.pdf']) expect(fileProblem({ name: n, size: 10 })).toMatch(/tyyppiä/);
+    for (const n of ['t.gif', 't.HEIC', 't.heif', 't.rtf', 't.odt', 't.ods', 't.odp', 't.zip']) expect(fileProblem({ name: n, size: 10 })).toBeNull();
+    for (const n of ['t.exe', 't.svg', 't.html', 'ilmanpaatetta', '.pdf']) expect(fileProblem({ name: n, size: 10 })).toMatch(/tyyppiä/);
     expect(contentType('lista.CSV')).toBe('text/csv');
   });
   it('tekee säilöön kelpaavan polun ja säilyttää päätteen', () => {
@@ -40,5 +41,20 @@ describe('asiakkaan tiedostot', () => {
     expect(fileErrorText(new Error('FILE_LINK_MISMATCH'))).toMatch(/toiselle asiakkaalle/);
     expect(fileErrorText({ message: 'FILE_PERSONAL_CASE' })).toMatch(/muutosturva/);
     expect(fileErrorText(new Error('boom'))).toMatch(/epäonnistui/);
+  });
+});
+
+describe('picking files', () => {
+  it('every picked file stays on the list, also when files are picked one at a time', () => {
+    const a = { name: 'a.pdf', size: 1, lastModified: 1 }, b = { name: 'b.png', size: 2, lastModified: 2 };
+    const first = mergePicked([], [a]);
+    expect(mergePicked(first, [b]).map(f => f.name)).toEqual(['a.pdf', 'b.png']);
+    expect(mergePicked(first, [a])).toHaveLength(1);
+    expect(mergePicked([], [a, b, a])).toHaveLength(2);
+  });
+  it('the save button says what it saves', () => {
+    expect(saveLabel(0)).toBe('Tallenna tiedosto');
+    expect(saveLabel(1)).toBe('Tallenna tiedosto');
+    expect(saveLabel(3)).toBe('Tallenna 3 tiedostoa');
   });
 });

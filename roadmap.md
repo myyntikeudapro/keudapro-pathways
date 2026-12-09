@@ -1,3 +1,7 @@
+## Tiedostojen lisääminen (suunnitelma hyväksytty 9.12.2026)
+- [x] Valinnan katoaminen korjattu, selkeämpi lomake (valinta, raahaus, Tallenna-painike), uudet muodot (HEIC, GIF, RTF, OpenDocument, ZIP)
+- [x] Oikea koe esikatselussa: neljä koetiedostoa lisätty, ladattu takaisin samansisältöisinä ja poistettu; luettelossa ja tallennustilassa 0 jäännettä
+
 ## Kirjausten peruminen (9.12.2026)
 - [x] Toteuman peruminen (henkilökunta; kouluttaja vain oman kirjauksensa), laatupoikkeaman uudelleenavaus; 9 sääntötestiä ja esikatselun tarkistus stubatulla tallennuksella. Oikeaa toteumaa ei peruttu.
 
