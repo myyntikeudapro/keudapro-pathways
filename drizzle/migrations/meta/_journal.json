@@ -512,6 +512,20 @@
       "when": 1796757631109,
       "tag": "0072_order_confirmation_marks_won",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1796823906188,
+      "tag": "0073_registered_trainers_in_company_handoff",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1796823985914,
+      "tag": "0074_preserve_registered_trainer_on_programme_edit",
+      "breakpoints": true
     }
   ]
 }

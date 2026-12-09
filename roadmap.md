@@ -1,3 +1,7 @@
+## Kouluttajan pikalisäys (9.12.2026)
+- [x] Rekisterin pikalisäys ja suora kouluttajavalinta ilman kirjautumistunnusta
+- [x] Vastuun tallennus ja kapasiteetin nykyisten vastuuehtojen säilytys; 15 testiä sekä kirjautunut eristetyillä verkkovastauksilla tehty lisäys–valinta–nimeäminen–uudelleenluku ja 390 px tarkistus. Ei oikean kouluttajan lisäystä eikä asiakastietojen muutoksia; oikeaa tallennuspolkua ei kokeiltu.
+
 ## Markkinoinnin apurit (suunnitelma 4.12.2026)
 - [x] 1) Apurit-välilehti ja kymmenen paikkaa
 - [x] 2) Analytiikka-apuri: katsaus lähteistetyin luvuin, tallennus vasta hyväksynnällä (kokeiltu oikeilla luvuilla, ei tallennettu)

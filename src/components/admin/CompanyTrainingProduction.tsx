@@ -22,6 +22,8 @@ import { helsinkiLocal as local } from '@/lib/helsinkiTime';
 import { readSessions, sessionFromWindow, sessionGaps, sessionLabel, sessionsFromOffer, sessionSummary, openSessions, storeSessions, type SessionRow } from '@/lib/programmeSessions';
 import { sessionsPending } from '@/lib/stepChecks';
 import { SessionsPanel, sessionFieldId } from './SessionsPanel';
+import { QuickAddTrainer } from './QuickAddTrainer';
+import { registeredTrainerOptions } from '@/lib/registeredTrainers';
 
 const db = supabase as any;
 // Every write goes through the companyWorkflow port; UI renders only the state read back afterwards.
@@ -193,6 +195,12 @@ function HandoffCard({ item, mine, refresh, team }: { item: any; mine: boolean; 
   const { row, snap, delivery, tasks, blockers } = item;
   const navigate = useNavigate();
   const [reason, setReason] = useState(''); const [trainer, setTrainer] = useState(''); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [result, setResult] = useState('');
+  const trainers = useQuery({ queryKey: ['registered_trainers'], queryFn: async () => {
+    const { data, error } = await supabase.from('exp_experts').select('id,user_id,name,status').order('name');
+    if (error) throw error;
+    return data;
+  } });
+  const trainerOptions = registeredTrainerOptions(trainers.data ?? [], team);
   const run = async (fn: () => Promise<unknown>, ok: string) => { setBusy(true); setError(''); setResult(''); try { await fn(); await refresh(); setResult(ok); } catch (e) { setError(companyErrorText(e)); await refresh(); } finally { setBusy(false); } };
   if (snap.error) return <div className="rounded border p-3 text-sm text-destructive" role="alert">{snap.error}</div>;
   const missing: string[] = snap.readiness.missing; const crit = tasks.filter((t: any) => t.blocks_start); const doneN = crit.filter((t: any) => t.completed_at).length; const pct = crit.length ? Math.round(100 * doneN / crit.length) : (snap.readiness.ready ? 100 : 0);
@@ -209,7 +217,7 @@ function HandoffCard({ item, mine, refresh, team }: { item: any; mine: boolean; 
   const cur = flow.steps[flow.current];
   const at = (k: HandoffStepKey) => { const index = flow.steps.findIndex(s => s.key === k); const s = flow.steps[index]; return { n: index + 1, title: s.action, done: s.done, current: !blocked && index === flow.current, flowTask: !blocked && index === flow.current ? `receive-complete-${row.id}` : undefined }; };
   const ownerEmail = team.find(t => t.id === row.production_owner_id)?.email;
-  const trainerName = team.find(t => t.id === snap.responsible_trainer_id)?.email ?? snap.programme?.trainers?.[0] ?? 'Vastuukouluttaja';
+  const trainerName = trainerOptions.find(t => t.id === snap.responsible_trainer_id)?.label ?? snap.programme?.trainers?.[0] ?? 'Vastuukouluttaja';
   const pickedTrainer = trainer || snap.responsible_trainer_id || '';
   const participantCount = Array.isArray(snap.capacity?.participantIds) ? snap.capacity.participantIds.length : 0;
   const prepareHref = delivery ? trainingTaskHref(delivery.id, 'aikataulu') : null;
@@ -218,8 +226,9 @@ function HandoffCard({ item, mine, refresh, team }: { item: any; mine: boolean; 
   // A step that is not yet its turn: the button stays clickable and names the earlier steps instead of running.
   const early = (k: HandoffStepKey) => <StepButton id={fid(k)} variant="outline" size="sm" busy={busy} missing={before(k)} onRun={() => undefined}>{flow.steps.find(s => s.key === k)?.action}</StepButton>;
   const waitingOwner = <p className="text-sm text-muted-foreground">Odottaa tuotantovastaavaa{ownerEmail ? ` (${ownerEmail})` : ''}. Vain hän voi tehdä tämän vaiheen.</p>;
-  const trainerPicker = <div className="flex flex-wrap items-end gap-2"><div className="min-w-[14rem] flex-1"><label htmlFor={fid('trainer')} className="text-sm font-medium">Vastuukouluttaja</label><select id={fid('trainer')} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={pickedTrainer} onChange={e => setTrainer(e.target.value)}><option value="">Valitse kouluttaja</option>{team.map(t => <option key={t.id} value={t.id}>{t.email}</option>)}</select></div>
-    <StepButton busy={busy} variant={snap.responsible_trainer_id ? 'outline' : 'default'} missing={[...before('trainer'), ...(!pickedTrainer ? [{ label: 'Vastuukouluttaja – valitse kouluttaja listasta', focus: fid('trainer') }] : pickedTrainer === snap.responsible_trainer_id ? [{ label: 'Tämä kouluttaja on jo nimetty – valitse toinen, jos haluat vaihtaa', focus: fid('trainer') }] : [])]} onRun={() => run(async () => { await workflow.assignTrainer(snap.id, pickedTrainer); setTrainer(''); }, 'Kouluttaja nimetty ja luettu takaisin')}><Check className="mr-2 h-4 w-4" />{snap.responsible_trainer_id ? 'Vaihda kouluttaja' : 'Nimeä kouluttaja'}</StepButton></div>;
+  const trainerPicker = <div className="space-y-2"><div className="flex flex-wrap items-end gap-2"><div className="min-w-0 basis-56 flex-1"><label htmlFor={fid('trainer')} className="text-sm font-medium">Vastuukouluttaja</label><select id={fid('trainer')} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={pickedTrainer} onChange={e => setTrainer(e.target.value)}><option value="">Valitse kouluttaja</option>{trainerOptions.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}{pickedTrainer && !trainerOptions.some(t => t.id === pickedTrainer) && <option value={pickedTrainer}>{snap.programme?.trainers?.[0] ?? 'Valittu kouluttaja'}</option>}</select></div>
+    <QuickAddTrainer disabled={busy} onAdded={id => { setTrainer(id); setResult('Kouluttaja tallennettu rekisteriin ja valittu. Vahvista nimeäminen koulutukselle.'); }} />
+    <StepButton busy={busy} variant={snap.responsible_trainer_id ? 'outline' : 'default'} missing={[...before('trainer'), ...(!pickedTrainer ? [{ label: 'Vastuukouluttaja – valitse kouluttaja listasta', focus: fid('trainer') }] : pickedTrainer === snap.responsible_trainer_id ? [{ label: 'Tämä kouluttaja on jo nimetty – valitse toinen, jos haluat vaihtaa', focus: fid('trainer') }] : [])]} onRun={() => run(async () => { await workflow.assignTrainer(snap.id, pickedTrainer); setTrainer(''); }, 'Kouluttaja nimetty ja luettu takaisin')}><Check className="mr-2 h-4 w-4" />{snap.responsible_trainer_id ? 'Vaihda kouluttaja' : 'Nimeä kouluttaja'}</StepButton></div>{trainers.isError && <p role="alert" className="text-sm text-destructive">Kouluttajarekisteriä ei voitu lukea. Yritä uudelleen avaamalla näkymä.</p>}</div>;
   return <article data-flow-task={`handoff-${row.id}`} className="space-y-3 rounded border p-3">
     <div className="flex flex-wrap items-center gap-2"><strong>{delivery?.title ?? 'Toteutus'}</strong><Badge variant="outline">Revisio {row.company_revision}</Badge><Badge variant={row.company_state === 'accepted' ? 'default' : returned ? 'destructive' : 'secondary'}>{state}</Badge>{snap.readiness.ready ? <Badge>Aloitusvalmis</Badge> : null}</div>
     <NextStep owner={mine ? 'Oma tuotantovastuu' : blocked ? null : ownerEmail ?? null} step={{ progress: blocked ? undefined : { current: flow.current, steps: flow.steps }, stage: stale ? 'Luovutus koskee aiempaa revisiota' : returned ? 'Palautettu myyntiin täydennettäväksi' : HANDOFF_STAGE[cur.key], role: blocked ? 'Myyjä' : 'Tuotantovastaava', ownerId: blocked ? snap.sales_owner_id : row.production_owner_id, waiting: !mine && !blocked, issues: returned ? [row.company_return_reason || 'Palautuksen syy puuttuu'] : missing,
