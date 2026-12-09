@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockerRemoveBlock, correctionError, liveOffers, offerDeleteBlock, offerWithdrawBlock, participantRemoval, participantRestoreBlock } from './correctionRules';
+import { actualUndoBlock, blockerRemoveBlock, correctionError, liveOffers, offerDeleteBlock, offerWithdrawBlock, participantRemoval, participantRestoreBlock } from './correctionRules';
 import { offerForecast, type Offer } from './salesOperations';
 import { caseNextStep } from './workspaceNextStep';
 
@@ -9,6 +9,14 @@ describe('correction rules', () => {
   it('a resolved blocker is never deleted, an open one is', () => {
     expect(blockerRemoveBlock({ resolved_at: '2026-12-01T10:00:00Z' })).toBeTruthy();
     expect(blockerRemoveBlock({ resolved_at: null })).toBeNull();
+  });
+  it('a recorded actual can be undone unless the training is archived or marked invoiced', () => {
+    expect(actualUndoBlock({ archived_at: null }, 'ei_laskutettu')).toBeNull();
+    expect(actualUndoBlock({ archived_at: null }, undefined)).toBeNull();
+    expect(actualUndoBlock({ archived_at: '2026-12-01T10:00:00Z' }, 'ei_laskutettu')).toBeTruthy();
+    expect(actualUndoBlock({ archived_at: null }, 'laskutettu')).toBeTruthy();
+    expect(actualUndoBlock({ archived_at: null }, 'maksettu')).toBeTruthy();
+    expect(correctionError('PROD_ACTUAL_INVOICED')).toBeTruthy();
   });
   it('a participant with any record is only hidden from the list', () => {
     expect(participantRemoval(fresh, false)).toBe('delete');

@@ -1,3 +1,7 @@
+## Kirjausten peruminen (9.12.2026)
+- [x] Toteuman peruminen (henkilökunta; kouluttaja vain oman kirjauksensa), laatupoikkeaman uudelleenavaus; 9 sääntötestiä ja esikatselun tarkistus stubatulla tallennuksella. Oikeaa toteumaa ei peruttu.
+- [ ] Rastit ja lisäresurssit vaiheessa 4: odottaa käyttäjän valintaa (siirto valmisteluun / piilotus / paikalleen)
+
 ## Kouluttajan pikalisäys (9.12.2026)
 - [x] Rekisterin pikalisäys ja suora kouluttajavalinta ilman kirjautumistunnusta
 - [x] Vastuun tallennus ja kapasiteetin nykyisten vastuuehtojen säilytys; 15 testiä sekä kirjautunut eristetyillä verkkovastauksilla tehty lisäys–valinta–nimeäminen–uudelleenluku ja 390 px tarkistus. Ei oikean kouluttajan lisäystä eikä asiakastietojen muutoksia; oikeaa tallennuspolkua ei kokeiltu.

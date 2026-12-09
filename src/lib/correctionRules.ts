@@ -10,6 +10,13 @@ export function blockerRemoveBlock(b: { resolved_at: string | null }): string | 
   return b.resolved_at ? 'Ratkaistu este säilyy historiana. Avaa se uudelleen, jos kirjaus oli virhe.' : null;
 }
 
+/** A recorded actual is undone, not left wrong; archived or invoiced trainings are corrected at their source first. */
+export function actualUndoBlock(delivery: { archived_at?: string | null }, paymentStatus: string | null | undefined): string | null {
+  if (delivery.archived_at) return 'Koulutus on arkistoitu. Palauta se arkistosta ennen toteuman perumista.';
+  if (paymentStatus && paymentStatus !== 'ei_laskutettu') return 'Toteutus on merkitty laskutetuksi. Korjaa ensin maksutila, jos merkintä oli virhe.';
+  return null;
+}
+
 export type ParticipantFacts = { completion_status: string; certificate_status: string; seat_id?: string | null; registration_id?: string | null };
 const fromRegistration = (p: ParticipantFacts) => !!p.seat_id || !!p.registration_id;
 /** `delete`: nothing was ever recorded for the person. `hide`: records stay and the row only leaves the list. */
@@ -46,6 +53,10 @@ const ERRORS: [string, string][] = [
   ['CRM_OFFER_NOT_OPEN', 'Vain luonnoksen tai lähetetyn tarjouksen voi perua.'],
   ['CRM_OFFER_NOT_WITHDRAWN', 'Tarjous ei ole peruttu.'],
   ['CRM_OFFER_NOT_FOUND', 'Tarjousta ei enää löydy. Päivitä näkymä.'],
+  ['PROD_ACTUAL_ARCHIVED', 'Koulutus on arkistoitu. Palauta se arkistosta ennen toteuman perumista.'],
+  ['PROD_ACTUAL_INVOICED', 'Toteutus on merkitty laskutetuksi. Korjaa ensin maksutila, jos merkintä oli virhe.'],
+  ['PROD_ACTUAL_NOT_OWN', 'Voit perua vain itse kirjaamasi toteuman. Pyydä tuotannon vastuuhenkilöä perumaan tämä.'],
+  ['PROD_ACTUAL_NOT_FOUND', 'Toteumaa ei enää löydy. Päivitä näkymä.'],
   ['PROD_BLOCKER_RESOLVED', 'Ratkaistua estettä ei poisteta. Avaa se ensin uudelleen.'],
   ['PROD_BLOCKER_NOT_FOUND', 'Estettä ei enää löydy. Päivitä näkymä.'],
   ['PROD_PARTICIPANT_REGISTRATION', 'Ilmoittautumisesta tullut osallistuja palautetaan kurssi-ilmoittautumisen kautta.'],

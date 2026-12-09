@@ -4729,6 +4729,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      prod_actual_undo: { Args: { p_session: string }; Returns: undefined }
       prod_attendance_summary: {
         Args: { p_delivery: string }
         Returns: {

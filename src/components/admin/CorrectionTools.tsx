@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
@@ -25,6 +26,15 @@ function Confirm({ open, title, text, action, onConfirm, onClose }: { open: bool
     <AlertDialogHeader><AlertDialogTitle>{title}</AlertDialogTitle><AlertDialogDescription>{text}</AlertDialogDescription></AlertDialogHeader>
     <AlertDialogFooter><AlertDialogCancel>Peruuta</AlertDialogCancel><AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={onConfirm}>{action}</AlertDialogAction></AlertDialogFooter>
   </AlertDialogContent></AlertDialog>;
+}
+
+/** A recorded actual with its undo; `block` is the reason it cannot be undone here, and the server re-checks. */
+export function ActualUndo({ sessionId, title, block = null, badge = true, act }: { sessionId: string; title: string; block?: string | null; badge?: boolean; act: Act }) {
+  const [ask, setAsk] = useState(false);
+  return <span className="flex flex-wrap items-center justify-end gap-2">{badge && <Badge>Toteuma kirjattu</Badge>}
+    <Button size="sm" variant="ghost" disabled={!!block || act.isPending} title={block ?? undefined} aria-label={`Peru toteuma: ${title}`} onClick={() => setAsk(true)}><RotateCcw className="mr-1 h-4 w-4" aria-hidden />Peru toteuma</Button>
+    <Confirm open={ask} title="Perutaanko toteuma?" text={`”${title}”: toteumakirjaus poistetaan ja koulutuskerta palaa tilaan ”toteuma kirjaamatta”. Voit sen jälkeen korjata tai poistaa koulutuskerran tai kirjata toteuman uudelleen.`} action="Peru toteuma" onClose={() => setAsk(false)} onConfirm={() => { setAsk(false); act.mutate(() => db.rpc('prod_actual_undo', { p_session: sessionId })); }} />
+  </span>;
 }
 
 /** Blockers of one training: add, edit text and owner, resolve, reopen, and delete a wrongly entered open blocker. */
