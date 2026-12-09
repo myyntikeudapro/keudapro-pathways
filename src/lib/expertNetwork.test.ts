@@ -3,7 +3,7 @@ import { availabilityNow, collaboration, deleteBlock, EMPTY_FILTERS, matchesFilt
 import { registeredTrainerOptions } from './registeredTrainers';
 
 const base: Expert = { id: 'e1', user_id: null, portal_user_id: null, name: 'Aino Asiantuntija', email: 'aino@example.com', phone: null, region: 'Uusimaa', kind: 'ulkoinen', remote_ok: true, status: 'aktiivinen', source: 'hakemus', review_state: 'hyväksytty', review_note: null,
-  review_changed_at: '2026-01-10T10:00:00Z', submitted_at: null, organization: null, specialties: 'Lean', qualifications: null, experience: null, industries: null, audiences: null, delivery_modes: ['etä'], languages: ['suomi'], capacity_note: null, open_to_work: true,
+  review_changed_at: '2026-01-10T10:00:00Z', submitted_at: null, organization: null, specialties: 'Lean', qualifications: null, experience: null, industries: null, audiences: null, industry_tags: ['Sote'], delivery_modes: ['etä'], languages: ['suomi'], capacity_note: null, open_to_work: true,
   verified_at: null, verified_by: null, verification_note: null, recheck_fields: [], recheck_since: null, profile_confirmed_at: '2026-01-10T10:00:00Z', created_at: '2026-01-01T10:00:00Z', updated_at: '2026-01-10T10:00:00Z' };
 
 describe('hakemuksen käsittely', () => {
@@ -51,4 +51,14 @@ import { portalMember, safeNext } from './expertPortal';
 describe('portaalin oikeudet', () => {
   it('saatavuus ja toimeksiannot avautuvat vain hyväksytylle ja aktiiviselle', () => { expect(portalMember({ review_state: 'hyväksytty', status: 'aktiivinen' })).toBe(true); expect(portalMember({ review_state: 'saapunut', status: 'passiivinen' })).toBe(false); expect(portalMember({ review_state: 'hyväksytty', status: 'passiivinen' })).toBe(false); expect(portalMember(null)).toBe(false); });
   it('kirjautumisen jälkeen jatketaan vain portaalin sivuille, ei työtilaan', () => { expect(safeNext('/asiantuntijat/kutsu/abc123')).toBe('/asiantuntijat/kutsu/abc123'); expect(safeNext('/admin')).toBe('/asiantuntijat/profiili'); expect(safeNext('//evil.example')).toBe('/asiantuntijat/profiili'); expect(safeNext(null)).toBe('/asiantuntijat/profiili'); });
+});
+
+describe('industry selection list', () => {
+  it('filters by a chosen industry and finds it with the free search', () => {
+    const ctx = { skills: [], skillNames: {}, availability: [] };
+    expect(matchesFilters(base, { ...EMPTY_FILTERS, industry: 'Sote' }, ctx)).toBe(true);
+    expect(matchesFilters(base, { ...EMPTY_FILTERS, industry: 'Logistiikka' }, ctx)).toBe(false);
+    expect(matchesFilters(base, { ...EMPTY_FILTERS, search: 'sote' }, ctx)).toBe(true);
+    expect(matchesFilters({ ...base, industry_tags: undefined as unknown as string[] }, { ...EMPTY_FILTERS, industry: 'Sote' }, ctx)).toBe(false);
+  });
 });

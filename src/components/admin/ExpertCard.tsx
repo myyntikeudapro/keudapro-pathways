@@ -12,10 +12,12 @@ import { useStaffProfiles } from '@/components/admin/WorkspacePerson';
 import { AvailabilityEditor } from '@/components/experts/AvailabilityEditor';
 import { cleanForm, ExpertBasicFields, ExpertSkillFields } from '@/components/experts/ExpertFields';
 import { availabilityNow, COLLABORATION_LABEL, collaboration, deleteBlock, expertError, fiDate, inviteUrl, LEVEL_LABEL, MODE_LABEL, PORTAL_PATH, profileGaps, profileStale, retentionDate, REVIEW_ACTIONS, REVIEW_LABEL, reviewActions, toForm, type Availability, type Expert, type ExpertSkill, type ReviewAction, type ReviewState } from '@/lib/expertNetwork';
-import { openInvite, type ExpertInvite } from '@/lib/trainerRegistry';
+import { expertIndustriesQuery, openInvite, type ExpertInvite } from '@/lib/trainerRegistry';
+import { ExpertServiceFit, StaffEvidence } from '@/components/admin/ExpertEvidencePanel';
+import { reqQueries } from '@/lib/expertRequirementsData';
 
 const db = supabase as any;
-export const EXPERT_KEYS = ['registered_trainers', 'expert_skills', 'expert_availability', 'expert_invites', 'expert_skill_list'];
+export const EXPERT_KEYS = ['registered_trainers', 'expert_skills', 'expert_availability', 'expert_invites', 'expert_skill_list', 'expert_industries', ...Object.values(reqQueries).map(q => q.queryKey[0])];
 export function useExpertRefresh() { const qc = useQueryClient(); return () => Promise.all(EXPERT_KEYS.map(k => qc.invalidateQueries({ queryKey: [k] }))); }
 
 export function ExpertBadges({ expert, availability }: { expert: Expert; availability: Availability[] }) {
@@ -32,7 +34,7 @@ function Row({ title, children }: { title: string; children: ReactNode }) { retu
 
 /** One expert's profile card: profile, application handling, verification, invitation, availability, admin-only commercial terms and retention. */
 export function ExpertCard({ expert, skills, skillList, availability, invites, onClose, startEditing }: { expert: Expert; skills: ExpertSkill[]; skillList: { id: string; name: string }[]; availability: Availability[]; invites: ExpertInvite[]; onClose: () => void; startEditing?: boolean }) {
-  const { isAdmin } = useAuth(); const refresh = useExpertRefresh(); const staff = useStaffProfiles();
+  const { isAdmin } = useAuth(); const refresh = useExpertRefresh(); const staff = useStaffProfiles(); const industries = useQuery(expertIndustriesQuery);
   const own = skills.filter(s => s.expert_id === expert.id); const names = Object.fromEntries(skillList.map(s => [s.id, s.name])); const periods = availability.filter(a => a.expert_id === expert.id);
   const [editing, setEditing] = useState(!!startEditing); const [form, setForm] = useState(() => toForm(expert, own));
   const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [result, setResult] = useState('');
@@ -47,7 +49,7 @@ export function ExpertCard({ expert, skills, skillList, availability, invites, o
 
   if (editing) return <form className="space-y-5" onSubmit={async e => { e.preventDefault(); const f = cleanForm(form); if (await run(() => db.rpc('exp_staff_save', { p_id: expert.id, p_updated_at: expert.updated_at, p: f }), 'Tiedot tallennettu.')) setEditing(false); }}>
     <section><h3>Perustiedot ja toteutus</h3><ExpertBasicFields staff idPrefix="staff-expert" value={form} onChange={setForm} /></section>
-    <section><h3>Osaaminen ja kokemus</h3><ExpertSkillFields idPrefix="staff-expert" value={form} onChange={setForm} skillList={skillList} /></section>
+    <section><h3>Osaaminen ja kokemus</h3><ExpertSkillFields idPrefix="staff-expert" value={form} onChange={setForm} skillList={skillList} industryList={(industries.data ?? []).map(i => i.name)} /></section>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     <div className="flex flex-wrap gap-2"><Button type="submit" disabled={busy}><Save className="mr-2 h-4 w-4" />{busy ? 'Tallennetaan…' : 'Tallenna muutokset'}</Button><Button type="button" variant="ghost" disabled={busy} onClick={() => { setEditing(false); setForm(toForm(expert, own)); }}>Peruuta</Button></div>
   </form>;
@@ -71,7 +73,11 @@ export function ExpertCard({ expert, skills, skillList, availability, invites, o
 
     <section><h3>Osaaminen ja kokemus</h3>
       {own.length ? <ul className="mb-3 flex flex-wrap gap-1.5">{own.map(s => <li key={s.skill_id}><Badge variant="secondary">{names[s.skill_id] ?? 'Osaamisala'} · {LEVEL_LABEL[s.level]}</Badge></li>)}</ul> : <p className="mb-3 text-sm text-muted-foreground">Ei valittuja osaamisaloja.</p>}
-      <dl className="grid gap-3"><Row title="Erityisosaaminen">{expert.specialties}</Row><Row title="Tutkinnot ja pätevyydet">{expert.qualifications}</Row><Row title="Koulutus- ja valmennuskokemus">{expert.experience}</Row><Row title="Toimialakokemus">{expert.industries}</Row><Row title="Kohderyhmät">{expert.audiences}</Row></dl></section>
+      <dl className="grid gap-3"><Row title="Erityisosaaminen">{expert.specialties}</Row><Row title="Tutkinnot ja pätevyydet">{expert.qualifications}</Row><Row title="Koulutus- ja valmennuskokemus">{expert.experience}</Row><Row title="Toimialat">{(expert.industry_tags ?? []).join(', ')}</Row><Row title="Toimialakokemuksen kuvaus">{expert.industries}</Row><Row title="Kohderyhmät">{expert.audiences}</Row></dl></section>
+
+    <section><h3>Osaamisnäyttö</h3><StaffEvidence expert={expert} /></section>
+
+    <section><h3>Palvelut ja hyväksynnät</h3><ExpertServiceFit expert={expert} /></section>
 
     {expert.review_state === 'hyväksytty' && <section><h3>Osaamisen varmennus</h3>
       <p className="text-sm">{expert.verified_at ? `Varmennettu ${fiDate(expert.verified_at)} (${staffName(expert.verified_by)})${expert.verification_note ? `: ${expert.verification_note}` : ''}` : 'Osaamista ei ole vielä varmennettu.'}</p>

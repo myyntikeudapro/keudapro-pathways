@@ -6,6 +6,7 @@ const db = supabase as any;
 /** One registry read shared by the expert network page and every trainer choice. */
 export const trainerRegistryQuery = { queryKey: ['registered_trainers'], queryFn: () => readAll<Expert>((from, to) => db.from('exp_experts').select('*').order('name').order('id').range(from, to)) };
 export const expertSkillListQuery = { queryKey: ['expert_skill_list'], queryFn: () => readAll<{ id: string; name: string }>((from, to) => db.from('exp_skills').select('id,name').order('name').range(from, to)) };
+export const expertIndustriesQuery = { queryKey: ['expert_industries'], queryFn: () => readAll<{ id: string; name: string }>((from, to) => db.from('exp_industries').select('id,name').order('name').range(from, to)) };
 export const expertSkillsQuery = { queryKey: ['expert_skills'], queryFn: () => readAll<ExpertSkill>((from, to) => db.from('exp_expert_skills').select('expert_id,skill_id,level').order('expert_id').order('skill_id').range(from, to)) };
 export const expertAvailabilityQuery = { queryKey: ['expert_availability'], queryFn: () => readAll<Availability>((from, to) => db.from('exp_availability').select('id,expert_id,kind,starts_at,ends_at,note').gt('ends_at', new Date().toISOString()).order('starts_at').order('id').range(from, to)) };
 export type ExpertInvite = { id: string; expert_id: string; created_at: string; expires_at: string; used_at: string | null; revoked_at: string | null };

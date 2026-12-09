@@ -1,0 +1,3 @@
+REVOKE ALL ON public.exp_req_templates, public.exp_service_cards, public.exp_card_versions, public.exp_contracts, public.exp_requirements, public.exp_evidence, public.exp_judgments, public.exp_approvals, public.exp_industries FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.exp_req_templates, public.exp_service_cards, public.exp_card_versions, public.exp_contracts, public.exp_requirements, public.exp_evidence, public.exp_judgments, public.exp_approvals TO authenticated;
+GRANT SELECT, INSERT, DELETE ON public.exp_industries TO authenticated;

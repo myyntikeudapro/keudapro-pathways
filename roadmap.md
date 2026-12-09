@@ -182,3 +182,10 @@
 - [x] 22 sääntötestiä, 11 palvelinkoetta rooleittain ja selainkoe koko polusta koetiedoilla (tietokone ja 390 px)
 - [ ] Odottaa omistajan hyväksyntää: luonnoksen hyväksyminen ja julkaisu, kutsu- ja vahvistusviestien lähetys, automaattinen poisto, liitteet, tietosuojaseloste, osaamisalojen aloituslista
 - [ ] Tarkistamatta: sähköpostin vahvistus- ja palautuslinkit oikealla viestillä; vastuukouluttajan nimeäminen ja koulutuskertojen varaukset selaimessa (luonnoksessa ei ole luovutettua koulutusta)
+
+## Asiantuntijaverkosto: palvelukohtaiset pätevyysvaatimukset (9.12.2026, kehitysluonnos, oma testitietokanta)
+- [x] Tietomalli: vaatimuskirjasto, palvelukortit versioineen, sopimustarkennukset, roolit, näyttö tiloineen, ihmisen arviot, hyväksyntärekisteri; toimialojen valintalista
+- [x] Työtila: Palvelut ja vaatimukset, Soveltuvuusarviot, Hyväksynnät, Kapasiteetti; asiantuntijakortilla näyttö sekä palvelut ja hyväksynnät. Portaali: Osaamisnäyttö
+- [x] 16 uutta sääntötestiä, 8 palvelinkoetta rooleittain, selainkoe työtilasta ja portaalista keksityillä TESTI-henkilöillä (tietokone ja 390 px)
+- [ ] Pilotti Keski-Uudenmaan nuorten valmennus: odottaa valmentajien hyväksymisasiakirjoja ja alkuperäistä palvelukuvausta; kortin rakenne on tehty, sisältö merkitty avoimeksi
+- [ ] Odottaa omistajan päätöstä: luonnoksen hyväksyminen, liitteiden tallennustilan luonti sovellukseen, oikeiden henkilöiden tietojen vienti, tuotannon kouluttajavalintojen merkinnät (suunnitelma docs/asiantuntijaverkosto-patevyysvaatimukset-2026-12-09.md, kohta 7)

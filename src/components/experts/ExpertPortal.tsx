@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, CalendarDays, Check, ClipboardList, GraduationCap, Loader2, LogOut, Save, Send, UserRound } from 'lucide-react';
+import { ArrowRight, CalendarDays, Check, ClipboardList, FileCheck2, GraduationCap, Loader2, LogOut, Save, Send, UserRound } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
@@ -14,9 +14,12 @@ import { AvailabilityEditor } from '@/components/experts/AvailabilityEditor';
 import { cleanForm, ExpertBasicFields, ExpertSkillFields } from '@/components/experts/ExpertFields';
 import { expertError, fiDate, PORTAL_PATH, REVIEW_LABEL, submitGaps, toForm, type ReviewState } from '@/lib/expertNetwork';
 import { portalCall, portalMember, portalQuery, safeNext, type PortalData } from '@/lib/expertPortal';
+import { EvidenceEditor } from '@/components/experts/EvidenceEditor';
+import { DECISION_LABEL, requirementError } from '@/lib/expertRequirements';
+import { downloadEvidenceFile, removeEvidenceFile, uploadEvidenceFile } from '@/lib/expertRequirementsData';
 
-export type PortalView = 'profiili' | 'osaaminen' | 'saatavuus' | 'toimeksiannot';
-const NAV: [PortalView, string, typeof UserRound][] = [['profiili', 'Oma profiili', UserRound], ['osaaminen', 'Osaamiseni ja kokemukseni', GraduationCap], ['saatavuus', 'Saatavuus', CalendarDays], ['toimeksiannot', 'Omat toimeksiannot', ClipboardList]];
+export type PortalView = 'profiili' | 'osaaminen' | 'naytto' | 'saatavuus' | 'toimeksiannot';
+const NAV: [PortalView, string, typeof UserRound][] = [['profiili', 'Oma profiili', UserRound], ['osaaminen', 'Osaamiseni ja kokemukseni', GraduationCap], ['naytto', 'Osaamisnäyttö', FileCheck2], ['saatavuus', 'Saatavuus', CalendarDays], ['toimeksiannot', 'Omat toimeksiannot', ClipboardList]];
 const CONTACT = 'myynti@keudapro.com';
 
 function Shell({ title, path, view, children }: { title: string; path: string; view?: PortalView; children: ReactNode }) {
@@ -125,7 +128,7 @@ export function ExpertPortal({ view }: { view: PortalView }) {
       : !data.profile ? <Start data={data} /> : <div className="mx-auto max-w-3xl space-y-6" key={query.dataUpdatedAt}>
         <h1 className="text-2xl font-extrabold text-keuda-blue sm:text-3xl">{title}</h1>
         <Status data={data} view={view} />
-        {view === 'profiili' ? <ProfileForm data={data} /> : view === 'osaaminen' ? <SkillsForm data={data} /> : view === 'saatavuus' ? <AvailabilityView data={data} /> : <Assignments data={data} />}
+        {view === 'profiili' ? <ProfileForm data={data} /> : view === 'osaaminen' ? <SkillsForm data={data} /> : view === 'naytto' ? <EvidenceView data={data} /> : view === 'saatavuus' ? <AvailabilityView data={data} /> : <Assignments data={data} />}
       </div>}
   </Shell>;
 }
@@ -183,10 +186,26 @@ function ProfileForm({ data }: { data: PortalData }) {
 
 function SkillsForm({ data }: { data: PortalData }) {
   const p = data.profile!; const [form, setForm] = useState(() => toForm(p, data.skills)); const { busy, error, result, run } = usePortalSave(); const locked = p.review_state === 'hylätty';
-  return <Panel title="Osaaminen, pätevyydet ja kokemus"><form className="space-y-5" onSubmit={e => { e.preventDefault(); run(() => portalCall('exp_portal_save_skills', { p: { skills: form.skills, specialties: form.specialties, qualifications: form.qualifications, experience: form.experience, industries: form.industries, audiences: form.audiences } }), changed => Array.isArray(changed) && changed.length ? `Tiedot tallennettu. KeudaPRO tarkistaa muutokset (${changed.join(', ')}). Profiilisi on voimassa koko ajan.` : 'Tiedot tallennettu.'); }}>
+  return <Panel title="Osaaminen, pätevyydet ja kokemus"><form className="space-y-5" onSubmit={e => { e.preventDefault(); run(() => portalCall('exp_portal_save_skills', { p: { skills: form.skills, specialties: form.specialties, qualifications: form.qualifications, experience: form.experience, industries: form.industries, audiences: form.audiences, industry_tags: form.industry_tags } }), changed => Array.isArray(changed) && changed.length ? `Tiedot tallennettu. KeudaPRO tarkistaa muutokset (${changed.join(', ')}). Profiilisi on voimassa koko ajan.` : 'Tiedot tallennettu.'); }}>
     {p.review_state === 'hyväksytty' && <p className="text-sm text-muted-foreground">Kun muutat osaamisaloja, erityisosaamista tai pätevyyksiä, KeudaPRO tarkistaa muutokset. Hyväksyntäsi ja muu profiilisi pysyvät voimassa.</p>}
-    <fieldset disabled={locked} className="space-y-5"><ExpertSkillFields idPrefix="portal" value={form} onChange={setForm} skillList={data.skill_list} /></fieldset>
+    <fieldset disabled={locked} className="space-y-5"><ExpertSkillFields idPrefix="portal" value={form} onChange={setForm} skillList={data.skill_list} industryList={data.industry_list ?? []} /></fieldset>
     <Feedback error={error} result={result} />{!locked && <Button type="submit" disabled={busy}><Save className="mr-2 h-4 w-4" />{busy ? 'Tallennetaan…' : 'Tallenna osaamistiedot'}</Button>}</form></Panel>;
+}
+
+/** The expert's own structured evidence and the decisions that approve them for a service. Verified entries are read-only here. */
+function EvidenceView({ data }: { data: PortalData }) {
+  const p = data.profile!; const qc = useQueryClient(); const locked = p.review_state === 'hylätty'; const after = () => qc.invalidateQueries({ queryKey: ['expert_portal_me'] });
+  const fail = (e: unknown) => new Error(requirementError(e, expertError));
+  return <>
+    <Panel title="Tutkinnot, kokemus, pätevyydet ja todisteet"><p className="mb-4 text-sm text-muted-foreground">Lisää tutkintosi, työkokemuksesi, sertifikaattisi ja muu näyttö osaamisestasi. Jokaisella tiedolla on tila: itse ilmoitettu, tarkistamaton (todiste toimitettu) tai KeudaPROn varmentama. Vain KeudaPRO voi merkitä tiedon varmennetuksi.</p>
+      <EvidenceEditor idPrefix="portal" rows={data.evidence ?? []} templates={data.requirement_list ?? []} locked={r => r.state === 'varmennettu' ? 'Varmennettua tietoa ei voi muuttaa itse. Pyydä muutos KeudaPROlta.' : null}
+        onOpen={r => downloadEvidenceFile(r.file_path!, r.file_name)}
+        onSave={locked ? undefined : async (payload, file) => { const uploaded = file ? await uploadEvidenceFile(p.id, file) : null; try { await portalCall('exp_portal_evidence_save', { p: { ...payload, file_path: uploaded?.path ?? payload.file_path, file_name: uploaded?.name ?? payload.file_name } }); } catch (e) { await removeEvidenceFile(uploaded?.path); throw fail(e); } await after(); }}
+        onRemove={locked ? undefined : async r => { let path: unknown; try { path = await portalCall('exp_portal_evidence_remove', { p_id: r.id }); } catch (e) { throw fail(e); } await removeEvidenceFile(path as string | null); await after(); }} /></Panel>
+    <Panel title="Palvelut, joihin sinut on hyväksytty">{!(data.approvals ?? []).length ? <p className="text-sm text-muted-foreground">Sinulle ei ole vielä kirjattu palvelukohtaisia hyväksyntöjä. KeudaPRO arvioi soveltuvuuden palvelun vaatimuksia vasten, ja osa palveluista edellyttää lisäksi tilaajan hyväksyntää.</p>
+      : <ul className="divide-y rounded-md border">{data.approvals.map((a, i) => <li key={i} className="px-3 py-2 text-sm"><p className="font-medium">{a.service}{a.contract ? ` · ${a.contract}` : ''} · {a.role}</p><p>{a.party === 'tilaaja' ? 'Tilaajan päätös' : 'KeudaPROn päätös'}: {DECISION_LABEL[a.decision].toLocaleLowerCase('fi')} {fiDate(a.decided_on)}{a.valid_until ? `, voimassa ${fiDate(a.valid_until)} asti` : ''}{a.current ? '' : ' · palvelun vaatimukset ovat päivittyneet, hyväksyntä tarkistetaan uudelleen'}</p>{a.conditions && <p className="text-muted-foreground">Ehdot: {a.conditions}</p>}</li>)}</ul>}
+      <p className="mt-3 text-xs text-muted-foreground">KeudaPROn päätös ja tilaajan päätös ovat eri päätöksiä. Jos palvelu edellyttää tilaajan hyväksyntää, voit toimia palvelussa vasta, kun molemmat on kirjattu.</p></Panel>
+  </>;
 }
 
 const Locked = ({ what }: { what: string }) => <Panel><p className="text-sm">{what} tulee käyttöön, kun hakemuksesi on hyväksytty ja jäsenyytesi on aktiivinen.</p></Panel>;

@@ -582,6 +582,20 @@
       "when": 1796843100448,
       "tag": "0082_expert_delete_reference_check",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1796845388310,
+      "tag": "0083_expert_qualification_requirements",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1796845680410,
+      "tag": "0084_expert_requirements_table_privileges",
+      "breakpoints": true
     }
   ]
 }

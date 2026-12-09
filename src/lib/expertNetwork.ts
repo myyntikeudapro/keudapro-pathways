@@ -23,7 +23,7 @@ export const LEVEL_LABEL: Record<number, string> = { 1: 'Perusosaaja', 2: 'Koken
 export type Expert = {
   id: string; user_id: string | null; portal_user_id: string | null; name: string; email: string | null; phone: string | null; region: string; kind: string; remote_ok: boolean; status: string;
   source: string; review_state: string; review_note: string | null; review_changed_at: string | null; submitted_at: string | null; organization: string | null;
-  specialties: string | null; qualifications: string | null; experience: string | null; industries: string | null; audiences: string | null;
+  specialties: string | null; qualifications: string | null; experience: string | null; industries: string | null; audiences: string | null; industry_tags: string[];
   delivery_modes: string[]; languages: string[]; capacity_note: string | null; open_to_work: boolean;
   verified_at: string | null; verified_by: string | null; verification_note: string | null; recheck_fields: string[]; recheck_since: string | null;
   profile_confirmed_at: string | null; created_at: string; updated_at: string;
@@ -74,13 +74,14 @@ export function availabilityNow(rows: Pick<Availability, 'kind' | 'starts_at' | 
   return current.some(r => r.kind === 'estynyt') ? 'estynyt' : current.some(r => r.kind === 'käytettävissä') ? 'käytettävissä' : 'ei ilmoitettu';
 }
 
-export type ExpertFilters = { search: string; skill: string; kind: string; mode: string; region: string; state: string; availability: string };
+export type ExpertFilters = { search: string; skill: string; industry?: string; kind: string; mode: string; region: string; state: string; availability: string };
 export const EMPTY_FILTERS: ExpertFilters = { search: '', skill: '', kind: '', mode: '', region: '', state: 'aktiivinen', availability: '' };
 export function matchesFilters(e: Expert, f: ExpertFilters, ctx: { skills: ExpertSkill[]; skillNames: Record<string, string>; availability: Availability[]; now?: Date }) {
   const own = ctx.skills.filter(s => s.expert_id === e.id); const lower = (v: string) => v.toLocaleLowerCase('fi');
-  const haystack = lower([e.name, e.email, e.phone, e.organization, e.region, e.specialties, e.qualifications, e.experience, e.industries, e.audiences, ...e.languages, ...own.map(s => ctx.skillNames[s.skill_id])].filter(Boolean).join(' '));
+  const haystack = lower([e.name, e.email, e.phone, e.organization, e.region, e.specialties, e.qualifications, e.experience, e.industries, e.audiences, ...(e.industry_tags ?? []), ...e.languages, ...own.map(s => ctx.skillNames[s.skill_id])].filter(Boolean).join(' '));
   if (!lower(f.search).split(/\s+/).filter(Boolean).every(word => haystack.includes(word))) return false;
   if (f.skill && !own.some(s => s.skill_id === f.skill)) return false;
+  if (f.industry && !(e.industry_tags ?? []).includes(f.industry)) return false;
   if (f.kind && e.kind !== f.kind) return false;
   if (f.mode && !e.delivery_modes.includes(f.mode)) return false;
   if (f.region && !lower(e.region).includes(lower(f.region))) return false;
@@ -91,10 +92,10 @@ export function matchesFilters(e: Expert, f: ExpertFilters, ctx: { skills: Exper
 }
 
 export type ExpertForm = { name: string; email: string; phone: string; region: string; organization: string; kind: string; delivery_modes: string[]; languages: string[]; capacity_note: string; open_to_work: boolean;
-  specialties: string; qualifications: string; experience: string; industries: string; audiences: string; skills: { skill_id: string; level: number }[] };
+  specialties: string; qualifications: string; experience: string; industries: string; audiences: string; industry_tags: string[]; skills: { skill_id: string; level: number }[] };
 export const toForm = (e: Partial<Expert> | null, skills: { skill_id: string; level: number }[] = []): ExpertForm => ({ name: e?.name ?? '', email: e?.email ?? '', phone: e?.phone ?? '', region: e?.region ?? '', organization: e?.organization ?? '', kind: e?.kind ?? 'ulkoinen',
   delivery_modes: e?.delivery_modes ?? [], languages: e?.languages ?? [], capacity_note: e?.capacity_note ?? '', open_to_work: e?.open_to_work ?? true, specialties: e?.specialties ?? '', qualifications: e?.qualifications ?? '',
-  experience: e?.experience ?? '', industries: e?.industries ?? '', audiences: e?.audiences ?? '', skills: skills.map(s => ({ skill_id: s.skill_id, level: s.level })) });
+  experience: e?.experience ?? '', industries: e?.industries ?? '', audiences: e?.audiences ?? '', industry_tags: e?.industry_tags ?? [], skills: skills.map(s => ({ skill_id: s.skill_id, level: s.level })) });
 /** What the applicant must fill before the application can be sent. */
 export function submitGaps(f: Pick<ExpertForm, 'name' | 'delivery_modes' | 'specialties' | 'skills'>): string[] {
   return [!f.name.trim() && 'nimi', !f.delivery_modes.length && 'vähintään yksi toteutustapa', !f.skills.length && !f.specialties.trim() && 'vähintään yksi osaamisala tai erityisosaaminen'].filter(Boolean) as string[];

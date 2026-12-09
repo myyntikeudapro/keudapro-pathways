@@ -114,6 +114,7 @@ const App = () => (
               <Route path="/asiantuntijat/kutsu/:token" element={<ExpertInvitePage />} />
               <Route path="/asiantuntijat/profiili" element={<ExpertPortalPage view="profiili" />} />
               <Route path="/asiantuntijat/osaaminen" element={<ExpertPortalPage view="osaaminen" />} />
+              <Route path="/asiantuntijat/naytto" element={<ExpertPortalPage view="naytto" />} />
               <Route path="/asiantuntijat/saatavuus" element={<ExpertPortalPage view="saatavuus" />} />
               <Route path="/asiantuntijat/toimeksiannot" element={<ExpertPortalPage view="toimeksiannot" />} />
               <Route path="/admin/tuotanto" element={<AdminProductionPage />} />

@@ -36,7 +36,9 @@ export function ExpertBasicFields({ value, onChange, idPrefix, staff }: Props & 
 }
 
 /** Skill areas with a level, plus experience written as text. No attachments in this phase. */
-export function ExpertSkillFields({ value, onChange, idPrefix, skillList }: Props & { skillList: { id: string; name: string }[] }) {
+export function ExpertSkillFields({ value, onChange, idPrefix, skillList, industryList }: Props & { skillList: { id: string; name: string }[]; industryList: string[] }) {
+  /* A tag the profile already has stays selectable even after it was taken off the shared list. */
+  const industries = [...new Set([...industryList, ...value.industry_tags])].sort((a, b) => a.localeCompare(b, 'fi'));
   const set = <K extends keyof ExpertForm>(key: K, v: ExpertForm[K]) => onChange({ ...value, [key]: v });
   const level = (id: string) => value.skills.find(s => s.skill_id === id)?.level;
   return <div className="space-y-4">
@@ -44,9 +46,12 @@ export function ExpertSkillFields({ value, onChange, idPrefix, skillList }: Prop
       {!skillList.length ? <p className="text-sm text-muted-foreground">Osaamisaloja ei ole vielä määritelty. Kuvaa osaamisesi alla kohdassa Erityisosaaminen.</p> : <ul className="grid gap-2 sm:grid-cols-2">{skillList.map(s => { const current = level(s.id); return <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2"><label className="flex min-w-0 items-center gap-2 text-sm"><input type="checkbox" checked={!!current} onChange={e => set('skills', e.target.checked ? [...value.skills, { skill_id: s.id, level: 2 }] : value.skills.filter(x => x.skill_id !== s.id))} /><span className="break-words">{s.name}</span></label>{current && <select aria-label={`Taso: ${s.name}`} className="h-8 rounded-md border border-input bg-background px-2 text-xs" value={current} onChange={e => set('skills', value.skills.map(x => x.skill_id === s.id ? { ...x, level: Number(e.target.value) } : x))}>{[1, 2, 3].map(l => <option key={l} value={l}>{LEVEL_LABEL[l]}</option>)}</select>}</li>; })}</ul>}
     </fieldset>
     <Long id={`${idPrefix}-specialties`} label="Erityisosaaminen" max={2000} value={value.specialties} onChange={v => set('specialties', v)} hint="Aiheet, menetelmät ja työkalut, joissa olet vahvimmillasi." />
-    <Long id={`${idPrefix}-qualifications`} label="Tutkinnot ja pätevyydet" max={3000} value={value.qualifications} onChange={v => set('qualifications', v)} hint="Kirjaa tutkinnot, pätevyydet ja sertifikaatit vuosineen. Todistuksia ei vielä liitetä." />
+    <Long id={`${idPrefix}-qualifications`} label="Tutkinnot ja pätevyydet" max={3000} value={value.qualifications} onChange={v => set('qualifications', v)} hint="Vapaa kuvaus tutkinnoista ja pätevyyksistä. Todistukset ja palvelukohtainen näyttö lisätään kohdassa Osaamisnäyttö." />
     <Long id={`${idPrefix}-experience`} label="Koulutus- ja valmennuskokemus" max={3000} value={value.experience} onChange={v => set('experience', v)} hint="Millaisia koulutuksia tai valmennuksia olet toteuttanut ja kuinka kauan." />
-    <Long id={`${idPrefix}-industries`} label="Toimialakokemus" max={1000} value={value.industries} onChange={v => set('industries', v)} hint="Toimialat, jotka tunnet käytännössä." />
+    <fieldset className="space-y-2"><legend className="text-sm font-medium">Toimialat</legend>
+      {!industries.length ? <p className="text-sm text-muted-foreground">Toimialoja ei ole vielä määritelty.</p> : <div className="flex flex-wrap gap-x-5 gap-y-2">{industries.map(name => <label key={name} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={value.industry_tags.includes(name)} onChange={e => set('industry_tags', toggle(value.industry_tags, name, e.target.checked))} />{name}</label>)}</div>}
+      <p className="text-xs text-muted-foreground">Valitse toimialat, jotka tunnet käytännössä. Voit tarkentaa kokemustasi alla.</p></fieldset>
+    <Long id={`${idPrefix}-industries`} label="Toimialakokemuksen kuvaus" max={1000} value={value.industries} onChange={v => set('industries', v)} hint="Kuvaa lyhyesti, millaista kokemusta sinulla on valituilta ja muilta toimialoilta." />
     <Long id={`${idPrefix}-audiences`} label="Kohderyhmät" max={1000} value={value.audiences} onChange={v => set('audiences', v)} hint="Esimerkiksi esihenkilöt, työnhakijat tai tuotannon työntekijät." />
   </div>;
 }
