@@ -37,6 +37,7 @@ import AdminLeadsPage from "./pages/admin/AdminLeadsPage";
 import AdminMarketingPage from "./pages/admin/AdminMarketingPage";
 import AdminProductionPage from "./pages/admin/AdminProductionPage";
 import AdminCustomersPage from "./pages/admin/AdminCustomersPage";
+import AdminTrainersPage from "./pages/admin/AdminTrainersPage";
 import AdminCatalogPage from "./pages/admin/AdminCatalogPage";
 import CatalogProductPage from "./pages/CatalogProductPage";
 import { PageViewTracker } from "@/components/shared/PageViewTracker";
@@ -100,6 +101,7 @@ const App = () => (
               <Route path="/admin/myynti" element={<AdminMarketingPage area="sales" />} />
               <Route path="/admin/markkinointi" element={<AdminMarketingPage area="marketing" />} />
               <Route path="/admin/asetukset" element={<AdminMarketingPage area="settings" />} />
+              <Route path="/admin/kouluttajat" element={<AdminTrainersPage />} />
               <Route path="/admin/tuotanto" element={<AdminProductionPage />} />
               <Route path="/admin/asiakkaat" element={<AdminCustomersPage />} />
               <Route path="/admin/asiakkaat/henkilot/:contactId" element={<AdminCustomersPage />} />

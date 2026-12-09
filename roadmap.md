@@ -170,3 +170,7 @@
 - [x] Tarjouksen sisältö-, hinta-, ALV- ja toteutustietojen muokkaus, atominen tallennus ja muutosversio
 - [x] Yhteiset tallentamattomien muutosten varoitukset, ohjelman/kapasiteetin muokkaus ja aiemman vaiheen vertailu
 - [x] Sääntötestit: 485 työtilatestiä, 8 eristettyä palvelinkoetta sekä kirjautunut tarjouslomake → paikallinen testitietokanta → uudelleenavaus, peruutus ja poistumisvaroitus; ei oikeiden asiakastietojen muutoksia eikä julkaisua. Koko tilaus–ohjelma–kapasiteetti-tallennuspolun selainkoe odottaa erillistä koko työtilan testitaustaa.
+
+## Kouluttajarekisteri (9.12.2026)
+- [x] Yhteinen rekisterisivu, muokkaus/passivointi/palautus ja linkit koulutuksilta
+- [x] 9 sääntötestiä; erillinen testikäyttäjä lisäsi koehenkilön, luki uudelleen, muokkasi, passivoi ja palautti. Tietokone/390 px, ei sivuvirheitä.

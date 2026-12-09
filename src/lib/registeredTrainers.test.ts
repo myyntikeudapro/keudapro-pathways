@@ -12,3 +12,6 @@ describe('rekisterikouluttajan valinta', () => {
     expect(registeredTrainerOptions([{ id: 'inactive', user_id: null, name: 'Ei käytössä', status: 'passiivinen' }], [])).toEqual([]);
   });
 });
+it('ei palauta passiivista tunnuksellista kouluttajaa tiimihakemistosta', () => {
+ expect(registeredTrainerOptions([{ id: 'registry', user_id: 'user', name: 'Passiivinen', status: 'passiivinen' }], [{ id: 'user', email: 'trainer@example.test' }])).toEqual([]);
+});

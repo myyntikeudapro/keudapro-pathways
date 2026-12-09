@@ -1,0 +1,43 @@
+import { useState } from 'react';
+import { Navigate } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Loader2, Pencil, RefreshCw, UserMinus, UserCheck, Save } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { WorkspaceNav } from '@/components/admin/WorkspaceNav';
+import { WorkspaceHeader } from '@/components/admin/WorkspaceHeader';
+import { QuickAddTrainer } from '@/components/admin/QuickAddTrainer';
+import { RowActions } from '@/components/admin/RowActions';
+import { SEO } from '@/components/seo/SEO';
+import { trainerRegistryQuery, trainerError, type TrainerProfile } from '@/lib/trainerRegistry';
+
+export default function AdminTrainersPage() {
+ const { user, loading, roleLoading, isEditor } = useAuth();
+ if (loading || roleLoading) return <Loader2 className="m-8 h-6 w-6 animate-spin" aria-label="Tarkistetaan käyttöoikeutta" />;
+ if (!user) return <Navigate to="/admin/login" replace />;
+ if (!isEditor) return <Navigate to="/admin/tuotanto" replace />;
+ return <div className="ws-page ws-with-nav ws-area-production"><WorkspaceNav /><SEO title="Kouluttajat – KeudaPRO" description="Kouluttajarekisteri työtilassa." path="/admin/kouluttajat" /><WorkspaceHeader title="Kouluttajat" /><main className="container mx-auto space-y-6 px-4 py-8"><Registry /></main></div>;
+}
+function Registry() {
+ const qc = useQueryClient(); const query = useQuery(trainerRegistryQuery);
+ const [search, setSearch] = useState(''); const [status, setStatus] = useState('aktiivinen'); const [kind, setKind] = useState('');
+ const [selected, setSelected] = useState<TrainerProfile | null>(null); const [editing, setEditing] = useState(false); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [result, setResult] = useState('');
+ const refresh = () => qc.invalidateQueries({ queryKey: ['registered_trainers'] });
+ const save = async (row: TrainerProfile, close = true) => {
+  setBusy(true); setError(''); setResult('');
+  try { const { error: failure } = await supabase.rpc('exp_update_trainer', { p_id: row.id, p_updated_at: row.updated_at, p_name: row.name, p_email: row.email ?? '', p_phone: row.phone ?? '', p_region: row.region, p_kind: row.kind, p_remote_ok: row.remote_ok, p_status: row.status }); if (failure) throw new Error(failure.message); await refresh(); if (close) setSelected(null); setResult('Kouluttajan tiedot tallennettu.'); } catch (e) { setError(trainerError(e)); await refresh(); } finally { setBusy(false); }
+ };
+ const rows = (query.data ?? []).filter(r => (!status || r.status === status) && (!kind || r.kind === kind) && [r.name, r.email, r.phone, r.region].some(v => v?.toLocaleLowerCase('fi').includes(search.toLocaleLowerCase('fi'))));
+ const field = 'h-10 rounded-md border border-input bg-background px-3 text-sm';
+ return <>
+ <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Kouluttajarekisteri <span className="text-muted-foreground">({query.data?.length ?? 0})</span></h2><div className="flex gap-2"><QuickAddTrainer saveText="Tallenna kouluttaja" onAdded={() => setResult('Kouluttaja tallennettu rekisteriin.')} /><Button variant="outline" size="icon" aria-label="Päivitä kouluttajarekisteri" title="Päivitä kouluttajarekisteri" onClick={() => refresh()}><RefreshCw className="h-4 w-4" /></Button></div></div>
+ <div className="flex flex-wrap gap-3"><Input aria-label="Hae kouluttajaa" placeholder="Hae nimellä, yhteystiedolla tai alueella" className="w-full sm:max-w-sm" value={search} onChange={e => setSearch(e.target.value)} /><select aria-label="Aktiivisuus" className={field} value={status} onChange={e => setStatus(e.target.value)}><option value="aktiivinen">Aktiiviset</option><option value="passiivinen">Passiiviset</option><option value="">Kaikki</option></select><select aria-label="Kouluttajan tyyppi" className={field} value={kind} onChange={e => setKind(e.target.value)}><option value="">Sisäiset ja ulkoiset</option><option value="sisäinen">Sisäiset</option><option value="ulkoinen">Ulkoiset</option></select></div>
+ {result && <p role="status" className="text-sm">{result}</p>}{error && !selected && <p role="alert" className="text-destructive">{error}</p>}
+ {query.isPending ? <Loader2 className="h-5 w-5 animate-spin" aria-label="Ladataan kouluttajia" /> : query.isError ? <p role="alert" className="text-destructive">Rekisteriä ei voitu lukea. Päivitä lista ja yritä uudelleen.</p> : !rows.length ? <p className="border-y py-8 text-muted-foreground">{query.data?.length ? 'Hakua vastaavia kouluttajia ei löytynyt.' : 'Kouluttajarekisterissä ei ole vielä henkilöitä.'}</p> : <ul className="divide-y border-y">{rows.map(r => <li key={r.id} className="flex items-start justify-between gap-3 py-4"><div className="min-w-0 space-y-1"><Button variant="link" className="h-auto max-w-full whitespace-normal p-0 text-left" onClick={() => { setSelected(r); setEditing(false); setError(''); }}>{r.name}</Button><p className="break-words text-sm">{[r.email, r.phone].filter(Boolean).join(' · ') || 'Ei yhteystietoja'}</p><p className="text-sm text-muted-foreground">{r.region || 'Toiminta-alue avoin'} · {r.kind} · {r.remote_ok ? 'Etäkoulutus' : 'Lähikoulutus'}</p><Badge variant="outline">{r.status === 'aktiivinen' ? 'Aktiivinen' : 'Passiivinen'}</Badge></div><RowActions label={r.name} actions={[{ key: 'edit', label: 'Muokkaa tietoja', icon: Pencil, onSelect: () => { setSelected(r); setEditing(true); setError(''); } }, { key: 'status', label: r.status === 'aktiivinen' ? 'Merkitse passiiviseksi' : 'Palauta aktiiviseksi', icon: r.status === 'aktiivinen' ? UserMinus : UserCheck, blocked: busy ? 'Tallennus kesken' : null, onSelect: () => { if (window.confirm(`${r.status === 'aktiivinen' ? 'Merkitäänkö passiiviseksi' : 'Palautetaanko aktiiviseksi'}: ${r.name}?`)) save({ ...r, status: r.status === 'aktiivinen' ? 'passiivinen' : 'aktiivinen' }); } }]} /></li>)}</ul>}
+ <Dialog open={!!selected} onOpenChange={open => { if (!open && !busy) setSelected(null); }}><DialogContent className="ws-dialog max-h-[90dvh] overflow-y-auto"><DialogHeader><DialogTitle>{editing ? 'Muokkaa kouluttajaa' : selected?.name}</DialogTitle></DialogHeader>{selected && (editing ? <form className="space-y-3" onSubmit={e => { e.preventDefault(); save(selected); }}>{(['name', 'email', 'phone', 'region'] as const).map(key => <div key={key}><label htmlFor={`trainer-${key}`} className="text-sm font-medium">{{ name: 'Nimi *', email: 'Sähköposti', phone: 'Puhelin', region: 'Toiminta-alue' }[key]}</label><Input id={`trainer-${key}`} required={key === 'name'} type={key === 'email' ? 'email' : key === 'phone' ? 'tel' : 'text'} maxLength={key === 'email' ? 254 : key === 'phone' ? 50 : 200} value={selected[key] ?? ''} onChange={e => setSelected({ ...selected, [key]: e.target.value })} /></div>)}<select aria-label="Kouluttajan tyyppi" className={`${field} w-full`} value={selected.kind} onChange={e => setSelected({ ...selected, kind: e.target.value })}><option value="sisäinen">Sisäinen</option><option value="ulkoinen">Ulkoinen</option></select><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={selected.remote_ok} onChange={e => setSelected({ ...selected, remote_ok: e.target.checked })} />Etäkoulutus mahdollinen</label>{error && <p role="alert" className="text-sm text-destructive">{error}</p>}<div className="flex gap-2"><Button type="submit" disabled={busy}><Save className="mr-2 h-4 w-4" />{busy ? 'Tallennetaan…' : 'Tallenna muutokset'}</Button><Button type="button" variant="ghost" disabled={busy} onClick={() => setSelected(null)}>Peruuta</Button></div></form> : <div className="space-y-3 break-words"><dl className="space-y-2">{[['Sähköposti', selected.email], ['Puhelin', selected.phone], ['Toiminta-alue', selected.region], ['Tyyppi', selected.kind], ['Etäkoulutus', selected.remote_ok ? 'Mahdollinen' : 'Ei'], ['Tila', selected.status === 'aktiivinen' ? 'Aktiivinen' : 'Passiivinen'], ['Työtilan käyttäjäkytkentä', selected.user_id ? 'Kytketty käyttäjään' : 'Ei käyttäjäkytkentää']].map(([title, value]) => <div key={title}><dt className="text-xs text-muted-foreground">{title}</dt><dd className="text-sm">{value || 'Ei annettu'}</dd></div>)}</dl><Button variant="outline" onClick={() => setEditing(true)}><Pencil className="mr-2 h-4 w-4" />Muokkaa tietoja</Button></div>)}</DialogContent></Dialog>
+ </>;
+}

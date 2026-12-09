@@ -4747,6 +4747,39 @@ export type Database = {
         Returns: string
       }
       exp_try_confirm: { Args: { p_id: string }; Returns: string }
+      exp_update_trainer: {
+        Args: {
+          p_email: string
+          p_id: string
+          p_kind: string
+          p_name: string
+          p_phone: string
+          p_region: string
+          p_remote_ok: boolean
+          p_status: string
+          p_updated_at: string
+        }
+        Returns: {
+          created_at: string
+          created_by: string | null
+          email: string | null
+          id: string
+          kind: string
+          name: string
+          phone: string | null
+          region: string
+          remote_ok: boolean
+          status: string
+          updated_at: string
+          user_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "exp_experts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

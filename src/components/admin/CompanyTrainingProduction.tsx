@@ -1,3 +1,4 @@
+import { trainerRegistryQuery } from '@/lib/trainerRegistry';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { StepButton } from './StepButton';
 import { useCompanyHandoffs } from '@/hooks/useCompanyHandoffs';
@@ -164,11 +165,7 @@ function HandoffCard({ item, mine, refresh, team }: { item: any; mine: boolean; 
   const { row, snap, delivery, tasks, blockers } = item;
   const navigate = useNavigate();
   const [reason, setReason] = useState(''); const [trainer, setTrainer] = useState(''); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [result, setResult] = useState('');
-  const trainers = useQuery({ queryKey: ['registered_trainers'], queryFn: async () => {
-    const { data, error } = await supabase.from('exp_experts').select('id,user_id,name,status').order('name');
-    if (error) throw error;
-    return data;
-  } });
+  const trainers = useQuery(trainerRegistryQuery);
   const trainerOptions = registeredTrainerOptions(trainers.data ?? [], team);
   const run = async (fn: () => Promise<unknown>, ok: string) => { setBusy(true); setError(''); setResult(''); try { await fn(); await refresh(); setResult(ok); } catch (e) { setError(companyErrorText(e)); await refresh(); } finally { setBusy(false); } };
   if (snap.error) return <div className="rounded border p-3 text-sm text-destructive" role="alert">{snap.error}</div>;
@@ -199,7 +196,7 @@ function HandoffCard({ item, mine, refresh, team }: { item: any; mine: boolean; 
     <p className="text-sm">Kerro tilaajalle kouluttajan nimi sähköpostilla tai puhelimella. Työtila ei lähetä viestiä puolestasi. Kuittaa, kun olet ilmoittanut.</p>
     <StepButton id={fid('notify')} busy={busy} missing={before('notify')} onRun={() => run(async () => { const r = await db.from('prod_tasks').update({ completed_at: new Date().toISOString() }).eq('id', notifyTask.id).select('id'); if (r.error || !r.data?.length) throw new Error('task_update_failed'); }, 'Asiakasviesti kuitattu tehdyksi')}><Check className="mr-2 h-4 w-4" />Kuittaa: asiakkaalle ilmoitettu</StepButton></>;
   const waitingOwner = <p className="text-sm text-muted-foreground">Odottaa tuotantovastaavaa{ownerEmail ? ` (${ownerEmail})` : ''}. Vain hän voi tehdä tämän vaiheen.</p>;
-  const trainerPicker = <div className="space-y-2"><div className="flex flex-wrap items-end gap-2"><div className="min-w-0 basis-56 flex-1"><label htmlFor={fid('trainer')} className="text-sm font-medium">Vastuukouluttaja</label><select id={fid('trainer')} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={pickedTrainer} onChange={e => setTrainer(e.target.value)}><option value="">Valitse kouluttaja</option>{trainerOptions.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}{pickedTrainer && !trainerOptions.some(t => t.id === pickedTrainer) && <option value={pickedTrainer}>{snap.programme?.trainers?.[0] ?? 'Valittu kouluttaja'}</option>}</select></div>
+  const trainerPicker = <div className="space-y-2"><Button asChild variant="link" size="sm" className="h-auto p-0"><a href="/admin/kouluttajat" target="_blank" rel="noopener noreferrer">Avaa kouluttajarekisteri</a></Button><div className="flex flex-wrap items-end gap-2"><div className="min-w-0 basis-56 flex-1"><label htmlFor={fid('trainer')} className="text-sm font-medium">Vastuukouluttaja</label><select id={fid('trainer')} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={pickedTrainer} onChange={e => setTrainer(e.target.value)}><option value="">Valitse kouluttaja</option>{trainerOptions.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}{pickedTrainer && !trainerOptions.some(t => t.id === pickedTrainer) && <option value={pickedTrainer}>{snap.programme?.trainers?.[0] ?? 'Valittu kouluttaja'}</option>}</select></div>
     <QuickAddTrainer label="Uusi henkilö rekisteriin" disabled={busy} onAdded={id => { setTrainer(id); setResult('Kouluttaja tallennettu rekisteriin ja valittu. Vahvista nimeäminen koulutukselle.'); }} />
     <StepButton busy={busy} variant={snap.responsible_trainer_id ? 'outline' : 'default'} missing={[...before('trainer'), ...(!pickedTrainer ? [{ label: 'Vastuukouluttaja – valitse kouluttaja listasta', focus: fid('trainer') }] : pickedTrainer === snap.responsible_trainer_id ? [{ label: 'Tämä kouluttaja on jo nimetty – valitse toinen, jos haluat vaihtaa', focus: fid('trainer') }] : [])]} onRun={() => run(async () => { await workflow.assignTrainer(snap.id, pickedTrainer); setTrainer(''); }, 'Kouluttaja nimetty ja luettu takaisin')}><Check className="mr-2 h-4 w-4" />{snap.responsible_trainer_id ? 'Vaihda kouluttaja' : 'Nimeä kouluttaja'}</StepButton></div>{trainers.isError && <p role="alert" className="text-sm text-destructive">Kouluttajarekisteriä ei voitu lukea. Yritä uudelleen avaamalla näkymä.</p>}</div>;
   return <article data-flow-task={`handoff-${row.id}`} className="space-y-3 rounded border p-3">

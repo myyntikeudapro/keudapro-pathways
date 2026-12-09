@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Plus, Save } from 'lucide-react';
 
-export function QuickAddTrainer({ onAdded, disabled, label = 'Lisää kouluttaja' }: { onAdded: (id: string) => void; disabled?: boolean; label?: string }) {
+export function QuickAddTrainer({ onAdded, disabled, label = 'Lisää kouluttaja', saveText = 'Tallenna ja valitse' }: { onAdded: (id: string) => void; disabled?: boolean; label?: string; saveText?: string }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
@@ -40,7 +40,7 @@ export function QuickAddTrainer({ onAdded, disabled, label = 'Lisää kouluttaja
           <div><label htmlFor="new-trainer-kind" className="text-sm font-medium">Kouluttajan tyyppi</label><select id="new-trainer-kind" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={kind} onChange={e => setKind(e.target.value as 'sisäinen' | 'ulkoinen')}><option value="ulkoinen">Ulkoinen</option><option value="sisäinen">Sisäinen</option></select></div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={remote} onChange={e => setRemote(e.target.checked)} />Etäkoulutus mahdollinen</label>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          <div className="flex flex-wrap gap-2"><Button type="submit" disabled={busy}><Save className="mr-2 h-4 w-4" />{busy ? 'Tallennetaan…' : 'Tallenna ja valitse'}</Button><Button type="button" variant="ghost" disabled={busy} onClick={() => setOpen(false)}>Peruuta</Button></div>
+          <div className="flex flex-wrap gap-2"><Button type="submit" disabled={busy}><Save className="mr-2 h-4 w-4" />{busy ? 'Tallennetaan…' : saveText}</Button><Button type="button" variant="ghost" disabled={busy} onClick={() => setOpen(false)}>Peruuta</Button></div>
         </form>
       </DialogContent>
     </Dialog>

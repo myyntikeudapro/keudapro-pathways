@@ -1,1 +1,3 @@
 - Sales (/admin/myynti), marketing (/admin/markkinointi) and admin settings (/admin/asetukset) are one AdminMarketingPage with an `area` prop and shared queries; old `/admin/markkinointi?tab=` links redirect via workspaceRoutes, so build new links with the sales path — avoids duplicate data reads and broken notification links.
+
+- The staff trainer registry uses exp_experts and one paginated registered_trainers query across the registry and training choices; edits use exp_update_trainer with updated_at concurrency and never change user_id, while inactive linked users cannot re-enter choices via the team fallback — keeps one registry without changing login rights or historical bookings.
