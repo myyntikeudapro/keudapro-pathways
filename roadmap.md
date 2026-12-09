@@ -174,3 +174,11 @@
 ## Kouluttajarekisteri (9.12.2026)
 - [x] Yhteinen rekisterisivu, muokkaus/passivointi/palautus ja linkit koulutuksilta
 - [x] 9 sääntötestiä; erillinen testikäyttäjä lisäsi koehenkilön, luki uudelleen, muokkasi, passivoi ja palautti. Tietokone/390 px, ei sivuvirheitä.
+
+## Asiantuntijaverkosto, vaihe 1 (9.12.2026, kehitysluonnos)
+- [x] Yksi rekisteri: käsittelytila, jäsenyys ja saatavuus erillään; osaamisprofiili; portaalitunnus erillään työtilan kytkennästä
+- [x] Työtila: luettelo, osaamishaku ja suodattimet, profiilikortti, hakemusjono, seuranta, kutsulinkki, varmennus, kaupalliset tiedot pääkäyttäjille, käsin tehtävä poisto
+- [x] Portaali: haku, kirjautuminen, salasanan vaihto, kutsu, oma profiili, osaaminen, saatavuus, toimeksiannot (tyhjä rakenne)
+- [x] 22 sääntötestiä, 11 palvelinkoetta rooleittain ja selainkoe koko polusta koetiedoilla (tietokone ja 390 px)
+- [ ] Odottaa omistajan hyväksyntää: luonnoksen hyväksyminen ja julkaisu, kutsu- ja vahvistusviestien lähetys, automaattinen poisto, liitteet, tietosuojaseloste, osaamisalojen aloituslista
+- [ ] Tarkistamatta: sähköpostin vahvistus- ja palautuslinkit oikealla viestillä; vastuukouluttajan nimeäminen ja koulutuskertojen varaukset selaimessa (luonnoksessa ei ole luovutettua koulutusta)

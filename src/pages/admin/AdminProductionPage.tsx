@@ -63,9 +63,10 @@ function Card({ children }: { children: ReactNode }) {
 }
 
 export default function AdminProductionPage() {
-  const { user, loading, roleLoading, isEditor, signOut } = useAuth();
+  const { user, loading, roleLoading, isEditor, hasRole, signOut } = useAuth();
   if (loading || roleLoading) return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-6 w-6 animate-spin" aria-label="Tarkistetaan käyttöoikeutta" /></div>;
   if (!user) return <Navigate to="/admin/login" replace />;
+  if (!hasRole) return <main className="mx-auto max-w-lg space-y-4 p-6"><h1 className="text-xl font-semibold">Ei käyttöoikeutta työtilaan</h1><p className="text-sm">Tunnuksellasi ei ole pääsyä KeudaPROn sisäiseen työtilaan. Asiantuntijaverkoston omat tiedot löytyvät asiantuntijaportaalista.</p><div className="flex flex-wrap gap-2"><Button asChild><Link to="/asiantuntijat/profiili">Avaa asiantuntijaportaali</Link></Button><Button variant="outline" onClick={signOut}>Kirjaudu ulos</Button></div></main>;
   return <div className="ws-page ws-with-nav ws-area-production"><WorkspaceNav />
     <SEO title="Tuotanto – KeudaPRO" description="Koulutustuotannon työtila." path="/admin/tuotanto" />
     <WorkspaceHeader title="Koulutustuotanto" subtitle="Toteutusten valmius, poikkeamat ja vastuut yhdellä näkymällä" />

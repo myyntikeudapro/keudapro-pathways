@@ -247,3 +247,36 @@ INSERT INTO crm_offer_version_lines(version_id,line_no,description,quantity,unit
 INSERT INTO crm_interactions (id,lead_id,kind,summary,occurred_at,created_by) VALUES
 ('37000000-0000-4000-8000-000000000001','34000000-0000-4000-8000-000000000001','email',E'Tuotu alkuperäinen teksti (1/1):\n--- Tarjous (TESTI_Tarjous_Aseptiikka.pdf) ---\nTARJOUS – Aseptiikka hoitotyössä\nAsiakas: TESTI Hoiva Oy\n2 h Teams-koulutus, 900 € + alv 25,5 %\nKouluttaja: Kaisa Koulutusesimerkki\nHintaan sisältyy koulutusmateriaalit, tallenne 30 päivän ajan ja osallistumistodistukset.\nLaskutus koulutuksen jälkeen.\n\n--- Sähköpostikeskustelu ---\nHei, mielellämme sovimme ajankohdan. Yksi toteutus riittää alkuun. Sopisiko tammikuun puolivälin jälkeen klo 13–15?\nTerveisin Eeva Esimerkki','2026-11-26 10:00+02','10000000-0000-4000-8000-000000000001'),
 ('37000000-0000-4000-8000-000000000002','34000000-0000-4000-8000-000000000001','call','TESTI: Soitettu Eevalle, ajankohta varmistetaan joulukuussa.','2026-11-27 09:00+02','10000000-0000-4000-8000-000000000001') ON CONFLICT DO NOTHING;
+
+-- Example data for the expert network (invented @example.com people only).
+INSERT INTO auth.users (instance_id,id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at,raw_app_meta_data,raw_user_meta_data,confirmation_token,recovery_token,email_change,email_change_token_new) VALUES
+('00000000-0000-0000-0000-000000000000','10000000-0000-4000-8000-000000000011','authenticated','authenticated','hakija-testi@example.com',extensions.crypt('Testi-Hakija-2026',extensions.gen_salt('bf')),now(),'2026-01-01 08:10+00',now(),'{"provider":"email","providers":["email"]}','{}','','','',''),
+('00000000-0000-0000-0000-000000000000','10000000-0000-4000-8000-000000000012','authenticated','authenticated','asiantuntija-testi@example.com',extensions.crypt('Testi-Asiantuntija-2026',extensions.gen_salt('bf')),now(),'2026-01-01 08:11+00',now(),'{"provider":"email","providers":["email"]}','{}','','','','') ON CONFLICT DO NOTHING;
+INSERT INTO auth.identities (id,user_id,provider,provider_id,identity_data,created_at,updated_at) VALUES
+(gen_random_uuid(),'10000000-0000-4000-8000-000000000011','email','10000000-0000-4000-8000-000000000011','{"sub":"10000000-0000-4000-8000-000000000011","email":"hakija-testi@example.com"}',now(),now()),
+(gen_random_uuid(),'10000000-0000-4000-8000-000000000012','email','10000000-0000-4000-8000-000000000012','{"sub":"10000000-0000-4000-8000-000000000012","email":"asiantuntija-testi@example.com"}',now(),now()) ON CONFLICT DO NOTHING;
+INSERT INTO exp_skills (id,name) VALUES
+('15000000-0000-4000-8000-000000000001','Tekoäly työssä'),
+('15000000-0000-4000-8000-000000000002','Esihenkilötyö ja johtaminen'),
+('15000000-0000-4000-8000-000000000003','Lean ja prosessien kehittäminen'),
+('15000000-0000-4000-8000-000000000004','Myynti ja asiakaskokemus'),
+('15000000-0000-4000-8000-000000000005','Työturvallisuus'),
+('15000000-0000-4000-8000-000000000006','Logistiikka ja trukkikoulutus'),
+('15000000-0000-4000-8000-000000000007','Työhönvalmennus ja uraohjaus'),
+('15000000-0000-4000-8000-000000000008','Perehdyttäminen ja työpaikkaohjaus') ON CONFLICT DO NOTHING;
+INSERT INTO exp_experts (id,portal_user_id,name,email,phone,kind,region,status,source,review_state,review_note,review_changed_at,submitted_at,consent_at,organization,specialties,qualifications,experience,industries,audiences,delivery_modes,languages,capacity_note,open_to_work,verified_at,recheck_fields,recheck_since,profile_confirmed_at,remote_ok) VALUES
+('11000000-0000-4000-8000-000000000011','10000000-0000-4000-8000-000000000011','Hanna Hakija','hakija-testi@example.com','+358 40 000 0011','ulkoinen','Uusimaa','passiivinen','hakemus','saapunut',NULL,now()-interval '2 days',now()-interval '2 days',now()-interval '2 days','Hakija Valmennus Oy','Tekoälyapurit asiantuntijatyössä','KTM 2015, AmO 2021','Kuusi vuotta yritysvalmennuksia','ICT, palvelut','Asiantuntijat ja esihenkilöt','{etä,hybridi}','{suomi,englanti}','4 koulutuspäivää kuukaudessa',true,NULL,'{}',NULL,now()-interval '2 days',true),
+('11000000-0000-4000-8000-000000000012','10000000-0000-4000-8000-000000000012','Aino Asiantuntija','asiantuntija-testi@example.com','+358 40 000 0012','ulkoinen','Uusimaa, Pirkanmaa','aktiivinen','hakemus','hyväksytty',NULL,now()-interval '60 days',now()-interval '70 days',now()-interval '70 days','Asiantuntija Tmi','Lean-valmennukset tuotannossa','DI 2010, Lean Six Sigma Black Belt 2018','12 vuotta tuotannon kehittämistä ja koulutuksia','Teollisuus, logistiikka','Tuotannon työntekijät ja työnjohto','{lähi,etä}','{suomi,englanti}','6 koulutuspäivää kuukaudessa',true,now()-interval '60 days','{}',NULL,now()-interval '30 days',true),
+('11000000-0000-4000-8000-000000000013',NULL,'Veikko Vanhentunut','veikko.vanhentunut@example.com',NULL,'ulkoinen','','aktiivinen','henkilöstö','hyväksytty',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'{lähi}','{}',NULL,true,NULL,'{}',NULL,now()-interval '14 months',false),
+('11000000-0000-4000-8000-000000000014',NULL,'Tarja Tarkistettava','tarja.tarkistettava@example.com','+358 40 000 0014','sisäinen','Keski-Uusimaa','aktiivinen','henkilöstö','hyväksytty',NULL,NULL,NULL,NULL,'Keuda','Työturvallisuuskorttikoulutukset','Työturvallisuuskouluttaja 2019','Kahdeksan vuotta ammatillista opetusta','Rakentaminen','Opiskelijat ja työpaikkaohjaajat','{lähi}','{suomi}',NULL,true,now()-interval '200 days','{tutkinnot ja pätevyydet}',now()-interval '3 days',now()-interval '3 days',false),
+('11000000-0000-4000-8000-000000000015',NULL,'Heidi Hylätty','heidi.hylatty@example.com',NULL,'ulkoinen','Lappi','passiivinen','hakemus','hylätty','Osaamisalat eivät vastaa tämänhetkistä tarvetta.',now()-interval '7 months',now()-interval '8 months',now()-interval '8 months',NULL,'Matkailun asiakaspalvelu',NULL,NULL,NULL,NULL,'{lähi}','{suomi}',NULL,true,NULL,'{}',NULL,now()-interval '8 months',false),
+('11000000-0000-4000-8000-000000000016',NULL,'Kalle Keskeneräinen','kalle.keskenerainen@example.com',NULL,'ulkoinen','','passiivinen','hakemus','keskeneräinen',NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,NULL,'{}','{}',NULL,true,NULL,'{}',NULL,now()-interval '40 days',false) ON CONFLICT DO NOTHING;
+INSERT INTO exp_expert_skills (expert_id,skill_id,level) VALUES
+('11000000-0000-4000-8000-000000000003','15000000-0000-4000-8000-000000000008',2),
+('11000000-0000-4000-8000-000000000011','15000000-0000-4000-8000-000000000001',3),
+('11000000-0000-4000-8000-000000000011','15000000-0000-4000-8000-000000000002',2),
+('11000000-0000-4000-8000-000000000012','15000000-0000-4000-8000-000000000003',3),
+('11000000-0000-4000-8000-000000000012','15000000-0000-4000-8000-000000000006',2),
+('11000000-0000-4000-8000-000000000014','15000000-0000-4000-8000-000000000005',3) ON CONFLICT DO NOTHING;
+INSERT INTO exp_availability (id,expert_id,kind,starts_at,ends_at,note) VALUES
+('16000000-0000-4000-8000-000000000001','11000000-0000-4000-8000-000000000012','käytettävissä',now()-interval '10 days',now()+interval '60 days','Arkipäivät') ON CONFLICT DO NOTHING;

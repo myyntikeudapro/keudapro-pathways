@@ -37,7 +37,12 @@ import AdminLeadsPage from "./pages/admin/AdminLeadsPage";
 import AdminMarketingPage from "./pages/admin/AdminMarketingPage";
 import AdminProductionPage from "./pages/admin/AdminProductionPage";
 import AdminCustomersPage from "./pages/admin/AdminCustomersPage";
-import AdminTrainersPage from "./pages/admin/AdminTrainersPage";
+import AdminExpertsPage from "./pages/admin/AdminExpertsPage";
+import ExpertLandingPage from "./pages/experts/ExpertLandingPage";
+import ExpertAuthPage from "./pages/experts/ExpertAuthPage";
+import ExpertPasswordPage from "./pages/experts/ExpertPasswordPage";
+import ExpertInvitePage from "./pages/experts/ExpertInvitePage";
+import ExpertPortalPage from "./pages/experts/ExpertPortalPage";
 import AdminCatalogPage from "./pages/admin/AdminCatalogPage";
 import CatalogProductPage from "./pages/CatalogProductPage";
 import { PageViewTracker } from "@/components/shared/PageViewTracker";
@@ -55,7 +60,7 @@ function PasswordResetRedirect() {
 
 function PublicPanels() {
   const { pathname } = useLocation();
-  if (pathname.startsWith('/admin') || pathname.startsWith('/hub/ai-talent')) return null;
+  if (pathname.startsWith('/admin') || pathname.startsWith('/hub/ai-talent') || pathname.startsWith('/asiantuntijat')) return null;
   return <><RouteWizard /><CoachSelectionPanel /><BookingPanel /><BookingRequestDialog /><MultiCoachChat /></>;
 }
 
@@ -101,7 +106,16 @@ const App = () => (
               <Route path="/admin/myynti" element={<AdminMarketingPage area="sales" />} />
               <Route path="/admin/markkinointi" element={<AdminMarketingPage area="marketing" />} />
               <Route path="/admin/asetukset" element={<AdminMarketingPage area="settings" />} />
-              <Route path="/admin/kouluttajat" element={<AdminTrainersPage />} />
+              <Route path="/admin/asiantuntijat" element={<AdminExpertsPage />} />
+              <Route path="/admin/kouluttajat" element={<Navigate to="/admin/asiantuntijat" replace />} />
+              <Route path="/asiantuntijat" element={<ExpertLandingPage />} />
+              <Route path="/asiantuntijat/kirjaudu" element={<ExpertAuthPage />} />
+              <Route path="/asiantuntijat/salasana" element={<ExpertPasswordPage />} />
+              <Route path="/asiantuntijat/kutsu/:token" element={<ExpertInvitePage />} />
+              <Route path="/asiantuntijat/profiili" element={<ExpertPortalPage view="profiili" />} />
+              <Route path="/asiantuntijat/osaaminen" element={<ExpertPortalPage view="osaaminen" />} />
+              <Route path="/asiantuntijat/saatavuus" element={<ExpertPortalPage view="saatavuus" />} />
+              <Route path="/asiantuntijat/toimeksiannot" element={<ExpertPortalPage view="toimeksiannot" />} />
               <Route path="/admin/tuotanto" element={<AdminProductionPage />} />
               <Route path="/admin/asiakkaat" element={<AdminCustomersPage />} />
               <Route path="/admin/asiakkaat/henkilot/:contactId" element={<AdminCustomersPage />} />

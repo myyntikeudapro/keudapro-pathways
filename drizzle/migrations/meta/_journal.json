@@ -554,6 +554,34 @@
       "when": 1796836090795,
       "tag": "0078_trainer_registry_edit",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1796842034636,
+      "tag": "0079_expert_network_phase1",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1796842724768,
+      "tag": "0080_expert_invites_column_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1796843077313,
+      "tag": "0081_expert_registry_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1796843100448,
+      "tag": "0082_expert_delete_reference_check",
+      "breakpoints": true
     }
   ]
 }

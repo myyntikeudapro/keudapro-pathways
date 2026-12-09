@@ -48,7 +48,7 @@ export function TrainingTrainers({ caseId, responsibleId, responsibleName, team,
   const choices = trainerAddChoices(options, responsibleId, rows.data ?? []);
   const add = async (e: FormEvent) => { e.preventDefault(); e.stopPropagation(); if (!picked) return setError('Valitse kouluttaja'); if (await run('company_trainer_add', { p_case: caseId, p_trainer: picked, p_role: role })) { setOpen(false); setPicked(''); setRole('kouluttaja'); } };
   return <div data-team="trainers" className="space-y-2 rounded-md border p-3">
-    <div className="flex flex-wrap items-center justify-between gap-2"><div><h4 className="text-sm font-semibold">Kouluttajat</h4><Button asChild variant="link" size="sm" className="h-auto p-0"><a href="/admin/kouluttajat" target="_blank" rel="noopener noreferrer">Avaa kouluttajarekisteri</a></Button></div>
+    <div className="flex flex-wrap items-center justify-between gap-2"><div><h4 className="text-sm font-semibold">Kouluttajat</h4><Button asChild variant="link" size="sm" className="h-auto p-0"><a href="/admin/asiantuntijat" target="_blank" rel="noopener noreferrer">Avaa asiantuntijaverkosto</a></Button></div>
       <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => { setError(''); setOpen(true); }}><Plus className="mr-1.5 h-4 w-4" />Lisää kouluttaja</Button></div>
     <ul className="divide-y text-sm">
       <li className="flex flex-wrap items-center justify-between gap-2 py-2">{responsibleId ? <WorkspacePerson person={team.find(t => t.id === responsibleId) ?? { id: responsibleId }} name={options.find(o => o.id === responsibleId)?.label ?? responsibleName ?? 'Vastuukouluttaja'} role="Vastuukouluttaja" /> : <Badge variant="outline">Vastuukouluttaja nimeämättä</Badge>}</li>
