@@ -15,9 +15,11 @@ import { availabilityNow, COLLABORATION_LABEL, collaboration, deleteBlock, exper
 import { expertIndustriesQuery, openInvite, type ExpertInvite } from '@/lib/trainerRegistry';
 import { ExpertServiceFit, StaffEvidence } from '@/components/admin/ExpertEvidencePanel';
 import { reqQueries } from '@/lib/expertRequirementsData';
+import { ExpertAffiliations } from '@/components/admin/ExpertOrganizations';
+import { ORG_KEYS } from '@/lib/expertOrganizationsData';
 
 const db = supabase as any;
-export const EXPERT_KEYS = ['registered_trainers', 'expert_skills', 'expert_availability', 'expert_invites', 'expert_skill_list', 'expert_industries', ...Object.values(reqQueries).map(q => q.queryKey[0])];
+export const EXPERT_KEYS = ['registered_trainers', 'expert_skills', 'expert_availability', 'expert_invites', 'expert_skill_list', 'expert_industries', ...Object.values(reqQueries).map(q => q.queryKey[0]), ...ORG_KEYS];
 export function useExpertRefresh() { const qc = useQueryClient(); return () => Promise.all(EXPERT_KEYS.map(k => qc.invalidateQueries({ queryKey: [k] }))); }
 
 export function ExpertBadges({ expert, availability }: { expert: Expert; availability: Availability[] }) {
@@ -74,6 +76,8 @@ export function ExpertCard({ expert, skills, skillList, availability, invites, o
     <section><h3>Osaaminen ja kokemus</h3>
       {own.length ? <ul className="mb-3 flex flex-wrap gap-1.5">{own.map(s => <li key={s.skill_id}><Badge variant="secondary">{names[s.skill_id] ?? 'Osaamisala'} · {LEVEL_LABEL[s.level]}</Badge></li>)}</ul> : <p className="mb-3 text-sm text-muted-foreground">Ei valittuja osaamisaloja.</p>}
       <dl className="grid gap-3"><Row title="Erityisosaaminen">{expert.specialties}</Row><Row title="Tutkinnot ja pätevyydet">{expert.qualifications}</Row><Row title="Koulutus- ja valmennuskokemus">{expert.experience}</Row><Row title="Toimialat">{(expert.industry_tags ?? []).join(', ')}</Row><Row title="Toimialakokemuksen kuvaus">{expert.industries}</Row><Row title="Kohderyhmät">{expert.audiences}</Row></dl></section>
+
+    <section><h3>Organisaatiosuhteet</h3><ExpertAffiliations expert={expert} /></section>
 
     <section><h3>Osaamisnäyttö</h3><StaffEvidence expert={expert} /></section>
 

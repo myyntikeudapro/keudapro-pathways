@@ -1,3 +1,4 @@
+import { ThroughLine } from '@/components/admin/ExpertOrganizations';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Download, Plus, Undo2 } from 'lucide-react';
@@ -90,7 +91,7 @@ export function CapacityView({ experts, availability }: { experts: Expert[]; ava
     {failed && <p role="alert" className="text-sm text-destructive">Hyväksyntöjä ei voitu lukea, joten palvelut puuttuvat listalta.</p>}
     <p role="status" className="text-sm text-muted-foreground">{rows.length} asiantuntijaa</p>
     {!rows.length ? <p className="border-y py-8 text-muted-foreground">{cardId ? 'Tähän palveluun ei ole vielä hyväksytty ketään.' : 'Verkostossa ei ole vielä aktiivisia asiantuntijoita.'}</p> : <ul className="divide-y border-y">{rows.map(({ e, services, periods }) => { const now = availabilityNow(periods); const next = periods.filter(p => new Date(p.ends_at) > new Date()).slice(0, 3); return <li key={e.id} className="space-y-1.5 py-4 text-sm">
-      <div className="flex flex-wrap items-start justify-between gap-2"><Link className="min-w-0 break-words text-base font-medium text-primary underline-offset-4 hover:underline" to={`/admin/asiantuntijat?asiantuntija=${e.id}`}>{e.name}</Link><div className="flex flex-wrap gap-1.5"><Badge variant={now === 'käytettävissä' ? 'default' : 'outline'}>{label[now]}</Badge>{!e.open_to_work && <Badge variant="outline">Ei ota uusia tehtäviä</Badge>}</div></div>
+      <div className="flex flex-wrap items-start justify-between gap-2"><Link className="min-w-0 break-words text-base font-medium text-primary underline-offset-4 hover:underline" to={`/admin/asiantuntijat?asiantuntija=${e.id}`}>{e.name}</Link><div className="flex flex-wrap gap-1.5"><Badge variant={now === 'käytettävissä' ? 'default' : 'outline'}>{label[now]}</Badge>{!e.open_to_work && <Badge variant="outline">Ei ota uusia tehtäviä</Badge>}</div></div><ThroughLine expertId={e.id} />
       <p className="break-words">Hyväksytty palveluihin: {services.length ? services.map(c => c.name).join(', ') : 'ei palvelukohtaisia hyväksyntöjä'}</p>
       <p className="break-words text-muted-foreground">{e.capacity_note ? `Ilmoitettu kapasiteetti: ${e.capacity_note}` : 'Kapasiteettia ei ole ilmoitettu'}{next.length ? ` · Merkinnät: ${next.map(p => `${p.kind === 'estynyt' ? 'ei käytettävissä' : 'käytettävissä'} ${fiDate(p.starts_at)}–${fiDate(p.ends_at)}`).join('; ')}` : ''}</p>
     </li>; })}</ul>}

@@ -1871,7 +1871,9 @@ export type Database = {
       crm_organizations: {
         Row: {
           business_id: string | null
+          country_code: string
           created_at: string
+          foreign_registration_id: string | null
           id: string
           name: string
           owner_id: string | null
@@ -1888,7 +1890,9 @@ export type Database = {
         }
         Insert: {
           business_id?: string | null
+          country_code?: string
           created_at?: string
+          foreign_registration_id?: string | null
           id?: string
           name: string
           owner_id?: string | null
@@ -1905,7 +1909,9 @@ export type Database = {
         }
         Update: {
           business_id?: string | null
+          country_code?: string
           created_at?: string
+          foreign_registration_id?: string | null
           id?: string
           name?: string
           owner_id?: string | null
@@ -2427,12 +2433,14 @@ export type Database = {
           approval_reason: string | null
           approved_at: string | null
           approved_by: string | null
+          billing_org_id: string | null
           conflict_reasons: string[]
           created_at: string
           expert_accepted_at: string | null
           expert_id: string
           id: string
           needs_approval: boolean
+          performing_org_id: string | null
           requested_by: string
           session_id: string
           status: string
@@ -2442,12 +2450,14 @@ export type Database = {
           approval_reason?: string | null
           approved_at?: string | null
           approved_by?: string | null
+          billing_org_id?: string | null
           conflict_reasons?: string[]
           created_at?: string
           expert_accepted_at?: string | null
           expert_id: string
           id?: string
           needs_approval?: boolean
+          performing_org_id?: string | null
           requested_by: string
           session_id: string
           status?: string
@@ -2457,12 +2467,14 @@ export type Database = {
           approval_reason?: string | null
           approved_at?: string | null
           approved_by?: string | null
+          billing_org_id?: string | null
           conflict_reasons?: string[]
           created_at?: string
           expert_accepted_at?: string | null
           expert_id?: string
           id?: string
           needs_approval?: boolean
+          performing_org_id?: string | null
           requested_by?: string
           session_id?: string
           status?: string
@@ -2470,10 +2482,24 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "exp_assignments_billing_org_id_fkey"
+            columns: ["billing_org_id"]
+            isOneToOne: false
+            referencedRelation: "crm_organizations"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "exp_assignments_expert_id_fkey"
             columns: ["expert_id"]
             isOneToOne: false
             referencedRelation: "exp_experts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exp_assignments_performing_org_id_fkey"
+            columns: ["performing_org_id"]
+            isOneToOne: false
+            referencedRelation: "crm_organizations"
             referencedColumns: ["id"]
           },
           {
@@ -2776,6 +2802,78 @@ export type Database = {
           },
         ]
       }
+      exp_expert_affiliations: {
+        Row: {
+          authority: string
+          confirm_note: string | null
+          confirmed_at: string | null
+          confirmed_by: string | null
+          created_at: string
+          created_by: string | null
+          expert_id: string
+          id: string
+          invoices: boolean
+          kind: string
+          note: string | null
+          organization_id: string
+          title: string | null
+          updated_at: string
+          valid_from: string | null
+          valid_to: string | null
+        }
+        Insert: {
+          authority?: string
+          confirm_note?: string | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          expert_id: string
+          id?: string
+          invoices?: boolean
+          kind: string
+          note?: string | null
+          organization_id: string
+          title?: string | null
+          updated_at?: string
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Update: {
+          authority?: string
+          confirm_note?: string | null
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          expert_id?: string
+          id?: string
+          invoices?: boolean
+          kind?: string
+          note?: string | null
+          organization_id?: string
+          title?: string | null
+          updated_at?: string
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exp_expert_affiliations_expert_id_fkey"
+            columns: ["expert_id"]
+            isOneToOne: false
+            referencedRelation: "exp_experts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exp_expert_affiliations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "crm_organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       exp_expert_skills: {
         Row: {
           expert_id: string
@@ -3035,6 +3133,225 @@ export type Database = {
             columns: ["requirement_id"]
             isOneToOne: false
             referencedRelation: "exp_requirements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exp_org_agreements: {
+        Row: {
+          contract_ref: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          note: string | null
+          organization_id: string
+          own_entity_id: string | null
+          title: string
+          updated_at: string
+          valid_from: string | null
+          valid_to: string | null
+        }
+        Insert: {
+          contract_ref?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          note?: string | null
+          organization_id: string
+          own_entity_id?: string | null
+          title: string
+          updated_at?: string
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Update: {
+          contract_ref?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          note?: string | null
+          organization_id?: string
+          own_entity_id?: string | null
+          title?: string
+          updated_at?: string
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exp_org_agreements_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "crm_organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exp_org_agreements_own_entity_id_fkey"
+            columns: ["own_entity_id"]
+            isOneToOne: false
+            referencedRelation: "crm_organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exp_org_commercial_terms: {
+        Row: {
+          contract_ref: string | null
+          created_at: string
+          day_rate: number | null
+          hour_rate: number | null
+          id: string
+          note: string | null
+          organization_id: string
+          valid_from: string | null
+          valid_to: string | null
+        }
+        Insert: {
+          contract_ref?: string | null
+          created_at?: string
+          day_rate?: number | null
+          hour_rate?: number | null
+          id?: string
+          note?: string | null
+          organization_id: string
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Update: {
+          contract_ref?: string | null
+          created_at?: string
+          day_rate?: number | null
+          hour_rate?: number | null
+          id?: string
+          note?: string | null
+          organization_id?: string
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exp_org_commercial_terms_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "crm_organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exp_org_partners: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          note: string | null
+          organization_id: string
+          own_entity: boolean
+          relations: string[]
+          service_areas: string[]
+          state: string
+          updated_at: string
+          valid_from: string | null
+          valid_to: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          organization_id: string
+          own_entity?: boolean
+          relations?: string[]
+          service_areas?: string[]
+          state?: string
+          updated_at?: string
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          organization_id?: string
+          own_entity?: boolean
+          relations?: string[]
+          service_areas?: string[]
+          state?: string
+          updated_at?: string
+          valid_from?: string | null
+          valid_to?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exp_org_partners_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "crm_organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exp_org_references: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          customer_name: string | null
+          description: string | null
+          ended_on: string | null
+          id: string
+          organization_id: string
+          proof: string | null
+          started_on: string | null
+          state: string
+          title: string
+          updated_at: string
+          verified_at: string | null
+          verified_by: string | null
+          verify_note: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          customer_name?: string | null
+          description?: string | null
+          ended_on?: string | null
+          id?: string
+          organization_id: string
+          proof?: string | null
+          started_on?: string | null
+          state?: string
+          title: string
+          updated_at?: string
+          verified_at?: string | null
+          verified_by?: string | null
+          verify_note?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          customer_name?: string | null
+          description?: string | null
+          ended_on?: string | null
+          id?: string
+          organization_id?: string
+          proof?: string | null
+          started_on?: string | null
+          state?: string
+          title?: string
+          updated_at?: string
+          verified_at?: string | null
+          verified_by?: string | null
+          verify_note?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exp_org_references_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "crm_organizations"
             referencedColumns: ["id"]
           },
         ]
@@ -5259,6 +5576,17 @@ export type Database = {
         Args: { payload: Json; queue_name: string }
         Returns: number
       }
+      exp_affiliation_confirm: {
+        Args: {
+          p_authority: string
+          p_confirmed: boolean
+          p_id: string
+          p_note: string
+        }
+        Returns: undefined
+      }
+      exp_affiliation_remove: { Args: { p_id: string }; Returns: undefined }
+      exp_affiliation_save: { Args: { p: Json }; Returns: string }
       exp_approval_record: { Args: { p: Json }; Returns: string }
       exp_approval_revoke: {
         Args: { p_id: string; p_reason: string }
@@ -5267,6 +5595,10 @@ export type Database = {
       exp_approve_conflict: {
         Args: { p_id: string; p_reason: string }
         Returns: string
+      }
+      exp_assignment_set_orgs: {
+        Args: { p_billing: string; p_id: string; p_performing: string }
+        Returns: undefined
       }
       exp_cancel_assignment: {
         Args: { p_id: string; p_reason: string }
@@ -5278,6 +5610,7 @@ export type Database = {
         Args: { p_contract: string; p_role: string; p_version: string }
         Returns: boolean
       }
+      exp_day: { Args: { k: string; p: Json }; Returns: string }
       exp_evaluate: {
         Args: { p_exclude: string; p_expert: string; p_session: string }
         Returns: Json
@@ -5361,6 +5694,16 @@ export type Database = {
         Args: { p_session: string }
         Returns: Json
       }
+      exp_org_agreement_remove: { Args: { p_id: string }; Returns: undefined }
+      exp_org_agreement_save: { Args: { p: Json }; Returns: string }
+      exp_org_partner_save: { Args: { p: Json }; Returns: Json }
+      exp_org_reference_remove: { Args: { p_id: string }; Returns: undefined }
+      exp_org_reference_save: { Args: { p: Json }; Returns: string }
+      exp_org_reference_verify: {
+        Args: { p_id: string; p_note: string; p_state: string }
+        Returns: undefined
+      }
+      exp_portal_affiliations: { Args: { p_expert: string }; Returns: Json }
       exp_portal_approvals: { Args: { p_expert: string }; Returns: Json }
       exp_portal_availability_add: {
         Args: {

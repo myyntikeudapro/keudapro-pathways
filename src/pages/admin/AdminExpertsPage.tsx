@@ -18,11 +18,13 @@ import { ServicesView } from '@/components/admin/ExpertServices';
 import { FitView } from '@/components/admin/ExpertFit';
 import { ApprovalsView, CapacityView } from '@/components/admin/ExpertApprovals';
 import { reqQueries } from '@/lib/expertRequirementsData';
+import { PartnersView } from '@/components/admin/ExpertOrganizations';
+import { orgQueries } from '@/lib/expertOrganizationsData';
 import { deleteBlock, EMPTY_FILTERS, expertError, fiDate, inQueue, matchesFilters, MODES, MODE_LABEL, profileGaps, profileStale, retentionDate, retentionDue, REVIEW_LABEL, type Expert, type ExpertFilters, type ReviewState } from '@/lib/expertNetwork';
 
 const db = supabase as any;
 export const EXPERTS_PATH = '/admin/asiantuntijat';
-const VIEWS = [['luettelo', 'Asiantuntijat'], ['hakemukset', 'Hakemukset'], ['seuranta', 'Seuranta'], ['palvelut', 'Palvelut ja vaatimukset'], ['arviot', 'Soveltuvuusarviot'], ['hyvaksynnat', 'Hyväksynnät'], ['kapasiteetti', 'Kapasiteetti']] as const;
+const VIEWS = [['luettelo', 'Asiantuntijat'], ['hakemukset', 'Hakemukset'], ['seuranta', 'Seuranta'], ['palvelut', 'Palvelut ja vaatimukset'], ['arviot', 'Soveltuvuusarviot'], ['hyvaksynnat', 'Hyväksynnät'], ['kapasiteetti', 'Kapasiteetti'], ['kumppanit', 'Kumppaniorganisaatiot']] as const;
 const field = 'h-10 rounded-md border border-input bg-background px-3 text-sm';
 
 export default function AdminExpertsPage() {
@@ -35,7 +37,7 @@ export default function AdminExpertsPage() {
 
 function Network() {
   const [params, setParams] = useSearchParams(); const refresh = useExpertRefresh();
-  const registry = useQuery(trainerRegistryQuery); const skillList = useQuery(expertSkillListQuery); const skills = useQuery(expertSkillsQuery); const availability = useQuery(expertAvailabilityQuery); const invites = useQuery(expertInvitesQuery); const industries = useQuery(expertIndustriesQuery); const evidence = useQuery(reqQueries.evidence); const cards = useQuery(reqQueries.cards); const approvals = useQuery(reqQueries.approvals);
+  const registry = useQuery(trainerRegistryQuery); const skillList = useQuery(expertSkillListQuery); const skills = useQuery(expertSkillsQuery); const availability = useQuery(expertAvailabilityQuery); const invites = useQuery(expertInvitesQuery); const industries = useQuery(expertIndustriesQuery); const evidence = useQuery(reqQueries.evidence); const cards = useQuery(reqQueries.cards); const approvals = useQuery(reqQueries.approvals); const partners = useQuery(orgQueries.partners);
   const [result, setResult] = useState(''); const [skillsOpen, setSkillsOpen] = useState(false); const [industriesOpen, setIndustriesOpen] = useState(false);
   const view = VIEWS.some(([k]) => k === params.get('nakyma')) ? params.get('nakyma')! : 'luettelo';
   const set = (patch: Record<string, string>) => { const next = new URLSearchParams(params); Object.entries(patch).forEach(([k, v]) => v ? next.set(k, v) : next.delete(k)); setParams(next, { replace: true }); };
@@ -47,7 +49,7 @@ function Network() {
   const approved = all.filter(e => e.review_state === 'hyväksytty');
   const follow = { recheck: approved.filter(e => e.recheck_fields.length), gaps: approved.filter(e => e.status === 'aktiivinen' && profileGaps(e, skillCount(e.id)).length), stale: approved.filter(e => e.status === 'aktiivinen' && profileStale(e)), unfinished: all.filter(e => e.review_state === 'keskeneräinen' || e.review_state === 'täydennettävä'), due: all.filter(e => retentionDue(e)), evidence: all.filter(e => e.review_state !== 'hylätty' && (evidence.data ?? []).some(v => v.expert_id === e.id && v.state === 'tarkistamaton')) };
   const followCount = new Set(Object.values(follow).flat().map(e => e.id)).size;
-  const counts: Record<string, number | null> = { luettelo: all.length, hakemukset: queue.length, seuranta: followCount, palvelut: (cards.data ?? []).filter(c => !c.archived_at).length, arviot: null, hyvaksynnat: (approvals.data ?? []).filter(a => !a.revoked_at).length, kapasiteetti: null };
+  const counts: Record<string, number | null> = { luettelo: all.length, hakemukset: queue.length, seuranta: followCount, palvelut: (cards.data ?? []).filter(c => !c.archived_at).length, arviot: null, hyvaksynnat: (approvals.data ?? []).filter(a => !a.revoked_at).length, kapasiteetti: null, kumppanit: partners.data ? partners.data.length : null };
   const menu = (e: Expert) => <RowActions label={e.name} actions={[
     { key: 'open', label: 'Avaa profiilikortti', icon: Eye, onSelect: () => open(e) }, { key: 'edit', label: 'Muokkaa tietoja', icon: Pencil, onSelect: () => open(e, true) },
     { key: 'invite', label: 'Kutsu täydentämään tietoja', icon: Link2, blocked: e.review_state === 'hylätty' ? 'Hylätylle hakemukselle ei luoda kutsua' : null, onSelect: () => open(e) },
@@ -68,7 +70,7 @@ function Network() {
     </div>
     {result && <p role="status" className="text-sm">{result}</p>}
     {registry.isPending ? <Loader2 className="h-5 w-5 animate-spin" aria-label="Ladataan asiantuntijoita" /> : registry.isError || skills.isError || skillList.isError || availability.isError ? <p role="alert" className="text-destructive">Asiantuntijaverkostoa ei voitu lukea. Päivitä näkymä ja yritä uudelleen.</p>
-      : view === 'palvelut' ? <ServicesView /> : view === 'arviot' ? <FitView experts={all} skills={skills.data ?? []} skillNames={Object.fromEntries((skillList.data ?? []).map(s => [s.id, s.name]))} /> : view === 'hyvaksynnat' ? <ApprovalsView experts={all} /> : view === 'kapasiteetti' ? <CapacityView experts={all} availability={availability.data ?? []} />
+      : view === 'palvelut' ? <ServicesView /> : view === 'arviot' ? <FitView experts={all} skills={skills.data ?? []} skillNames={Object.fromEntries((skillList.data ?? []).map(s => [s.id, s.name]))} /> : view === 'hyvaksynnat' ? <ApprovalsView experts={all} /> : view === 'kapasiteetti' ? <CapacityView experts={all} availability={availability.data ?? []} /> : view === 'kumppanit' ? <PartnersView experts={all} />
       : view === 'luettelo' ? <Directory all={all} line={line} skillList={skillList.data ?? []} industryList={(industries.data ?? []).map(i => i.name)} ctx={{ skills: skills.data ?? [], skillNames: Object.fromEntries((skillList.data ?? []).map(s => [s.id, s.name])), availability: availability.data ?? [] }} />
       : view === 'hakemukset' ? <div className="space-y-6">
         {group('Käsiteltävät hakemukset', queue, 'Ei käsiteltäviä hakemuksia.', e => `${REVIEW_LABEL[e.review_state as ReviewState]} · lähetetty ${fiDate(e.submitted_at)}${all.some(o => o.id !== e.id && !!e.email && o.email?.toLowerCase() === e.email.toLowerCase()) ? ' · Sama sähköposti on jo toisella henkilöllä: tarkista kaksoiskappale' : ''}`, e => ({ label: e.review_state === 'saapunut' ? 'Avaa ja ota tarkistukseen' : 'Avaa ja tee päätös', onClick: () => open(e) }))}

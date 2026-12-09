@@ -3,3 +3,4 @@
 - Build pre-steps in this folder run with `bun` (not `bunx tsx`): searchIndex imports image assets, which Node/tsx cannot load.
 - test-expert-network.py covers expert network access rules per role against the isolated loopback draft backend only; it refuses to run where sign-up would send a confirmation email and removes the rows it created.
 - test-expert-requirements.py covers requirement, evidence, file and approval-register access per role (admin, editor, trainer, portal expert own vs. other, anonymous) against the isolated loopback draft backend only, with invented people, and removes what it created.
+- test-expert-organizations.py covers partner profiles, agreements, references, admin-only commercial terms, organisation relationships and assignment organisations per role against the isolated loopback draft backend only, with invented people and organisations, and removes what it created.

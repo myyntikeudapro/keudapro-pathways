@@ -1,3 +1,4 @@
+import { AFFILIATION_LABEL, AUTHORITY_LABEL } from '@/lib/expertOrganizations';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -175,6 +176,9 @@ function ProfileForm({ data }: { data: PortalData }) {
     <Panel title="Perustiedot ja toteutus"><form className="space-y-5" onSubmit={e => { e.preventDefault(); run(save, 'Tiedot tallennettu.'); }}>
       <fieldset disabled={locked} className="space-y-5"><ExpertBasicFields idPrefix="portal" value={form} onChange={setForm} /></fieldset>
       <Feedback error={error} result={result} />{!locked && <Button type="submit" variant={canSubmit ? 'outline' : 'default'} disabled={busy}><Save className="mr-2 h-4 w-4" />{busy ? 'Tallennetaan…' : 'Tallenna tiedot'}</Button>}</form></Panel>
+    <Panel title="Organisaatiosuhteesi">{!(data.affiliations ?? []).length ? <p className="text-sm text-muted-foreground">KeudaPRO ei ole vielä kirjannut sinulle organisaatiosuhteita.</p>
+      : <ul className="divide-y rounded-md border">{data.affiliations.map((a, i) => <li key={i} className="break-words px-3 py-2 text-sm"><p className="font-medium">{a.organization} · {AFFILIATION_LABEL[a.kind]}{a.title ? ` · ${a.title}` : ''}</p><p>{a.valid_from ? fiDate(a.valid_from) : 'alku avoin'} – {a.valid_to ? fiDate(a.valid_to) : 'toistaiseksi'}{a.invoices ? ' · laskutat tämän organisaation kautta' : ''} · {a.confirmed ? 'KeudaPROn vahvistama' : 'vahvistamatta'}</p>{a.authority !== 'ei' && <p className="text-muted-foreground">Valtuutus: {AUTHORITY_LABEL[a.authority].toLocaleLowerCase('fi')}</p>}</li>)}</ul>}
+      <p className="mt-3 text-xs text-muted-foreground">Organisaatiosuhteet kertovat, minkä organisaation kautta teet toimeksiantoja. KeudaPRO kirjaa ja vahvistaa ne. Jos tiedoissa on virhe tai suhde on muuttunut, ilmoita siitä KeudaPROn yhteyshenkilöllesi.</p></Panel>
     {canSubmit && <Panel title={p.review_state === 'täydennettävä' ? 'Lähetä täydennetty hakemus' : 'Lähetä hakemus'}>
       <div className="space-y-4 text-sm">
         <p>Kun lähetät hakemuksen, KeudaPRO tarkistaa tietosi. Voit muokata tietojasi myös lähettämisen jälkeen.</p>

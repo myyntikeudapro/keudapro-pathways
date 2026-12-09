@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { EMPTY_CUSTOMERS, type CustomerData, type Organization, type CustomerContact } from './customerRegister';
 import { verifyState, contactRecord, filterContacts, paginate, MISSING, MARKETING_STATUS } from './contactRegister';
 
-const org = (id: string, name: string): Organization => ({ id, name, business_id: null, owner_id: null, created_at: '2026-11-26', updated_at: '2026-11-26', registry_name: null, registry_company_form: null, registry_business_line: null, registry_street: null, registry_postal_code: null, registry_city: null, registry_website: null, registry_status: null, registry_checked_at: null });
+const org = (id: string, name: string): Organization => ({ id, name, business_id: null, owner_id: null, created_at: '2026-11-26', updated_at: '2026-11-26', country_code: 'FI', foreign_registration_id: null, registry_name: null, registry_company_form: null, registry_business_line: null, registry_street: null, registry_postal_code: null, registry_city: null, registry_website: null, registry_status: null, registry_checked_at: null });
 const c = (id: string, name: string, organization_id: string, email = `${id}@esim.fi`, phone: string | null = null): CustomerContact => ({ id, name, organization_id, email, phone, created_at: '2026-11-26', updated_at: '2026-11-26' } as CustomerContact);
 const base = (p: Partial<CustomerData>): CustomerData => ({ ...EMPTY_CUSTOMERS, organizations: [org('a', 'Alfa Oy'), org('b', 'Beta Oy')], ...p });
 

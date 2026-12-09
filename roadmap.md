@@ -1,3 +1,10 @@
+## Asiantuntijaverkosto: organisaatiot ja hankintakumppanuudet (9.12.2026, luonnos)
+- [x] Nykyisen tietomallin kartoitus ja suunnitelma: docs/asiantuntijaverkosto-organisaatiot-2026-12-09.md
+- [x] Erä 1: organisaatiosuhteet, Kumppaniorganisaatiot-näkymä ja organisaatiokortti, ulkomaiset organisaatiot, portaalin lukunäkymä; 8 sääntötestiä, 7 palvelinkoetta rooleittain, selain 1280 ja 390 px
+- [ ] Toimeksiannon toteuttavan ja laskuttavan organisaation valinta näytöllä (säännöt ja tallennus valmiina)
+- [ ] Erä 2: hankinta- ja tarjouskilpailukortti, organisaation vaatimukset ja sitoumukset – odottaa omistajan päätöstä aloituksesta
+- [ ] Oikeiden organisaatioiden Y-tunnukset ja oikeiden henkilöiden organisaatiosuhteet – odottaa omistajan vahvistamia tietoja ja lupaa
+
 ## Tiedostojen lisääminen (suunnitelma hyväksytty 9.12.2026)
 - [x] Valinnan katoaminen korjattu, selkeämpi lomake (valinta, raahaus, Tallenna-painike), uudet muodot (HEIC, GIF, RTF, OpenDocument, ZIP)
 - [x] Oikea koe esikatselussa: neljä koetiedostoa lisätty, ladattu takaisin samansisältöisinä ja poistettu; luettelossa ja tallennustilassa 0 jäännettä

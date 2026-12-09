@@ -7,6 +7,8 @@ export type PortalData = { account: { email: string; confirmed: boolean; staff: 
   industry_list: string[]; requirement_list: { id: string; name: string; category: string }[];
   /** Own evidence only; `reason` is filled when KeudaPRO could not verify the item. */
   evidence: (Omit<Evidence, 'expert_id' | 'verified_at'> & { checked_at: string | null; reason: string | null })[];
+  /** Own organisation relationships, read-only: entered and confirmed by KeudaPRO staff. */
+  affiliations: { organization: string; kind: 'työsuhde' | 'yrittäjä' | 'alihankinta' | 'muu'; title: string | null; valid_from: string | null; valid_to: string | null; invoices: boolean; authority: 'ei' | 'tiedot' | 'sitoumukset'; confirmed: boolean }[];
   /** Own approving decisions only: KeudaPRO's and the customer's are separate rows. */
   approvals: { service: string; contract: string | null; role: string; party: 'keudapro' | 'tilaaja'; decision: 'hyväksytty' | 'ehdollinen'; conditions: string | null; decided_on: string; valid_until: string | null; current: boolean }[] };
 /** Everything the signed-in expert may see comes from this one self-scoped read; the portal never reads registry tables directly. */

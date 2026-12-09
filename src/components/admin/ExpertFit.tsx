@@ -1,3 +1,4 @@
+import { ThroughLine } from '@/components/admin/ExpertOrganizations';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Download, Save, Trash2 } from 'lucide-react';
@@ -46,7 +47,7 @@ export function FitView({ experts, skills, skillNames }: { experts: Expert[]; sk
     <p role="status" className="text-sm text-muted-foreground">{rows.length} henkilöä</p>
     {!rows.length ? <p className="border-y py-8 text-muted-foreground">Verkostossa ei ole vielä aktiivisia asiantuntijoita.</p> : <ul className="divide-y border-y">{rows.map(({ e, c, ready, final }) => <li key={e.id} className="flex flex-wrap items-start justify-between gap-3 py-4">
       <div className="min-w-0 flex-1 space-y-1.5"><Button variant="link" className="h-auto max-w-full whitespace-normal p-0 text-left text-base" onClick={() => set({ henkilo: e.id })}>{e.name}</Button>
-        <p className="text-sm font-medium">{ready.label}</p>
+        <p className="text-sm font-medium">{ready.label}</p><ThroughLine expertId={e.id} />
         {c.mandatoryOpen.length > 0 && <ul className="space-y-0.5 text-sm text-muted-foreground">{c.mandatoryOpen.map(r => <li key={r.requirement.id} className="break-words">{r.requirement.name}: {OUTCOME_LABEL[r.outcome].toLocaleLowerCase('fi')}</li>)}</ul>}
         <div className="flex flex-wrap gap-1.5"><Badge variant={isFinal(final) ? 'default' : 'outline'}>{FINAL_LABEL[final]}</Badge>{!selectable(e) && <Badge variant="outline">{COLLABORATION_LABEL[collaboration(e)]}</Badge>}</div></div>
       <Button size="sm" variant="outline" className="shrink-0" onClick={() => set({ henkilo: e.id })}>Avaa arvio</Button></li>)}</ul>}
