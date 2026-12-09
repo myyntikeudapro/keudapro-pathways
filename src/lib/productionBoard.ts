@@ -27,16 +27,16 @@ export function boardRow(d: ProductionData, id: string, now: Date): BoardRow {
   const base = { id, title: del.title, firstStart: r.firstStart, lastEnd, ownerId: del.production_owner_id, taskOwnerIds: [...new Set(tasks.filter(x => !x.completed_at && x.owner_id).flatMap(x => x.owner_id ? [x.owner_id] : []))], done: critical.filter(x => x.completed_at).length, total: critical.length };
   const daysTo = r.firstStart ? (Date.parse(r.firstStart) - t) / DAY : Infinity;
   if (del.production_status === 'peruttu') return { ...base, stage: 'peruttu', tone: 'ok', reason: 'Peruttu', next: 'Ei toimenpiteitä', tab: 'yhteenveto' };
-  if (!sessions.length) return { ...base, stage: 'aikatauluttamatta', tone: exc.length ? 'risk' : 'warn', reason: 'Sessioita ei ole aikataulutettu', next: 'Lisää sessiot ja varaa kouluttaja', tab: 'aikataulu' };
+  if (!sessions.length) return { ...base, stage: 'aikatauluttamatta', tone: exc.length ? 'risk' : 'warn', reason: 'Koulutuskertoja ei ole aikataulutettu', next: 'Lisää koulutuskerrat ja varaa kouluttaja', tab: 'aikataulu' };
   const allEnded = sessions.every(s => Date.parse(s.ends_at) <= t);
   if (allEnded) {
     if (billingEligible(sessions, d.actuals, t)) return {
       ...base, stage: 'paattynyt', tone: exc.length ? 'warn' : 'ok',
-      reason: billing && billing.payment_status !== 'ei_laskutettu' ? `Toteumat kirjattu · ${PAYMENT_LABEL[billing.payment_status] ?? 'Maksutila tarkistettava'}` : 'Kaikkien sessioiden toteumat kirjattu',
+      reason: billing && billing.payment_status !== 'ei_laskutettu' ? `Toteumat kirjattu · ${PAYMENT_LABEL[billing.payment_status] ?? 'Maksutila tarkistettava'}` : 'Kaikkien koulutuskertojen toteumat kirjattu',
       next: exc.length ? 'Tarkista avoimet poikkeamat' : 'Tarkista laatu ja sopimuslaskutus', tab: exc.length ? 'laatu' : 'toteumat',
     };
     const days = lastEnd ? (t - Date.parse(lastEnd)) / DAY : 0;
-    return { ...base, stage: 'toteumat', tone: days > 7 ? 'risk' : 'warn', reason: `Toteumia puuttuu (${Math.floor(days)} pv viimeisestä sessiosta)`, next: 'Kirjaa sessioiden toteumat', tab: 'toteumat' };
+    return { ...base, stage: 'toteumat', tone: days > 7 ? 'risk' : 'warn', reason: `Toteumia puuttuu (${Math.floor(days)} pv viimeisestä koulutuskerrasta)`, next: 'Kirjaa koulutuskertojen toteumat', tab: 'toteumat' };
   }
   if (Date.parse(sessions[0].starts_at) <= t) return { ...base, stage: 'kaynnissa', tone: exc.length ? 'risk' : 'ok', reason: exc.length ? `${exc.length} poikkeamaa` : 'Etenee suunnitellusti', next: exc.length ? 'Ratkaise poikkeamat' : 'Kirjaa toteuma kunkin session jälkeen', tab: exc.length ? 'tehtavat' : 'toteumat' };
   if (r.ready) return { ...base, stage: 'aloitusvalmis', tone: exc.length ? 'warn' : 'ok', reason: exc.length ? `Valmis, ${exc.length} poikkeamaa` : 'Kaikki aloitusehdot kunnossa', next: exc.length ? 'Tarkista poikkeamat' : 'Odottaa aloitusta', tab: exc.length ? 'tehtavat' : 'yhteenveto' };

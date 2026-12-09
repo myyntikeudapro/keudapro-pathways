@@ -20,8 +20,8 @@ export default function AdminCatalogPage() {
   if (!user) return <Navigate to="/admin/login" replace />;
   if (!isEditor) return <main className="mx-auto max-w-lg p-6"><h1 className="text-xl font-semibold">Ei käyttöoikeutta</h1><Button className="mt-4" onClick={signOut}>Kirjaudu ulos</Button></main>;
   return <div className="ws-page ws-with-nav"><WorkspaceNav />
-    <SEO title="Tuoteluettelo – KeudaPRO" description="Tuotteet, niiden ajantasaisuus, hinnat ja toteutuskerrat." path="/admin/kurssiluettelo" />
-    <WorkspaceHeader title="Tuoteluettelo" subtitle="Verkkosivujen tarjonta ja työtilan tuotteet: ajantasaisuus, hinnat ja toteutuskerrat" />
+    <SEO title="Tuoteluettelo – KeudaPRO" description="Tuotteet, niiden ajantasaisuus, hinnat ja koulutuskerrat." path="/admin/kurssiluettelo" />
+    <WorkspaceHeader title="Tuoteluettelo" subtitle="Verkkosivujen tarjonta ja työtilan tuotteet: ajantasaisuus, hinnat ja koulutuskerrat" />
     <main className="container mx-auto space-y-4 px-4 py-8"><Catalog userId={user.id} /></main>
   </div>;
 }
@@ -38,14 +38,14 @@ function Catalog({ userId }: { userId: string }) {
   return <Tabs value={tab} onValueChange={setTab} className="space-y-4">
     <TabsList className="h-auto flex-wrap justify-start">
       <TabsTrigger value="tuotteet">Tuotteet</TabsTrigger>
-      <TabsTrigger value="toteutukset">Toteutuskerrat</TabsTrigger>
+      <TabsTrigger value="toteutukset">Koulutuskerrat</TabsTrigger>
       <TabsTrigger value="ryhmat">AI-ohjelmien ryhmät</TabsTrigger>
     </TabsList>
     <TabsContent value="tuotteet"><ProductRegister d={d} act={act} me={userId} /></TabsContent>
     <TabsContent value="toteutukset"><Card>
-      <CardHeader className="p-4"><CardTitle className="text-base">Toteutuskerrat</CardTitle></CardHeader>
+      <CardHeader className="p-4"><CardTitle className="text-base">Koulutuskerrat</CardTitle></CardHeader>
       <CardContent className="space-y-3 p-4 pt-0">
-        <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">Julkaistu työtilan tuote näkyy osoitteessa /kurssit/osoite. Verkkoilmoittautuminen avataan toteutuskerroittain; kiinni olevissa sivun painike ohjaa yhteydenottoon. Verkkomaksu ei ole vielä käytössä eikä ilmoittautujille lähetetä automaattisia viestejä.</p>
+        <p className="rounded-lg border border-dashed p-3 text-sm text-muted-foreground">Julkaistu työtilan tuote näkyy osoitteessa /kurssit/osoite. Verkkoilmoittautuminen avataan koulutuskerroittain; kiinni olevissa sivun painike ohjaa yhteydenottoon. Verkkomaksu ei ole vielä käytössä eikä ilmoittautujille lähetetä automaattisia viestejä.</p>
         <CatalogOfferings d={d} act={act} />
       </CardContent>
     </Card></TabsContent>

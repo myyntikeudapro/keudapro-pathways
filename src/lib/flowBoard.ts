@@ -45,7 +45,7 @@ export function flowBoard(i: FlowInput, now = Date.now()): FlowStage[] {
     const ready = i.billing.find(b => b.delivery_id === dl.id)?.billing_ready;
     if (ready && billingEligible(ss, i.actuals, now)) continue;
     if (ready) { record.push({ id: dl.id, label: `${dl.title} · toteumien tarkistusmerkintä ei vastaa toteumia`, days: 0, light: 'red', link: prod(dl.id) }); }
-    if (!ss.length) { start.push({ id: dl.id, label: `${dl.title} · ei sessioita`, days: 0, light: 'yellow', link: prod(dl.id) }); continue; }
+    if (!ss.length) { start.push({ id: dl.id, label: `${dl.title} · ei koulutuskertoja`, days: 0, light: 'yellow', link: prod(dl.id) }); continue; }
     const first = Date.parse(ss[0].starts_at);
     if (first > now) {
       const open = i.tasks.some(t => t.delivery_id === dl.id && t.blocks_start && !t.completed_at) || i.blockers.some(b => b.delivery_id === dl.id && !b.resolved_at);

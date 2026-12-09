@@ -16,7 +16,7 @@ export function programmeSaveGaps(f: ProgrammeFields): StepGap[] {
   if (!f.end) gaps.push({ label: 'Päättymispäivä', focus: 'ct-end' });
   if (f.start && f.end && f.end < f.start) gaps.push({ label: 'Päättymispäivä ei voi olla ennen alkamispäivää', focus: 'ct-end' });
   const count = (v: string | undefined, max: number) => !v?.trim() || (/^\d+$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= max);
-  if (!count(f.plannedSessions, 60)) gaps.push({ label: 'Toteutuskertojen määrä – anna luku 1–60 tai jätä tyhjäksi', focus: 'ct-planned-sessions' });
+  if (!count(f.plannedSessions, 60)) gaps.push({ label: 'Koulutuskertojen määrä – anna luku 1–60 tai jätä tyhjäksi', focus: 'ct-planned-sessions' });
   if (!count(f.plannedParticipants, 5000)) gaps.push({ label: 'Osallistujamäärä – anna luku 1–5000 tai jätä tyhjäksi', focus: 'ct-planned-participants' });
   if (!f.text.trim()) gaps.push({ label: 'Ohjelman sisältö', focus: 'ct-text' });
   return gaps;

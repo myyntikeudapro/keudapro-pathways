@@ -86,9 +86,9 @@ export function repeatSession(rows: SessionRow[], index: number): SessionRow[] {
 /** Rows that cannot be saved as they are; an open row is fine, a contradictory one is not. */
 export function sessionGaps(rows: SessionRow[], focusId: (index: number, field: 'date' | 'start' | 'end') => string): StepGap[] {
   const gaps: StepGap[] = [];
-  if (rows.length > MAX_SESSIONS) gaps.push({ label: `Toteutuskertoja voi olla enintään ${MAX_SESSIONS}` });
+  if (rows.length > MAX_SESSIONS) gaps.push({ label: `Koulutuskertoja voi olla enintään ${MAX_SESSIONS}` });
   rows.forEach((r, i) => {
-    const n = `Toteutuskerta ${i + 1}`;
+    const n = `Koulutuskerta ${i + 1}`;
     if (r.start && r.end && r.end <= r.start) gaps.push({ label: `${n}: päättymisajan on oltava alkamisajan jälkeen`, focus: focusId(i, 'end') });
     else if (sessionScheduled(r)) {
       try { helsinkiIso(`${r.date}T${r.start}`); helsinkiIso(`${r.date}T${r.end}`); }
@@ -101,10 +101,10 @@ export function sessionGaps(rows: SessionRow[], focusId: (index: number, field: 
 /** What the production step still needs before every session is agreed. */
 export function sessionScheduleGaps(rows: SessionRow[], focusId: (index: number, field: 'date' | 'start' | 'end') => string): StepGap[] {
   const gaps = sessionGaps(rows, focusId);
-  if (!rows.length) gaps.push({ label: 'Vähintään yksi toteutuskerta – paina Lisää toteutuskerta' });
+  if (!rows.length) gaps.push({ label: 'Vähintään yksi koulutuskerta – paina Lisää koulutuskerta' });
   rows.forEach((r, i) => {
     const field = !r.date ? 'date' : !r.start ? 'start' : !r.end ? 'end' : null;
-    if (field) gaps.push({ label: `Toteutuskerta ${i + 1}: ${field === 'date' ? 'päivä' : field === 'start' ? 'alkamisaika' : 'päättymisaika'} puuttuu`, focus: focusId(i, field) });
+    if (field) gaps.push({ label: `Koulutuskerta ${i + 1}: ${field === 'date' ? 'päivä' : field === 'start' ? 'alkamisaika' : 'päättymisaika'} puuttuu`, focus: focusId(i, field) });
   });
   return gaps;
 }
@@ -112,7 +112,7 @@ export function sessionScheduleGaps(rows: SessionRow[], focusId: (index: number,
 const day = (d: string) => `${Number(d.slice(8, 10))}.${Number(d.slice(5, 7))}.${d.slice(0, 4)}`;
 export const sessionLabel = (r: SessionRow) => sessionScheduled(r) ? `${day(r.date!)} klo ${r.start!.replace(':', '.')}–${r.end!.replace(':', '.')}` : r.date ? `${day(r.date)} – kellonaika sovitaan` : 'Ajankohta sovitaan';
 export function sessionSummary(rows: SessionRow[]): string {
-  if (!rows.length) return 'Toteutuskertoja ei ole vielä lisätty';
+  if (!rows.length) return 'Koulutuskertoja ei ole vielä lisätty';
   const open = openSessions(rows);
-  return `${rows.length} toteutuskertaa${open ? `, joista ${open} sopimatta` : ', kaikki sovittu'}`;
+  return `${rows.length} koulutuskertaa${open ? `, joista ${open} sopimatta` : ', kaikki sovittu'}`;
 }

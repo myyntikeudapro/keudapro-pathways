@@ -4186,6 +4186,10 @@ export type Database = {
         Args: { p_id: string; p_order: string; p_template: string }
         Returns: string
       }
+      company_book_responsible_trainer: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
       company_capacity_approve: { Args: { p_id: string }; Returns: undefined }
       company_capacity_defects: { Args: { p: Json }; Returns: string[] }
       company_capacity_save: {

@@ -30,10 +30,10 @@ describe('next task navigation, not approval commands', () => {
   it('after receipt production completes the trainer, sessions and capacity', () => {
     const h = { id: 'handoff-1', state: 'accepted', ownerId: 'producer', deferred: true }; const delivery = { id: 'delivery-1' };
     const open = caseNextStep({ ...programmed, handoff: h, delivery, programme: { id: 'p-1', approved: true, missing: ['capacity_unapproved'], ownerId: 'producer', trainerId: null } });
-    expect(open.stage).toBe('Tuotanto täydentää kouluttajan, toteutuskerrat ja kapasiteetin'); expect(open.role).toBe('Tuotantovastaava');
+    expect(open.stage).toBe('Tuotanto täydentää kouluttajan, koulutuskerrat ja kapasiteetin'); expect(open.role).toBe('Tuotantovastaava');
     expect(open.issues).toContain('Vastuukouluttaja nimeämättä'); expect(open.progress?.current).toBe(-1);
     const sessions = caseNextStep({ ...programmed, handoff: { ...h, deferred: false }, delivery, programme: { id: 'p-1', approved: true, missing: ['sessions_unscheduled'], ownerId: 'producer', trainerId: 't' } });
-    expect(sessions.stage).toBe('Tuotanto täydentää kouluttajan, toteutuskerrat ja kapasiteetin'); expect(sessions.issues).toContain('sessions_unscheduled');
+    expect(sessions.stage).toBe('Tuotanto täydentää kouluttajan, koulutuskerrat ja kapasiteetin'); expect(sessions.issues).toContain('sessions_unscheduled');
     const done = caseNextStep({ ...programmed, handoff: h, delivery });
     expect(done.stage).toBe('Tuotanto vastaanotti'); expect(done.progress?.current).toBe(-1);
     expect(caseNextStep({ ...programmed, handoff: { ...h, state: 'submitted' } }).stage).toBe('Luovutettu – tuotanto täydentää');

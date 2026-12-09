@@ -12,14 +12,14 @@ export type ExpertData = {
 export const EMPTY_EXPERT: ExpertData = { templates: [], deliveries: [], sessions: [], experts: [], fits: [], availability: [], assignments: [] };
 
 export const EXPERT_QUEUES: Record<string, string> = {
-  unstaffed14: 'Sessiot ilman vahvistettua asiantuntijaa (14 pv)',
-  unstaffed30: 'Sessiot ilman vahvistettua asiantuntijaa (30 pv)',
+  unstaffed14: 'Koulutuskerrat ilman vahvistettua asiantuntijaa (14 pv)',
+  unstaffed30: 'Koulutuskerrat ilman vahvistettua asiantuntijaa (30 pv)',
   pendingApproval: 'Päällekkäisyydet odottavat hyväksyntää',
   staleRequests: 'Pyynnöt ilman vastausta yli 3 pv',
   thinTemplates: 'Pohjat, joilla alle 2 soveltuvaa asiantuntijaa',
 };
 export const EXPERT_FORMULAS: Record<string, string> = {
-  unstaffed14: 'Sessiot, jotka alkavat seuraavan 14 vrk aikana, eivät kuulu perutulle toteutukselle ja joilla ei ole vahvistettua toimeksiantoa.',
+  unstaffed14: 'Koulutuskerrat, jotka alkavat seuraavan 14 vrk aikana, eivät kuulu perutulle toteutukselle ja joilla ei ole vahvistettua toimeksiantoa.',
   unstaffed30: 'Kuten yllä, 30 vrk ikkuna.',
   pendingApproval: 'Pyydetyt toimeksiannot, joilla on päällekkäisyys- tai soveltuvuusmerkintä eikä pääkäyttäjän hyväksyntää.',
   staleRequests: 'Pyydetyt toimeksiannot, joihin asiantuntija ei ole vastannut ja pyynnöstä on yli 72 tuntia.',

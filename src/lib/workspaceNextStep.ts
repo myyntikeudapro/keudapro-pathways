@@ -80,7 +80,7 @@ function resolveCaseNextStep(i: CaseStepInput): NextStepState {
     waiting: h.ownerId !== i.viewerId, stage: h.deferred ? 'Luovutettu – tuotanto täydentää' : 'Odottaa tuotannon vastaanottoa', issues: h.ownerId ? [] : ['Tuotantovastuuhenkilö puuttuu'],
     action: { label: 'Avaa vastaanotto', href: receiveHref(h.id) } };
   if (h?.state === 'accepted' && i.delivery && ((h.deferred && (!p?.trainerId || capacityPending(p?.missing ?? []))) || sessionsPending(p?.missing ?? []))) return { ...base, billingHref, role: 'Tuotantovastaava', ownerId: h.ownerId,
-    waiting: !!i.viewerId && i.viewerId !== h.ownerId, stage: 'Tuotanto täydentää kouluttajan, toteutuskerrat ja kapasiteetin',
+    waiting: !!i.viewerId && i.viewerId !== h.ownerId, stage: 'Tuotanto täydentää kouluttajan, koulutuskerrat ja kapasiteetin',
     issues: [...(p?.trainerId ? [] : ['Vastuukouluttaja nimeämättä']), ...(p?.missing ?? []).filter(m => m !== 'handoff_not_accepted')],
     action: { label: 'Avaa täydennys', href: receiveHref(h.id) } };
   if (h?.state === 'accepted' && i.delivery) return { ...base, billingHref, role: 'Tuotantovastaava', ownerId: h.ownerId,
@@ -101,7 +101,7 @@ function resolveCaseNextStep(i: CaseStepInput): NextStepState {
 }
 /** Production guidance uses the existing board calculation, not a new readiness rule. */
 export function productionNextStep(row: BoardRow, billingHref?: string): NextStepState {
-  const labels: Record<string, string> = { aikataulu: 'Lisää sessiot ja kouluttajat', tehtavat: 'Tarkista valmistelutehtävät', toteumat: 'Avaa toteumien tarkistus', laatu: 'Tarkista laatu ja palaute', yhteenveto: 'Tarkista koulutuksen aikataulu' };
+  const labels: Record<string, string> = { aikataulu: 'Lisää koulutuskerrat ja kouluttajat', tehtavat: 'Tarkista valmistelutehtävät', toteumat: 'Avaa toteumien tarkistus', laatu: 'Tarkista laatu ja palaute', yhteenveto: 'Tarkista koulutuksen aikataulu' };
   return { stage: row.stage, role: 'Tuotantovastaava', ownerId: row.ownerId, issues: [row.reason], billingHref, progress: productionProgress(row),
     complete: row.stage === 'peruttu', action: row.stage === 'peruttu' ? undefined : {
       label: labels[row.tab], href: trainingTaskHref(row.id, row.tab === 'yhteenveto' ? 'aikataulu' : row.tab) } };

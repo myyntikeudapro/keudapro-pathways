@@ -2,7 +2,7 @@ import { helsinkiIso } from './helsinkiTime';
 
 export function sessionInput(title: string, start: string, end: string) {
   const starts_at = helsinkiIso(start), ends_at = helsinkiIso(end);
-  if (!title.trim() || Date.parse(ends_at) <= Date.parse(starts_at)) throw new Error('Anna session nimi ja loppuaika alkamisajan jälkeen.');
+  if (!title.trim() || Date.parse(ends_at) <= Date.parse(starts_at)) throw new Error('Anna koulutuskerran nimi ja loppuaika alkamisajan jälkeen.');
   return { title: title.trim(), starts_at, ends_at };
 }
 

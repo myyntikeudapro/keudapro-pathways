@@ -247,13 +247,13 @@ export function ProductCardDialog({ product, d, team, act, now, onClose, onRevie
             <Choice label="Julkaisutila" value={product.status} onChange={v => act.mutate(() => db.from('cat_products').update({ status: v }).eq('id', product.id))} options={PRODUCT_STATUS.filter(([k]) => k !== 'arkistoitu')} />
             <a className="text-sm underline" href={`${catalogPath(product.slug)}${product.status === 'julkaistu' ? '' : '?esikatselu=1'}`} target="_blank" rel="noreferrer">{product.status === 'julkaistu' ? catalogPath(product.slug) : 'Esikatsele kurssisivua'}</a>
           </div>}
-          <p className="text-xs text-muted-foreground">Hintaversiot: {prices.map(v => `v${v.version_no} ${money(v.unit_price)}${v.locked_at ? ' (lukittu)' : ''}`).join(', ') || 'ei vielä – hinta syntyy ensimmäisestä toteutuskerrasta'}</p>
+          <p className="text-xs text-muted-foreground">Hintaversiot: {prices.map(v => `v${v.version_no} ${money(v.unit_price)}${v.locked_at ? ' (lukittu)' : ''}`).join(', ') || 'ei vielä – hinta syntyy ensimmäisestä koulutuskerrasta'}</p>
         </section>
         <section aria-labelledby="tuote-toteutukset" className="space-y-2 rounded-lg border p-3">
-          <h3 id="tuote-toteutukset" className="text-sm font-semibold">Toteutuskerrat</h3>
+          <h3 id="tuote-toteutukset" className="text-sm font-semibold">Koulutuskerrat</h3>
           <CatalogOfferings d={d} act={act} productId={product.id} />
         </section>
-      </> : <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">Verkkosivun tuotteelle ei tehdä hintaversioita tai toteutuskertoja. Jos haluat tälle ilmoittautumisen ja kurssisivun, kopioi tuote rivin valikosta uudeksi luonnokseksi.</p>}
+      </> : <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">Verkkosivun tuotteelle ei tehdä hintaversioita tai koulutuskertoja. Jos haluat tälle ilmoittautumisen ja kurssisivun, kopioi tuote rivin valikosta uudeksi luonnokseksi.</p>}
     </DialogContent>
   </Dialog>;
 }

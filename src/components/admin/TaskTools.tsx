@@ -64,7 +64,7 @@ function TaskFormBody({ task, deliveries, deliveryId, team, defaultOwner, close 
         <div className="space-y-1"><Label htmlFor="task-owner">Vastuuhenkilö</Label>
           <select id="task-owner" className={selectClass} value={f.ownerId} onChange={e => set('ownerId', e.target.value)}><option value="">{locked ? 'Automaattinen (roolin mukaan)' : 'Tuotannon vastuuhenkilö'}</option>{team.map(m => <option key={m.id} value={m.id}>{m.email}</option>)}</select></div>
         <div className="space-y-1"><Label htmlFor="task-due">Määräaika</Label><Input id="task-due" type="date" value={f.due} onChange={e => set('due', e.target.value)} />
-          <p className="text-xs text-muted-foreground">{locked ? 'Tyhjä = lasketaan sessioista.' : 'Voit jättää tyhjäksi.'}</p></div>
+          <p className="text-xs text-muted-foreground">{locked ? 'Tyhjä = lasketaan koulutuskerroista.' : 'Voit jättää tyhjäksi.'}</p></div>
       </div>
       {!locked && <label className="flex items-start gap-2 text-sm"><Checkbox className="mt-0.5" checked={f.blocksStart} onCheckedChange={v => set('blocksStart', v === true)} /><span>Tehtävä on tehtävä ennen koulutuksen aloitusta<span className="block text-xs text-muted-foreground">Koulutus ei ole aloitusvalmis ennen kuin tämä on tehty.</span></span></label>}
       {errors.length > 0 && <ul role="alert" className="rounded-md border border-destructive/40 bg-ws-risk-light p-3 text-sm text-destructive">{errors.map(e => <li key={e}>{e}</li>)}</ul>}

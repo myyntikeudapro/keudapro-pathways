@@ -16,7 +16,7 @@ const inputDay = (iso: string) => new Date(iso).toLocaleDateString('sv-SE', { ti
 
 /** Where an open start condition is fixed. Navigation only. */
 export const gapTab = (g: StartGap): CardTab => g.kind === 'schedule' || g.kind === 'trainer' ? 'aikataulu' : 'tehtavat';
-export const gapAction = (g: StartGap) => g.kind === 'schedule' ? 'Lisää sessiot' : g.kind === 'trainer' ? 'Varaa kouluttaja' : g.kind === 'blocker' ? 'Avaa estävät tekijät' : 'Avaa tehtävä';
+export const gapAction = (g: StartGap) => g.kind === 'schedule' ? 'Lisää koulutuskerrat' : g.kind === 'trainer' ? 'Varaa kouluttaja' : g.kind === 'blocker' ? 'Avaa estävät tekijät' : 'Avaa tehtävä';
 export const BLOCKERS_ID = 'estavat-tekijat';
 
 /** Preparation tasks of one training: start conditions first, one marked as the next thing to do. */
@@ -53,7 +53,7 @@ export function PrepTasks({ tasks, gaps, team, email, pending, onToggle, onDue, 
           <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
             {t.owner_id ? <WorkspacePerson person={team.find(m => m.id === t.owner_id)} name={email(t.owner_id)} size="xs" /> : <span className="font-medium text-destructive">Vastuuhenkilö puuttuu</span>}
             <span aria-hidden>·</span>
-            <span className={late ? 'font-semibold text-destructive' : ''}>{t.due_at ? `${late ? 'Myöhässä – määräaika' : 'Määräaika'} ${day(t.due_at)}${manual ? ' (asetettu käsin)' : ''}` : 'Määräaika lasketaan, kun sessiot on aikataulutettu'}</span>
+            <span className={late ? 'font-semibold text-destructive' : ''}>{t.due_at ? `${late ? 'Myöhässä – määräaika' : 'Määräaika'} ${day(t.due_at)}${manual ? ' (asetettu käsin)' : ''}` : 'Määräaika lasketaan, kun koulutuskerrat on aikataulutettu'}</span>
             <Button size="sm" variant="link" className="h-auto p-0 text-xs" aria-expanded={editing === t.id} onClick={() => setEditing(editing === t.id ? null : t.id)}>Muuta määräaikaa</Button>
           </p>
           {editing === t.id && <div className="mt-2 flex flex-wrap items-center gap-2">

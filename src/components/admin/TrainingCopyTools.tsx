@@ -40,14 +40,14 @@ export function SessionCopy({ deliveryId, deliveries, sessions, pending, onAdd }
   const picked = sessions.filter(s => s.delivery_id === source);
   let plan: Plan[] = []; let planError = '';
   if (source && start) { try { plan = copySessionPlan(picked, start); } catch { planError = 'Aika ei kelpaa (esimerkiksi kellojen siirtymisen takia). Valitse toinen alkamisaika.'; } }
-  return <details className="rounded-md border p-3 text-sm"><summary className="cursor-pointer font-medium"><Copy className="mr-1.5 inline h-4 w-4" />Kopioi sessiot aiemmasta toteutuksesta</summary>
-    {sources.length === 0 ? <p className="pt-3 text-muted-foreground">Ei muita toteutuksia, joissa on sessioita. Kopiointi tulee käyttöön, kun työtilassa on aiempi toteutus.</p> : <div className="space-y-3 pt-3">
-      <p className="text-muted-foreground">Kopioituvat sessioiden nimet, kestot, välit ja paikka. Kouluttajavarauksia, osallistujia tai toteumia ei kopioida.</p>
-      <div className="grid gap-2 sm:grid-cols-2"><Choice label="Aiempi toteutus" value={source} onChange={v => { setSource(v); setError(''); }} options={sources.map(d => [d.id, `${d.title} (${sessions.filter(s => s.delivery_id === d.id).length} sessiota)`])} />
-        <div><label htmlFor="copy-first-start" className="text-xs text-muted-foreground">Ensimmäinen sessio alkaa</label><Input id="copy-first-start" type="datetime-local" value={start} onChange={e => { setStart(e.target.value); setError(''); }} /></div></div>
+  return <details className="rounded-md border p-3 text-sm"><summary className="cursor-pointer font-medium"><Copy className="mr-1.5 inline h-4 w-4" />Kopioi koulutuskerrat aiemmasta toteutuksesta</summary>
+    {sources.length === 0 ? <p className="pt-3 text-muted-foreground">Ei muita toteutuksia, joissa on koulutuskertoja. Kopiointi tulee käyttöön, kun työtilassa on aiempi toteutus.</p> : <div className="space-y-3 pt-3">
+      <p className="text-muted-foreground">Kopioituvat koulutuskertojen nimet, kestot, välit ja paikka. Kouluttajavarauksia, osallistujia tai toteumia ei kopioida.</p>
+      <div className="grid gap-2 sm:grid-cols-2"><Choice label="Aiempi toteutus" value={source} onChange={v => { setSource(v); setError(''); }} options={sources.map(d => [d.id, `${d.title} (${sessions.filter(s => s.delivery_id === d.id).length} koulutuskertaa)`])} />
+        <div><label htmlFor="copy-first-start" className="text-xs text-muted-foreground">Ensimmäinen koulutuskerta alkaa</label><Input id="copy-first-start" type="datetime-local" value={start} onChange={e => { setStart(e.target.value); setError(''); }} /></div></div>
       {plan.length > 0 && <ul className="divide-y rounded-md border bg-background">{plan.map((p, i) => <li key={i} className="flex flex-wrap justify-between gap-2 p-2"><span className="font-medium">{p.title}</span><span className="tabular-nums text-muted-foreground">{when(p.starts_at)} – {when(p.ends_at).split(' klo ')[1]}</span></li>)}</ul>}
       {(planError || error) && <p role="alert" className="text-destructive">{planError || error}</p>}
-      <Button size="sm" disabled={pending} onClick={async () => { if (!source) return setError('Valitse aiempi toteutus.'); if (!start) return setError('Anna ensimmäisen session alkamisaika.'); if (!plan.length) return; await onAdd(plan); setSource(''); setStart(''); }}>{plan.length ? `Lisää ${plan.length} sessiota` : 'Lisää sessiot'}</Button>
+      <Button size="sm" disabled={pending} onClick={async () => { if (!source) return setError('Valitse aiempi toteutus.'); if (!start) return setError('Anna ensimmäisen session alkamisaika.'); if (!plan.length) return; await onAdd(plan); setSource(''); setStart(''); }}>{plan.length ? `Lisää ${plan.length} koulutuskertaa` : 'Lisää koulutuskerrat'}</Button>
     </div>}
   </details>;
 }

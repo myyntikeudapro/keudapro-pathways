@@ -55,13 +55,13 @@ describe('a product with history is archived, not deleted', () => {
     expect(deleteBlock(draft, noUse)).toBeNull();
   });
   it('refuses with offerings, a locked price, a publication or a website entry', () => {
-    expect(deleteBlock(draft, { ...noUse, offerings: 1 })).toMatch(/toteutuskertoja/);
+    expect(deleteBlock(draft, { ...noUse, offerings: 1 })).toMatch(/koulutuskertoja/);
     expect(deleteBlock(draft, { ...noUse, lockedPrices: 1 })).toMatch(/lukittu hinta/);
     expect(deleteBlock(p({ listing_kind: 'catalog', status: 'luonnos', published_at: '2026-01-01T00:00:00Z' }), noUse)).toMatch(/Julkaistua/);
     expect(deleteBlock(base, noUse)).toMatch(/Verkkosivun/);
   });
   it('refuses archiving while a published offering is still running', () => {
-    expect(archiveBlock(draft, { ...noUse, openOfferings: 1 })).toMatch(/toteutuskerta/);
+    expect(archiveBlock(draft, { ...noUse, openOfferings: 1 })).toMatch(/koulutuskerta/);
     expect(archiveBlock(draft, noUse)).toBeNull();
   });
 });

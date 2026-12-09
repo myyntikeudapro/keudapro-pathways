@@ -86,13 +86,13 @@ export type ProductUse = { offerings: number; openOfferings: number; lockedPrice
 export function deleteBlock(p: Pick<Product, 'listing_kind' | 'status' | 'published_at'>, use: ProductUse): string | null {
   if (p.listing_kind === 'site_page') return 'Verkkosivun tuotetta ei poisteta. Arkistoi, kun se poistuu tarjonnasta.';
   if (p.published_at || !['luonnos', 'tarkistettavana'].includes(p.status)) return 'Julkaistua tuotetta ei poisteta. Arkistoi se.';
-  if (use.offerings > 0) return 'Tuotteella on toteutuskertoja. Arkistoi se.';
+  if (use.offerings > 0) return 'Tuotteella on koulutuskertoja. Arkistoi se.';
   if (use.lockedPrices > 0) return 'Tuotteella on lukittu hinta. Arkistoi se.';
   return null;
 }
 export function archiveBlock(p: Pick<Product, 'status'>, use: ProductUse): string | null {
   if (p.status === 'arkistoitu') return 'Tuote on jo arkistossa.';
-  return use.openOfferings > 0 ? 'Tuotteella on julkaistu, päättymätön toteutuskerta. Peru tai päätä se ensin.' : null;
+  return use.openOfferings > 0 ? 'Tuotteella on julkaistu, päättymätön koulutuskerta. Peru tai päätä se ensin.' : null;
 }
 
 export type ProductForm = {
@@ -140,11 +140,11 @@ const ERRORS: [string, string][] = [
   ['CAT_PRODUCT_TOO_LONG', 'Jokin teksti on liian pitkä.'],
   ['CAT_PRODUCT_PATH', 'Verkkosivun osoite alkaa merkillä / tai https://.'],
   ['CAT_PRODUCT_INTERVAL', 'Tarkistusväli ei kelpaa.'],
-  ['CAT_PRODUCT_SITE_PAGE', 'Verkkosivun tuotteelle ei tehdä hintoja, toteutuskertoja tai julkaisua, eikä sitä poisteta.'],
+  ['CAT_PRODUCT_SITE_PAGE', 'Verkkosivun tuotteelle ei tehdä hintoja, koulutuskertoja tai julkaisua, eikä sitä poisteta.'],
   ['CAT_PRODUCT_NOT_DRAFT', 'Vain julkaisematon luonnos voidaan poistaa. Arkistoi tuote.'],
-  ['CAT_PRODUCT_HAS_OFFERINGS', 'Tuotteella on toteutuskertoja. Arkistoi se.'],
+  ['CAT_PRODUCT_HAS_OFFERINGS', 'Tuotteella on koulutuskertoja. Arkistoi se.'],
   ['CAT_PRODUCT_PRICE_LOCKED', 'Tuotteella on lukittu hinta. Arkistoi se.'],
-  ['CAT_PRODUCT_OPEN_OFFERINGS', 'Tuotteella on julkaistu, päättymätön toteutuskerta. Peru tai päätä se ensin.'],
+  ['CAT_PRODUCT_OPEN_OFFERINGS', 'Tuotteella on julkaistu, päättymätön koulutuskerta. Peru tai päätä se ensin.'],
   ['CAT_PRODUCT_KIND_LOCKED', 'Tuotteen tyyppiä ei voi vaihtaa.'],
   ['Vastuuhenkilöllä on oltava', 'Vastuuhenkilöllä on oltava työtilan käyttöoikeus.'],
 ];

@@ -11,7 +11,7 @@ describe('step buttons name what is missing', () => {
       .toEqual(['Tuotantovastaava', 'Alkamispäivä', 'Päättymispäivä', 'Ohjelman sisältö']);
     expect(labels(programmeSaveGaps({ ...full, end: '2027-01-27' }))).toEqual(['Päättymispäivä ei voi olla ennen alkamispäivää']);
     expect(programmeSaveGaps({ ...full, plannedSessions: '12', plannedParticipants: '' })).toEqual([]);
-    expect(labels(programmeSaveGaps({ ...full, plannedSessions: 'neljä' }))[0]).toContain('Toteutuskertojen määrä');
+    expect(labels(programmeSaveGaps({ ...full, plannedSessions: 'neljä' }))[0]).toContain('Koulutuskertojen määrä');
   });
   it('handing off needs only the approved content and a confirmed order – not trainer, sessions or capacity', () => {
     const ok = { approved: true, unsaved: false, missing: ['capacity_unapproved', 'sessions_unscheduled', 'handoff_not_accepted'], orderCount: 1, order: 'o', template: 't', attached: false };

@@ -15,7 +15,7 @@ export function salesFlow(i: { hasOffer: boolean; hasOrder: boolean; programmeSa
     offer: { who: 'Myyjä', text: 'Tallenna tarjous asiakaskortilla ja vaihda sen tila Hyväksytyksi.' },
     order: { who: 'Myyjä', text: 'Paina Vahvista tilaus asiakaskortin yrityskoulutusosiossa.' },
     programme: { who: 'Myyjä', text: i.programmeSaved ? 'Kirjoita tarkistusmerkintä ja paina Hyväksy ohjelma.' : 'Tarkista ohjelman sisältö, päivät ja tuotantovastaava ja paina Tallenna ohjelmaluonnos.' },
-    handoff: { who: 'Myyjä', text: i.handoff === 'returned' ? 'Tuotanto palautti täydennettäväksi: korjaa syyn mukaan ja paina Luovuta tuotantoon.' : 'Paina Luovuta tuotantoon. Tuotanto sopii kouluttajan, toteutuskerrat ja kapasiteetin.' },
+    handoff: { who: 'Myyjä', text: i.handoff === 'returned' ? 'Tuotanto palautti täydennettäväksi: korjaa syyn mukaan ja paina Luovuta tuotantoon.' : 'Paina Luovuta tuotantoon. Tuotanto sopii kouluttajan, koulutuskerrat ja kapasiteetin.' },
     accepted: { who: 'Tuotanto', text: 'Tuotantovastaava avaa Tuotannon ja painaa Vastaanota kohdassa Yrityskoulutukset: luovutukset.' },
   };
   const current = steps.findIndex(s => !s.done);
@@ -24,15 +24,15 @@ export function salesFlow(i: { hasOffer: boolean; hasOrder: boolean; programmeSa
 
 export function productionFlow(i: { sessions: number; sessionsBooked: boolean; ready: boolean; allHeld: boolean; billingReady: boolean }): FlowState {
   const steps: FlowStep[] = [
-    { key: 'sessions', label: 'Sessiot ja kouluttajat', done: i.sessions > 0 && i.sessionsBooked },
+    { key: 'sessions', label: 'Koulutuskerrat ja kouluttajat', done: i.sessions > 0 && i.sessionsBooked },
     { key: 'ready', label: 'Aloitusvalmis', done: i.ready },
     { key: 'held', label: 'Toteumat kirjattu', done: i.sessions > 0 && i.allHeld },
     { key: 'billing', label: 'Toteumat tarkistettu', done: i.billingReady && i.allHeld && i.sessions > 0 },
   ];
   const NEXT: Record<string, { who: string; text: string }> = {
-    sessions: { who: 'Tuotanto', text: 'Lisää sessiot kohdassa Sessiot ja varaa jokaiselle kouluttaja.' },
+    sessions: { who: 'Tuotanto', text: 'Lisää koulutuskerrat kohdassa Koulutuskerrat ja varaa jokaiselle kouluttaja.' },
     ready: { who: 'Tuotanto', text: 'Kuittaa kriittiset tehtävät valmiiksi ja tarkista aloitusvalmiuden puutteet.' },
-    held: { who: 'Tuotanto / kouluttaja', text: 'Paina session jälkeen Kirjaa toteuma jokaiselle sessiolle.' },
+    held: { who: 'Tuotanto / kouluttaja', text: 'Paina session jälkeen Kirjaa toteuma jokaiselle koulutuskerralle.' },
     billing: { who: 'Tuotanto', text: 'Tarkista toteumat. Sopimuslaskutus arvioidaan erikseen tilauksen laskutussuunnitelmassa.' },
   };
   const current = steps.findIndex(s => !s.done);

@@ -68,7 +68,7 @@ export function ProductionDaily({ data, team, userId, email, open }: { data: Pro
           {day === today && nowMin >= START && nowMin <= END && <div aria-label="Nyt" className="absolute left-0 right-0 z-10 border-t-2 border-destructive" style={{ top: (nowMin - START) * PX }}><span className="absolute -left-1.5 -top-1.5 h-2.5 w-2.5 rounded-full bg-destructive" /></div>}
           {sessions.map(s => { const a = Math.max(START, minutes(s.starts_at)), b = Math.min(END, Math.max(a + 30, minutes(s.ends_at))); return <button key={s.id} onClick={() => open(s.delivery_id)} className="absolute left-10 right-1 overflow-hidden rounded-md border border-primary/30 bg-primary/10 px-2 py-1 text-left text-xs hover:bg-primary/20" style={{ top: (a - START) * PX, height: (b - a) * PX }}><span className="block font-semibold text-foreground">{hm(s.starts_at)}–{hm(s.ends_at)} {s.title}</span><span className="block truncate text-muted-foreground">{s.delivery.title}{s.trainers.length ? ` · ${s.trainers.map(email).join(', ')}` : ' · ei kouluttajaa'}</span></button>; })}
         </div>
-        {sessions.length === 0 && <p className="mt-5 text-sm text-muted-foreground">Ei sessioita tänä päivänä.</p>}
+        {sessions.length === 0 && <p className="mt-5 text-sm text-muted-foreground">Ei koulutuskertoja tänä päivänä.</p>}
       </div>
     </div>
   </section>;

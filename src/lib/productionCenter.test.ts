@@ -20,7 +20,7 @@ describe('production readiness', () => {
   });
   it('requires a trainer on every session', () => {
     const d = base(); d.tasks[0].completed_at = 'x'; d.bookings[0].status = 'peruttu';
-    expect(readiness(d, 'd1').missing).toEqual(['1 sessiolta puuttuu kouluttaja']);
+    expect(readiness(d, 'd1').missing).toEqual(['1 koulutuskerralta puuttuu kouluttaja']);
   });
 });
 

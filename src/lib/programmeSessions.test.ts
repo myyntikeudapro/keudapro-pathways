@@ -30,11 +30,11 @@ describe('session rows of a company training', () => {
   it('an open row may be saved, a contradictory one may not, and starting needs every row agreed', () => {
     const rows = addSession(addSession([], { date: '2026-05-19', start: '08:00', end: '11:00' }), {});
     expect(sessionGaps(rows, focus)).toEqual([]);
-    expect(sessionScheduleGaps(rows, focus)).toEqual([{ label: 'Toteutuskerta 2: päivä puuttuu', focus: 'x-1-date' }]);
+    expect(sessionScheduleGaps(rows, focus)).toEqual([{ label: 'Koulutuskerta 2: päivä puuttuu', focus: 'x-1-date' }]);
     expect(sessionGaps(addSession([], { date: '2026-05-19', start: '12:00', end: '11:00' }), focus)[0].label).toContain('päättymisajan');
     expect(sessionGaps(addSession([], { date: '2026-03-29', start: '03:30', end: '05:00' }), focus)[0].label).toContain('kesä- tai talviaikaan');
     expect(sessionScheduleGaps([], focus)[0].label).toContain('Vähintään yksi');
-    expect(sessionSummary(rows)).toBe('2 toteutuskertaa, joista 1 sopimatta');
+    expect(sessionSummary(rows)).toBe('2 koulutuskertaa, joista 1 sopimatta');
   });
   it('repeats a row one week later with a new id and turns a one-day programme into one row', () => {
     const rows = repeatSession(addSession([], { date: '2026-12-29', start: '09:00', end: '12:00', title: 'Ryhmä 1' }), 0);

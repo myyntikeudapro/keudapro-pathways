@@ -53,7 +53,7 @@ export function archiveGaps(d: ProductionData, id: string, now: Date): string[] 
   const del = d.deliveries.find(x => x.id === id);
   if (!del) return ['Koulutusta ei löydy'];
   const gaps: string[] = [];
-  if (del.production_status === 'peruttu' || !billingEligible(d.sessions.filter(s => s.delivery_id === id), d.actuals, now.getTime())) gaps.push('Toteumat kesken – kirjaa kaikkien sessioiden toteumat ennen arkistointia');
+  if (del.production_status === 'peruttu' || !billingEligible(d.sessions.filter(s => s.delivery_id === id), d.actuals, now.getTime())) gaps.push('Toteumat kesken – kirjaa kaikkien koulutuskertojen toteumat ennen arkistointia');
   const installments = (d.billingInstallments ?? []).filter(i => del.order_id && i.order_id === del.order_id);
   if (installments.length) {
     const open = installments.filter(i => i.payment_status === 'ei_laskutettu').length;

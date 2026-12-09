@@ -73,9 +73,9 @@ export function startGaps(d: ProductionData, deliveryId: string): StartGap[] {
   const sessions = d.sessions.filter(s => s.delivery_id === deliveryId);
   const booked = new Set(activeBookings(d).map(b => b.session_id));
   const gaps: StartGap[] = [];
-  if (!sessions.length) gaps.push({ kind: 'schedule', label: 'Sessioita ei ole aikataulutettu' });
+  if (!sessions.length) gaps.push({ kind: 'schedule', label: 'Koulutuskertoja ei ole aikataulutettu' });
   const noTrainer = sessions.filter(s => !booked.has(s.id)).length;
-  if (noTrainer) gaps.push({ kind: 'trainer', label: `${noTrainer} sessiolta puuttuu kouluttaja` });
+  if (noTrainer) gaps.push({ kind: 'trainer', label: `${noTrainer} koulutuskerralta puuttuu kouluttaja` });
   const open = d.tasks.filter(t => t.delivery_id === deliveryId && t.blocks_start && !t.completed_at).sort((a, b) => (a.due_at ?? '9').localeCompare(b.due_at ?? '9') || a.title.localeCompare(b.title, 'fi'));
   for (const t of open) gaps.push({ kind: 'task', label: t.title, taskId: t.id });
   const blockers = d.blockers.filter(b => b.delivery_id === deliveryId && !b.resolved_at).length;
@@ -95,8 +95,8 @@ export const PRODUCTION_QUEUES: Record<string, string> = {
 };
 export const PRODUCTION_FORMULAS: Record<string, string> = {
   running: 'Toteutukset, joiden tuotannon tila on käynnissä',
-  upcomingReady: 'Ensimmäinen sessio seuraavan 30 päivän aikana ja kaikki aloitusehdot täyttyvät',
-  upcomingNotReady: 'Ensimmäinen sessio seuraavan 30 päivän aikana ja jokin aloitusehto puuttuu',
+  upcomingReady: 'Ensimmäinen koulutuskerta seuraavan 30 päivän aikana ja kaikki aloitusehdot täyttyvät',
+  upcomingNotReady: 'Ensimmäinen koulutuskerta seuraavan 30 päivän aikana ja jokin aloitusehto puuttuu',
   overdue: 'Tekemättömät valmistelutehtävät, joiden määräaika on ohitettu',
   exceptions: 'Poikkeamien määrä: myöhästymiset, puuttuvat kouluttajat/toteumat/vastuut, päällekkäiset varaukset, avoimet estävät tekijät ja laatupoikkeamat',
   billingReady: 'Vahvistetun sopimussuunnitelman avoimet erät Helsingin laskutuspäivään mennessä; ei koulutuksen valmistumismittari',

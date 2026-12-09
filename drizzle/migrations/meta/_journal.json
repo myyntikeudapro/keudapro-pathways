@@ -526,6 +526,13 @@
       "when": 1796823985914,
       "tag": "0074_preserve_registered_trainer_on_programme_edit",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1796824468263,
+      "tag": "0075_responsible_trainer_booked_on_sessions",
+      "breakpoints": true
     }
   ]
 }
