@@ -26,10 +26,14 @@ export function handoffSteps(i: HandoffStepsInput): { steps: HandoffStep[]; curr
   return { steps, current: steps.findIndex(s => !s.done) };
 }
 
-/** What must be done before a step: named so that pressing a later step too early says exactly what is missing. */
+/** What a step really depends on. Receiving opens everything; capacity is approved for, and the customer is told about, a named trainer. Other steps can be done in any order. */
+export const HANDOFF_NEEDS: Record<HandoffStepKey, HandoffStepKey[]> = {
+  receive: [], trainer: ['receive'], sessions: ['receive'], capacity: ['receive', 'trainer'], notify: ['receive', 'trainer'], prepare: ['receive'],
+};
+
+/** The open steps a step truly depends on – an earlier step it does not depend on can be skipped for now. */
 export function handoffStepGaps(steps: HandoffStep[], key: HandoffStepKey, focusId: (key: HandoffStepKey) => string): StepGap[] {
-  const index = steps.findIndex(s => s.key === key);
-  return steps.slice(0, Math.max(0, index)).map((s, n) => ({ s, n })).filter(x => !x.s.done)
+  return steps.map((s, n) => ({ s, n })).filter(x => HANDOFF_NEEDS[key].includes(x.s.key) && !x.s.done)
     .map(x => ({ label: `Vaihe ${x.n + 1}: ${x.s.action}`, focus: focusId(x.s.key) }));
 }
 

@@ -179,12 +179,12 @@ export function CompanyHandoffsPanel({ userId, team = [] }: { userId: string; te
   </section>;
 }
 
-function StepRow({ n, title, done, current, summary, flowTask, children }: { n: number; title: string; done: boolean; current: boolean; summary?: ReactNode; flowTask?: string; children?: ReactNode }) {
+function StepRow({ n, title, done, current, open, summary, flowTask, children }: { n: number; title: string; done: boolean; current: boolean; open?: boolean; summary?: ReactNode; flowTask?: string; children?: ReactNode }) {
   return <li data-flow-task={flowTask} aria-current={current ? 'step' : undefined} className={`rounded-md border p-3 ${current ? 'border-l-4 border-keuda-blue/40 border-l-keuda-blue bg-background shadow-sm' : done ? 'bg-primary/5' : 'bg-muted/40'}`}>
     <div className="flex flex-wrap items-center gap-2">
       <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${current ? 'border-keuda-blue bg-keuda-blue text-primary-foreground' : done ? 'border-primary/30 bg-primary/10 text-primary' : 'border-border text-muted-foreground'}`}>{done ? <Check className="h-3.5 w-3.5" aria-hidden /> : n}</span>
       <h4 className={`text-sm font-semibold ${current ? 'text-keuda-blue' : done ? '' : 'text-muted-foreground'}`}>{title}</h4>
-      <Badge variant={current ? 'default' : 'outline'} className="ml-auto">{done ? 'Tehty' : current ? 'Tee tämä nyt' : 'Odottaa aiempia vaiheita'}</Badge>
+      <Badge variant={current ? 'default' : 'outline'} className="ml-auto">{done ? 'Tehty' : current ? 'Tee tämä nyt' : open ? 'Voit tehdä jo nyt' : 'Odottaa aiempaa vaihetta'}</Badge>
     </div>
     {summary && <div className="mt-1 text-sm text-muted-foreground sm:pl-8">{summary}</div>}
     {children && <div className="mt-3 space-y-3 sm:pl-8">{children}</div>}
@@ -215,7 +215,7 @@ function HandoffCard({ item, mine, refresh, team }: { item: any; mine: boolean; 
   const fid = (k: HandoffStepKey) => `ho-${k}-${row.id}`;
   const before = (k: HandoffStepKey) => handoffStepGaps(flow.steps, k, fid);
   const cur = flow.steps[flow.current];
-  const at = (k: HandoffStepKey) => { const index = flow.steps.findIndex(s => s.key === k); const s = flow.steps[index]; return { n: index + 1, title: s.action, done: s.done, current: !blocked && index === flow.current, flowTask: !blocked && index === flow.current ? `receive-complete-${row.id}` : undefined }; };
+  const at = (k: HandoffStepKey) => { const index = flow.steps.findIndex(s => s.key === k); const s = flow.steps[index]; return { n: index + 1, title: s.action, done: s.done, current: !blocked && index === flow.current, open: mine && !s.done && !before(k).length, flowTask: !blocked && index === flow.current ? `receive-complete-${row.id}` : undefined }; };
   const ownerEmail = team.find(t => t.id === row.production_owner_id)?.email;
   const trainerName = trainerOptions.find(t => t.id === snap.responsible_trainer_id)?.label ?? snap.programme?.trainers?.[0] ?? 'Vastuukouluttaja';
   const pickedTrainer = trainer || snap.responsible_trainer_id || '';
@@ -223,8 +223,12 @@ function HandoffCard({ item, mine, refresh, team }: { item: any; mine: boolean; 
   const prepareHref = delivery ? trainingTaskHref(delivery.id, 'aikataulu') : null;
   const savedRows = readSessions(snap.programme?.sessions);
   const sessionsDone = savedRows ? `${sessionSummary(savedRows)}${savedRows.length <= 3 ? `: ${savedRows.map(sessionLabel).join(', ')}` : ''}.` : `Yksi toteutuskerta: ${programmeWindow(snap.programme)}.`;
-  // A step that is not yet its turn: the button stays clickable and names the earlier steps instead of running.
+  // A step that is not yet its turn: if nothing it depends on is open, its form can be opened out of order; otherwise the button names what it waits for.
   const early = (k: HandoffStepKey) => <StepButton id={fid(k)} variant="outline" size="sm" busy={busy} missing={before(k)} onRun={() => undefined}>{flow.steps.find(s => s.key === k)?.action}</StepButton>;
+  const later = (k: HandoffStepKey, body: ReactNode) => before(k).length ? early(k) : <details className="text-sm"><summary className="cursor-pointer font-medium text-keuda-blue">Tee tämä vaihe jo nyt</summary><div className="mt-2 space-y-3">{body}</div></details>;
+  const notifyBody = notifyTask && <>
+    <p className="text-sm">Kerro tilaajalle kouluttajan nimi sähköpostilla tai puhelimella. Työtila ei lähetä viestiä puolestasi. Kuittaa, kun olet ilmoittanut.</p>
+    <StepButton id={fid('notify')} busy={busy} missing={before('notify')} onRun={() => run(async () => { const r = await db.from('prod_tasks').update({ completed_at: new Date().toISOString() }).eq('id', notifyTask.id).select('id'); if (r.error || !r.data?.length) throw new Error('task_update_failed'); }, 'Asiakasviesti kuitattu tehdyksi')}><Check className="mr-2 h-4 w-4" />Kuittaa: asiakkaalle ilmoitettu</StepButton></>;
   const waitingOwner = <p className="text-sm text-muted-foreground">Odottaa tuotantovastaavaa{ownerEmail ? ` (${ownerEmail})` : ''}. Vain hän voi tehdä tämän vaiheen.</p>;
   const trainerPicker = <div className="space-y-2"><div className="flex flex-wrap items-end gap-2"><div className="min-w-0 basis-56 flex-1"><label htmlFor={fid('trainer')} className="text-sm font-medium">Vastuukouluttaja</label><select id={fid('trainer')} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={pickedTrainer} onChange={e => setTrainer(e.target.value)}><option value="">Valitse kouluttaja</option>{trainerOptions.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}{pickedTrainer && !trainerOptions.some(t => t.id === pickedTrainer) && <option value={pickedTrainer}>{snap.programme?.trainers?.[0] ?? 'Valittu kouluttaja'}</option>}</select></div>
     <QuickAddTrainer disabled={busy} onAdded={id => { setTrainer(id); setResult('Kouluttaja tallennettu rekisteriin ja valittu. Vahvista nimeäminen koulutukselle.'); }} />
@@ -250,25 +254,25 @@ function HandoffCard({ item, mine, refresh, team }: { item: any; mine: boolean; 
         </StepRow>
         <StepRow {...at('trainer')} summary={at('trainer').done ? <WorkspacePerson person={team.find(t => t.id === snap.responsible_trainer_id) ?? { id: snap.responsible_trainer_id }} name={trainerName} role="Vastuukouluttaja" /> : undefined}>
           {at('trainer').done ? (mine && deferred && <details className="text-sm"><summary className="cursor-pointer text-xs text-muted-foreground">Vaihda kouluttaja</summary><div className="mt-2">{trainerPicker}</div><p className="mt-1 text-xs text-muted-foreground">Vaihto luo ohjelmasta uuden version, ja kapasiteetti hyväksytään sille uudelleen.</p></details>)
-            : !mine ? (at('trainer').current && waitingOwner) : at('trainer').current ? <><p className="text-sm">Valitse kouluttaja, kun hän on tiedossa.</p>{trainerPicker}</> : early('trainer')}
+            : !mine ? (at('trainer').current && waitingOwner) : at('trainer').current ? <><p className="text-sm">Valitse kouluttaja, kun hän on tiedossa. Jos kouluttaja ei ole vielä selvillä, voit sopia toteutuskerrat ensin.</p>{trainerPicker}</> : later('trainer', trainerPicker)}
         </StepRow>
         <StepRow {...at('sessions')} summary={at('sessions').done ? sessionsDone : undefined}>
           {at('sessions').done ? (mine && <details className="text-sm"><summary className="cursor-pointer text-xs text-muted-foreground">Muuta toteutuskertoja</summary><div className="mt-2"><SessionsStep key={snap.id} snap={snap} orderId={row.order_id} busy={busy} run={run} idPrefix={fid('sessions')} /></div></details>)
-            : !mine ? (at('sessions').current && waitingOwner) : at('sessions').current ? <><p className="text-sm">Sovi asiakkaan ja kouluttajan kanssa jokaisen toteutuskerran päivä ja kellonajat. Rivit on esitäytetty tarjouksen tiedoista – tarkista, täydennä ja tallenna. Voit tallentaa keskeneräisenä; vaihe valmistuu, kun jokaisella rivillä on päivä ja kellonajat.</p><SessionsStep key={snap.id} snap={snap} orderId={row.order_id} busy={busy} run={run} idPrefix={fid('sessions')} /></> : early('sessions')}
+            : !mine ? (at('sessions').current && waitingOwner) : at('sessions').current ? <><p className="text-sm">Sovi asiakkaan ja kouluttajan kanssa jokaisen toteutuskerran päivä ja kellonajat. Rivit on esitäytetty tarjouksen tiedoista – tarkista, täydennä ja tallenna. Voit tallentaa keskeneräisenä; vaihe valmistuu, kun jokaisella rivillä on päivä ja kellonajat.</p><SessionsStep key={snap.id} snap={snap} orderId={row.order_id} busy={busy} run={run} idPrefix={fid('sessions')} /></> : later('sessions', <SessionsStep key={snap.id} snap={snap} orderId={row.order_id} busy={busy} run={run} idPrefix={fid('sessions')} />)}
         </StepRow>
         <StepRow {...at('capacity')} summary={at('capacity').done ? `Kapasiteetti hyväksytty${participantCount ? ` – ${participantCount} osallistujaa` : ''}.` : undefined}>
           {at('capacity').done ? (mine && <details className="text-sm"><summary className="cursor-pointer text-xs text-muted-foreground">Muuta osallistujamäärää</summary><div className="mt-2"><CompanyCapacityPanel compact programmeId={snap.id} onChanged={refresh} /></div></details>)
-            : !mine ? (at('capacity').current && waitingOwner) : at('capacity').current ? <><p id={fid('capacity')} tabIndex={-1} className="text-sm">Kirjoita osallistujamäärä ja paina <strong>Tallenna ja hyväksy kapasiteetti</strong>. Muuta ei tarvita, ellei koulutuksessa käytetä koneita.</p><CompanyCapacityPanel compact programmeId={snap.id} onChanged={refresh} /></> : early('capacity')}
+            : !mine ? (at('capacity').current && waitingOwner) : at('capacity').current ? <><p id={fid('capacity')} tabIndex={-1} className="text-sm">Kirjoita osallistujamäärä ja paina <strong>Tallenna ja hyväksy kapasiteetti</strong>. Muuta ei tarvita, ellei koulutuksessa käytetä koneita.</p><CompanyCapacityPanel compact programmeId={snap.id} onChanged={refresh} /></> : later('capacity', <><p id={fid('capacity')} tabIndex={-1} className="text-sm">Kirjoita osallistujamäärä ja paina <strong>Tallenna ja hyväksy kapasiteetti</strong>.</p><CompanyCapacityPanel compact programmeId={snap.id} onChanged={refresh} /></>)}
         </StepRow>
         {notifyTask && <StepRow {...at('notify')} summary={at('notify').done ? 'Asiakkaalle on ilmoitettu kouluttaja ja tehtävä on kuitattu.' : undefined}>
-          {!at('notify').done && (!mine ? (at('notify').current && waitingOwner) : at('notify').current ? <>
-            <p className="text-sm">Kerro tilaajalle kouluttajan nimi sähköpostilla tai puhelimella. Työtila ei lähetä viestiä puolestasi. Kuittaa, kun olet ilmoittanut.</p>
-            <StepButton id={fid('notify')} busy={busy} missing={before('notify')} onRun={() => run(async () => { const r = await db.from('prod_tasks').update({ completed_at: new Date().toISOString() }).eq('id', notifyTask.id).select('id'); if (r.error || !r.data?.length) throw new Error('task_update_failed'); }, 'Asiakasviesti kuitattu tehdyksi')}><Check className="mr-2 h-4 w-4" />Kuittaa: asiakkaalle ilmoitettu</StepButton></> : early('notify'))}
+          {!at('notify').done && (!mine ? (at('notify').current && waitingOwner) : at('notify').current ? notifyBody : later('notify', notifyBody))}
         </StepRow>}
         <StepRow {...at('prepare')}>
           {!prepareHref ? <p className="text-sm text-muted-foreground">Toteutusta ei löydy tälle tilaukselle.</p> : at('prepare').current ? <>
             <p className="text-sm">Luovutus on valmis. Sovitut toteutuskerrat näkyvät koulutuskortilla sessioina; varaa niille kouluttajat ja hoida valmistelutehtävät.</p>
-            <Button id={fid('prepare')} onClick={() => navigate(prepareHref)}>Avaa koulutuksen valmistelu<ArrowRight className="ml-2 h-4 w-4" /></Button></> : mine ? early('prepare') : null}
+            <Button id={fid('prepare')} onClick={() => navigate(prepareHref)}>Avaa koulutuksen valmistelu<ArrowRight className="ml-2 h-4 w-4" /></Button></> : !mine ? null : before('prepare').length ? early('prepare') : <>
+            <p className="text-sm">Voit avata valmistelun jo nyt. Koulutuksen käynnistys pysyy estettynä, kunnes avoimet vaiheet on tehty.</p>
+            <Button id={fid('prepare')} variant="outline" size="sm" onClick={() => navigate(prepareHref)}>Avaa koulutuksen valmistelu<ArrowRight className="ml-2 h-4 w-4" /></Button></>}
         </StepRow>
       </ol>
     </>}

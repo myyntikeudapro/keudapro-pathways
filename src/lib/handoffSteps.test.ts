@@ -26,14 +26,23 @@ describe('handoffSteps', () => {
   it('ends at preparation when everything is done', () => {
     expect(keys({ state: 'accepted', trainerId: 't', missing: [], notifyTask: { done: true } })).toBe('prepare');
   });
-  it('names every earlier open step when a later step is tried too early', () => {
+  it('names only the open steps a step depends on', () => {
     const { steps } = handoffSteps({ state: 'submitted', trainerId: null, missing: ['capacity_unapproved'], notifyTask: { done: false } });
     expect(handoffStepGaps(steps, 'notify', id)).toEqual([
       { label: 'Vaihe 1: Vastaanota luovutus', focus: 'f-receive' },
       { label: 'Vaihe 2: Nimeä kouluttaja', focus: 'f-trainer' },
-      { label: 'Vaihe 4: Aseta osallistujamäärä ja hyväksy kapasiteetti', focus: 'f-capacity' },
     ]);
     expect(handoffStepGaps(steps, 'receive', id)).toEqual([]);
+  });
+  it('a received handoff lets later steps be done before earlier open ones', () => {
+    const noTrainer = handoffSteps({ state: 'accepted', trainerId: null, missing: ['sessions_unscheduled', 'capacity_unapproved'], notifyTask: { done: false } }).steps;
+    expect(handoffStepGaps(noTrainer, 'sessions', id)).toEqual([]);
+    expect(handoffStepGaps(noTrainer, 'prepare', id)).toEqual([]);
+    expect(handoffStepGaps(noTrainer, 'capacity', id).map(g => g.focus)).toEqual(['f-trainer']);
+    expect(handoffStepGaps(noTrainer, 'notify', id).map(g => g.focus)).toEqual(['f-trainer']);
+    const withTrainer = handoffSteps({ state: 'accepted', trainerId: 't', missing: ['sessions_unscheduled', 'capacity_unapproved'], notifyTask: { done: false } }).steps;
+    expect(handoffStepGaps(withTrainer, 'capacity', id)).toEqual([]);
+    expect(handoffStepGaps(withTrainer, 'notify', id)).toEqual([]);
   });
 });
 
