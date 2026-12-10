@@ -12,6 +12,9 @@ import { WorkspacePerson } from './WorkspacePerson';
 import { QuickAddTrainer } from './QuickAddTrainer';
 import { registeredTrainerOptions } from '@/lib/registeredTrainers';
 import { companyErrorText } from '@/lib/companyTrainingWorkflow';
+import { useAuth } from '@/hooks/useAuth';
+import { useTrainerQualification } from '@/lib/trainerQualificationData';
+import { QualificationScope, QualificationSummary, qualificationOption } from './TrainerQualification';
 import { RESOURCE_KINDS, RESPONSIBLE_ROLE, TEAM_ROLES, TRAINER_ROLES, roleChangeCall, kindLabel, resourceGap, resourceScope, splitTeam, trainerAddChoices, type ResourceForm, type TeamRow } from '@/lib/trainingTeam';
 
 const db = supabase as any;
@@ -38,11 +41,13 @@ function useTeam(caseId: string | null | undefined, onChanged?: () => unknown) {
 }
 
 /** The trainers of one training: one responsible trainer plus any number of others, added with "Lisää kouluttaja". */
-export function TrainingTrainers({ caseId, responsibleId, responsibleName, team, canPromote = false, onChanged }: { caseId: string | null | undefined; responsibleId: string | null | undefined; responsibleName?: string | null; team: Member[]; canPromote?: boolean; onChanged?: () => unknown }) {
+export function TrainingTrainers({ caseId, responsibleId, responsibleName, team, canPromote = false, onChanged, templateKey, showScope = true }: { caseId: string | null | undefined; responsibleId: string | null | undefined; responsibleName?: string | null; team: Member[]; canPromote?: boolean; onChanged?: () => unknown; /** Exact delivery-template identifier of the training, when it has one. */ templateKey?: string | null; /** False when the view already shows the scope choice for this training. */ showScope?: boolean }) {
   const { rows, busy, error, setError, run } = useTeam(caseId, onChanged);
   const registry = useQuery(trainerRegistryQuery);
   const [open, setOpen] = useState(false); const [picked, setPicked] = useState(''); const [role, setRole] = useState('kouluttaja');
   const [roleRow, setRoleRow] = useState<TeamRow | null>(null); const [nextRole, setNextRole] = useState('kouluttaja');
+  const { isEditor } = useAuth();
+  const q = useTrainerQualification({ trainingKey: caseId, templateKey, named: [responsibleId, ...(rows.data ?? []).map(r => r.trainer_ref)], enabled: isEditor });
   if (!caseId) return null;
   const { trainers } = splitTeam(rows.data ?? []);
   const options = registeredTrainerOptions(registry.data ?? [], team);
@@ -54,13 +59,14 @@ export function TrainingTrainers({ caseId, responsibleId, responsibleName, team,
   return <div data-team="trainers" className="space-y-2 rounded-md border p-3">
     <div className="flex flex-wrap items-center justify-between gap-2"><div><h4 className="text-sm font-semibold">Kouluttajat</h4><Button asChild variant="link" size="sm" className="h-auto p-0"><a href="/admin/asiantuntijat" target="_blank" rel="noopener noreferrer">Avaa asiantuntijaverkosto</a></Button></div>
       <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => { setError(''); setOpen(true); }}><Plus className="mr-1.5 h-4 w-4" />Lisää kouluttaja</Button></div>
+    {showScope && <QualificationScope q={q} id={`qual-${caseId}`} />}
     <ul className="divide-y text-sm">
-      <li className="flex flex-wrap items-center justify-between gap-2 py-2">{responsibleId ? <WorkspacePerson person={team.find(t => t.id === responsibleId) ?? { id: responsibleId }} name={options.find(o => o.id === responsibleId)?.label ?? responsibleName ?? 'Vastuukouluttaja'} role="Vastuukouluttaja" /> : <Badge variant="outline">Vastuukouluttaja nimeämättä</Badge>}</li>
+      <li className="flex flex-wrap items-center justify-between gap-2 py-2">{responsibleId ? <WorkspacePerson person={team.find(t => t.id === responsibleId) ?? { id: responsibleId }} name={options.find(o => o.id === responsibleId)?.label ?? responsibleName ?? 'Vastuukouluttaja'} role="Vastuukouluttaja" /> : <Badge variant="outline">Vastuukouluttaja nimeämättä</Badge>}<QualificationSummary q={q} person={responsibleId} /></li>
       {trainers.map(r => <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2"><WorkspacePerson person={team.find(t => t.id === r.trainer_ref) ?? { id: r.trainer_ref! }} name={r.label} role={kindLabel(r.kind)} />
         <RowActions label={r.label} actions={[
           { key: 'role', label: 'Muuta roolia', icon: Pencil, onSelect: () => { setError(''); setNextRole(r.kind); setRoleRow(r); } },
           { key: 'remove', label: 'Poista koulutukselta', icon: Trash2, destructive: true, onSelect: () => { if (window.confirm(`Poistetaanko ${r.label} tältä koulutukselta? Vahvistamattomat varaukset koulutuskerroilta perutaan. Henkilö säilyy kouluttajarekisterissä.`)) run('company_trainer_remove', { p_resource: r.id }); } },
-        ]} /></li>)}
+        ]} /><QualificationSummary q={q} person={r.trainer_ref} /></li>)}
     </ul>
     {rows.isError && <p role="alert" className="text-sm text-destructive">Kouluttajalistaa ei voitu lukea. Avaa näkymä uudelleen.</p>}
     {error && !open && !roleRow && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -76,7 +82,7 @@ export function TrainingTrainers({ caseId, responsibleId, responsibleName, team,
     <Dialog open={open} onOpenChange={o => { if (!busy) setOpen(o); }}><DialogContent className="ws-dialog max-h-[90dvh] overflow-y-auto">
       <DialogHeader><DialogTitle>Lisää kouluttaja koulutukselle</DialogTitle><DialogDescription>Vastuukouluttajan lisäksi koulutuksella voi olla muita kouluttajia ja apukouluttajia. Kirjautumistunnusta ei luoda.</DialogDescription></DialogHeader>
       <form className="space-y-3" onSubmit={add}>
-        <div><label htmlFor="team-trainer" className="text-sm font-medium">Kouluttaja</label><select id="team-trainer" className={field} value={picked} onChange={e => setPicked(e.target.value)}><option value="">Valitse kouluttajarekisteristä</option>{choices.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}</select></div>
+        <div><label htmlFor="team-trainer" className="text-sm font-medium">Kouluttaja</label><select id="team-trainer" className={field} value={picked} onChange={e => setPicked(e.target.value)}><option value="">Valitse kouluttajarekisteristä</option>{choices.map(c => <option key={c.id} value={c.id}>{qualificationOption(q, c.id, c.label)}</option>)}</select><div className="mt-1.5"><QualificationSummary q={q} person={picked} /></div></div>
         <QuickAddTrainer label="Uusi henkilö rekisteriin" disabled={busy} onAdded={id => setPicked(id)} />
         <div><label htmlFor="team-role" className="text-sm font-medium">Rooli koulutuksessa</label><select id="team-role" className={field} value={role} onChange={e => setRole(e.target.value)}>{TRAINER_ROLES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -121,12 +127,14 @@ export function TrainingResources({ caseId, onChanged }: { caseId: string | null
   </div>;
 }
 
-/** Both lists for a training that is known only by its programme version, as on the production card. */
-export function TrainingTeamByProgramme({ programmeId, team }: { programmeId: string | null | undefined; team: Member[] }) {
-  const v = useQuery({ queryKey: ['training_resources', 'programme', programmeId], enabled: !!programmeId, queryFn: async () => {
+/** The case and responsible trainer behind a programme version; shared by the trainer list and the session rows of the production card. */
+export const useProgrammeCase = (programmeId: string | null | undefined) => useQuery({ queryKey: ['training_resources', 'programme', programmeId], enabled: !!programmeId, queryFn: async () => {
     const { data, error } = await db.from('prod_programme_versions').select('case_lead_id,responsible_trainer_id,programme').eq('id', programmeId).maybeSingle();
     if (error) throw error; return data as { case_lead_id: string; responsible_trainer_id: string | null; programme: { trainers?: string[] } | null } | null;
   } });
+/** Both lists for a training that is known only by its programme version, as on the production card. */
+export function TrainingTeamByProgramme({ programmeId, team, templateKey }: { programmeId: string | null | undefined; team: Member[]; templateKey?: string | null }) {
+  const v = useProgrammeCase(programmeId);
   if (!programmeId || !v.data) return null;
-  return <div className="grid gap-3 lg:grid-cols-2"><TrainingTrainers caseId={v.data.case_lead_id} responsibleId={v.data.responsible_trainer_id} responsibleName={v.data.programme?.trainers?.[0]} team={team} canPromote /><TrainingResources caseId={v.data.case_lead_id} /></div>;
+  return <div className="grid gap-3 lg:grid-cols-2"><TrainingTrainers caseId={v.data.case_lead_id} responsibleId={v.data.responsible_trainer_id} responsibleName={v.data.programme?.trainers?.[0]} team={team} canPromote templateKey={templateKey} /><TrainingResources caseId={v.data.case_lead_id} /></div>;
 }

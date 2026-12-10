@@ -1,3 +1,9 @@
+## Kouluttajien pätevyystiedot koulutuksen suunnitteluun (10.12.2026, kehitysluonnos, oma testitietokanta)
+- [x] Yhteinen ohjaava yhteenveto (vaatimukset, KeudaPROn päätös, tilaajan päätös) myynnissä, luovutuksessa ja Aikataulu ja kouluttajat -välilehdellä; arvion rajaus (palvelu, sopimus, rooli) osoitteessa
+- [x] 17 sääntötestiä, regressiot 565/565, kirjautunut selainkoe oikeilla tallennuksilla keksityllä koulutuksella (tietokone ja 390 px), tietorajat kolmelle muulle käyttäjätyypille
+- [ ] Pysyvä koulutuksen ja sopimuksen kytkentä sekä palvelukorttien tuote- tai toteutuspohjatunnisteet: myöhempi vaihe, odottaa omistajan päätöstä
+- [ ] Luonnoksen hyväksyminen ja julkaisu: vain omistajan erillisellä luvalla
+
 ## Kouluttajien pätevyystiedot koulutuksen suunnitteluun (10.12.2026)
 - [x] Suunnitelma hyväksytty; erillinen kehitysluonnos käynnistetty: Kouluttajien pätevyystiedot koulutuksen suunnitteluun
 - [ ] Luonnos toteuttaa yhteisen palvelu-/sopimus-/roolirajauksen ja pätevyysyhteenvedot myyntiin, luovutukseen ja koulutuskertojen valintoihin; odottaa luonnoksen tulosta
