@@ -21,6 +21,7 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import NetvisorConnectionCheck from '@/components/admin/NetvisorConnectionCheck';
 import { useProductionData } from '@/hooks/useProductionData';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -96,7 +97,7 @@ function StaffView({ userId }: { userId: string }) {
   const data = withoutArchived(raw);
   const archived = raw.deliveries.filter(d => d.archived_at);
   const team = useQuery({ queryKey: ['prod_team'], queryFn: async () => { const { data, error } = await supabase.functions.invoke('admin-users', { body: { action: 'team' } }); if (error) throw error; return data.users as Member[]; } });
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const email = (id: string | null) => (id === user?.id ? user?.email : id && team.data?.find(m => m.id === id)?.email) || (id ? 'Käyttäjä (hakemistotieto puuttuu)' : 'Ei vastuuhenkilöä');
   const at = params.get('hetki');
   const now = at && Number.isFinite(Date.parse(at)) ? new Date(at) : new Date();
@@ -146,6 +147,7 @@ function StaffView({ userId }: { userId: string }) {
     {osio === 'laskutus' && <>
       <p className="text-sm text-muted-foreground">Sopimuksen mukaan laskutuspäivään tulleet avoimet erät. Maksutila merkitään käsin; laskuja ei lähetetä tästä työtilasta.</p>
       {queueList(productionQueue(queueData, 'billingReady', now, mine ? userId : undefined), PRODUCTION_QUEUES.billingReady)}
+      {isAdmin && <NetvisorConnectionCheck />}
     </>}
   </>;
 }

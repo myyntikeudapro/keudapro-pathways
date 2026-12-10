@@ -208,3 +208,11 @@
 - [x] 16 uutta sääntötestiä, 8 palvelinkoetta rooleittain, selainkoe työtilasta ja portaalista keksityillä TESTI-henkilöillä (tietokone ja 390 px)
 - [ ] Pilotti Keski-Uudenmaan nuorten valmennus: odottaa valmentajien hyväksymisasiakirjoja ja alkuperäistä palvelukuvausta; kortin rakenne on tehty, sisältö merkitty avoimeksi
 - [ ] Odottaa omistajan päätöstä: luonnoksen hyväksyminen, liitteiden tallennustilan luonti sovellukseen, oikeiden henkilöiden tietojen vienti, tuotannon kouluttajavalintojen merkinnät (suunnitelma docs/asiantuntijaverkosto-patevyysvaatimukset-2026-12-09.md, kohta 7)
+
+## Netvisor-yhteys vaiheittain (10.12.2026)
+- [x] Vaihe 1: lukuosat ja suljettu siirtoesto palautettu kehityskopiosta, pääkäyttäjän lukukoe Laskutusvalmiit-välilehdellä, 11 tunnuksetonta testiä
+- [ ] Vaihe 1 hyväksyntä: testitunnukset tallennettu, yhteyskoe ja testilaskun 2 luku onnistuvat (odottaa tunnuksia)
+- [ ] Vaihe 2: erän siirtokirjaus (Netvisor-tunniste, tila, yritykset) ja käsin laskutetun erän laskunumero; ei ulkoisia kirjoituksia
+- [ ] Vaihe 3: erän muunnos laskuluonnokseksi ja esikatselu; odottaa taloushallinnon päätöstä tuotekoodista, verokoodista (ALV 0 %) ja maksuehdosta
+- [ ] Vaihe 4: yksi keksitty erä testiyritykseen ja takaisinluku; vaatii erillisen luvan
+- [ ] Vaihe 5: maksutiedon luku Netvisorista; vaihe 6: oikea Netvisor vasta erillisellä hyväksynnällä
