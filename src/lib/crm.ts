@@ -47,12 +47,18 @@ export async function readAll<T>(page: (from: number, to: number) => PromiseLike
     if (!data || data.length < 500) return rows;
   }
 }
+/** Sales board columns. A won deal is not "closed" until production has it: it waits in its own column until the handoff is with production. Lost deals are shown only on request. */
 export const PIPELINE_COLUMNS = [
-  { key: 'uusi', label: 'Uusi', statuses: ['uusi'] },
-  { key: 'yhteydessä', label: 'Yhteydessä', statuses: ['yhteydessä'] },
-  { key: 'kartoitus tehty', label: 'Kartoitus / tarjous', statuses: ['kartoitus tehty'] },
-  { key: 'suljettu', label: 'Suljettu', statuses: ['koulutukseen', 'ei jatkoon'] },
+  { key: 'uusi', label: 'Uusi' },
+  { key: 'yhteydessä', label: 'Yhteydessä' },
+  { key: 'kartoitus tehty', label: 'Kartoitus / tarjous' },
+  { key: 'voitettu', label: 'Voitettu – luovuttamatta' },
+  { key: 'tuotannossa', label: 'Luovutettu tuotannolle' },
+  { key: 'ei jatkoon', label: 'Ei jatkoon' },
 ] as const;
+export type PipelineKey = typeof PIPELINE_COLUMNS[number]['key'];
+/** Columns that keep growing: newest first, CLOSED_VISIBLE shown before "Lisää". */
+export const PIPELINE_HISTORY: PipelineKey[] = ['tuotannossa', 'ei jatkoon'];
 export type PipelineOffer = { lead_id: string; status: string };
 export type PipelineOrder = { lead_id: string | null; total_net: number | null; cancelled_at: string | null; handoff_state: string | null };
 /** The lead's confirmed, uncancelled order (latest), if any. */
@@ -62,19 +68,22 @@ export const orderStageText = (o: PipelineOrder) => ({
   accepted: 'Tuotanto on vastaanottanut – toteutusta valmistellaan',
   returned: 'Tuotanto palautti luovutuksen – korjaa',
 } as Record<string, string>)[o.handoff_state ?? ''] ?? 'Tilaus vahvistettu – luovuta tuotannolle';
-/** Open leads with an active or accepted offer belong in the offer column; the board never changes status or revenue (order confirmation marks the lead won in the database). */
-export function pipelineStage(lead: Lead, offers: PipelineOffer[] = []) {
-  if (['koulutukseen', 'ei jatkoon'].includes(lead.status)) return 'suljettu';
+/** What sales still has to do for a won deal before production has it. */
+export const wonStageText = (o: PipelineOrder | null) => o ? orderStageText(o) : 'Voitettu – vahvista tilaus ja luovuta tuotannolle';
+/** Open leads with an active or accepted offer belong in the offer column; a won lead is with production only once its order's handoff is submitted or accepted. The board never changes status or revenue (order confirmation marks the lead won in the database). */
+export function pipelineStage(lead: Lead, offers: PipelineOffer[] = [], orders: PipelineOrder[] = []): PipelineKey {
+  if (lead.status === 'ei jatkoon') return 'ei jatkoon';
+  if (lead.status === 'koulutukseen') return ['submitted', 'accepted'].includes(activeOrder(lead.id, orders)?.handoff_state ?? '') ? 'tuotannossa' : 'voitettu';
   if (offers.some(o => o.lead_id === lead.id && ['draft', 'sent', 'accepted'].includes(o.status))) return 'kartoitus tehty';
   return lead.status === 'kartoitus tehty' ? 'kartoitus tehty' : lead.status === 'yhteydessä' ? 'yhteydessä' : 'uusi';
 }
-/** The closed column lists newest first and shows this many before "Lisää". */
+/** History columns list newest first and show this many before "Lisää". */
 export const CLOSED_VISIBLE = 5;
 const closedAt = (l: Lead) => l.sale_closed_at ?? l.updated_at ?? l.created_at ?? '';
-export function pipelineColumns(leads: Lead[], offers: PipelineOffer[] = []) {
-  return PIPELINE_COLUMNS.map(c => {
-    const items = leads.filter(l => pipelineStage(l, offers) === c.key);
-    if (c.key === 'suljettu') items.sort((a, b) => closedAt(b).localeCompare(closedAt(a)));
+export function pipelineColumns(leads: Lead[], offers: PipelineOffer[] = [], orders: PipelineOrder[] = [], showLost = false) {
+  return PIPELINE_COLUMNS.filter(c => showLost || c.key !== 'ei jatkoon').map(c => {
+    const items = leads.filter(l => pipelineStage(l, offers, orders) === c.key);
+    if (c.key === 'voitettu' || PIPELINE_HISTORY.includes(c.key)) items.sort((a, b) => closedAt(b).localeCompare(closedAt(a)));
     return { ...c, items, count: items.length, total: items.reduce((s, l) => s + Number(l.deal_value ?? 0), 0) };
   });
 }
