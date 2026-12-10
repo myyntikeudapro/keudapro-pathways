@@ -11,7 +11,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useStaffProfiles } from '@/components/admin/WorkspacePerson';
 import { AvailabilityEditor } from '@/components/experts/AvailabilityEditor';
 import { cleanForm, ExpertBasicFields, ExpertSkillFields } from '@/components/experts/ExpertFields';
-import { availabilityNow, COLLABORATION_LABEL, collaboration, deleteBlock, expertError, fiDate, inviteUrl, LEVEL_LABEL, MODE_LABEL, PORTAL_PATH, profileGaps, profileStale, retentionDate, REVIEW_ACTIONS, REVIEW_LABEL, reviewActions, toForm, type Availability, type Expert, type ExpertSkill, type ReviewAction, type ReviewState } from '@/lib/expertNetwork';
+import { availabilityNow, COLLABORATION_LABEL, collaboration, deleteBlock, expertError, fiDate, inviteUrl, LEVEL_LABEL, MODE_LABEL, PORTAL_PATH, profileGaps, profileStale, retentionDate, REVIEW_ACTIONS, REVIEW_LABEL, reviewActions, toForm, type Availability, type Expert, type ExpertSkill, type ReviewAction, type ReviewState, industryGroupMap } from '@/lib/expertNetwork';
 import { expertIndustriesQuery, openInvite, type ExpertInvite } from '@/lib/trainerRegistry';
 import { ExpertServiceFit, StaffEvidence } from '@/components/admin/ExpertEvidencePanel';
 import { reqQueries } from '@/lib/expertRequirementsData';
@@ -51,7 +51,7 @@ export function ExpertCard({ expert, skills, skillList, availability, invites, o
 
   if (editing) return <form className="space-y-5" onSubmit={async e => { e.preventDefault(); const f = cleanForm(form); if (await run(() => db.rpc('exp_staff_save', { p_id: expert.id, p_updated_at: expert.updated_at, p: f }), 'Tiedot tallennettu.')) setEditing(false); }}>
     <section><h3>Perustiedot ja toteutus</h3><ExpertBasicFields staff idPrefix="staff-expert" value={form} onChange={setForm} /></section>
-    <section><h3>Osaaminen ja kokemus</h3><ExpertSkillFields idPrefix="staff-expert" value={form} onChange={setForm} skillList={skillList} industryList={(industries.data ?? []).map(i => i.name)} /></section>
+    <section><h3>Osaaminen ja kokemus</h3><ExpertSkillFields idPrefix="staff-expert" value={form} onChange={setForm} skillList={skillList} industryList={(industries.data ?? []).map(i => i.name)} industryGroups={industryGroupMap(industries.data ?? [])} /></section>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     <div className="flex flex-wrap gap-2"><Button type="submit" disabled={busy}><Save className="mr-2 h-4 w-4" />{busy ? 'Tallennetaan…' : 'Tallenna muutokset'}</Button><Button type="button" variant="ghost" disabled={busy} onClick={() => { setEditing(false); setForm(toForm(expert, own)); }}>Peruuta</Button></div>
   </form>;

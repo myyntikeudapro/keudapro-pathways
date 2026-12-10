@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { availabilityNow, collaboration, deleteBlock, EMPTY_FILTERS, matchesFilters, nextReviewState, profileGaps, profileStale, recheckFields, retentionDate, reviewActions, selectable, sortIndustries, submitGaps, type Expert } from './expertNetwork';
+import { availabilityNow, collaboration, deleteBlock, EMPTY_FILTERS, matchesFilters, nextReviewState, profileGaps, profileStale, recheckFields, retentionDate, reviewActions, selectable, sortIndustries, groupIndustries, submitGaps, type Expert } from './expertNetwork';
 import { registeredTrainerOptions } from './registeredTrainers';
 
 const base: Expert = { id: 'e1', user_id: null, portal_user_id: null, name: 'Aino Asiantuntija', email: 'aino@example.com', phone: null, region: 'Uusimaa', kind: 'ulkoinen', remote_ok: true, status: 'aktiivinen', source: 'hakemus', review_state: 'hyväksytty', review_note: null,
@@ -67,5 +67,21 @@ describe('sortIndustries', () => {
   it('keeps the catch-all choice last and the rest alphabetical', () => {
     expect(sortIndustries(['Yrittäjyys', 'Muu koulutus- tai valmennusala', 'Autot ja logistiikka', 'Muu koulutus- tai valmennusala', 'Elintarvikeala']))
       .toEqual(['Autot ja logistiikka', 'Elintarvikeala', 'Yrittäjyys', 'Muu koulutus- tai valmennusala']);
+  });
+});
+
+describe('industry groups', () => {
+  const groups = { 'Elintarvikeala': 'Teollisuus', 'Sähkö- ja automaatioala': 'Teollisuus', 'Sosiaali- ja terveysala': 'Sote', 'Yrittäjyys': 'Muut toimialat', 'Muu koulutus- tai valmennusala': 'Muut toimialat' };
+  it('lists fields under the six main industries in the fixed order, unknown names under Muut toimialat', () => {
+    expect(groupIndustries(['Muu koulutus- tai valmennusala', 'Vanha ala', 'Sosiaali- ja terveysala', 'Sähkö- ja automaatioala', 'Elintarvikeala', 'Yrittäjyys'], groups)).toEqual([
+      { group: 'Teollisuus', names: ['Elintarvikeala', 'Sähkö- ja automaatioala'] },
+      { group: 'Sote', names: ['Sosiaali- ja terveysala'] },
+      { group: 'Muut toimialat', names: ['Vanha ala', 'Yrittäjyys', 'Muu koulutus- tai valmennusala'] }]);
+  });
+  it('finds a person by main industry when one of their fields belongs to it', () => {
+    const ctx = { skills: [], skillNames: {}, availability: [], industryGroups: groups };
+    const person = { ...base, industry_tags: ['Elintarvikeala'] };
+    expect(matchesFilters(person, { ...EMPTY_FILTERS, industryGroup: 'Teollisuus' }, ctx)).toBe(true);
+    expect(matchesFilters(person, { ...EMPTY_FILTERS, industryGroup: 'Sote' }, ctx)).toBe(false);
   });
 });

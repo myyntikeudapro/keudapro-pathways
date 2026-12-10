@@ -192,7 +192,7 @@ function SkillsForm({ data }: { data: PortalData }) {
   const p = data.profile!; const [form, setForm] = useState(() => toForm(p, data.skills)); const { busy, error, result, run } = usePortalSave(); const locked = p.review_state === 'hylätty';
   return <Panel title="Osaaminen, pätevyydet ja kokemus"><form className="space-y-5" onSubmit={e => { e.preventDefault(); run(() => portalCall('exp_portal_save_skills', { p: { skills: form.skills, specialties: form.specialties, qualifications: form.qualifications, experience: form.experience, industries: form.industries, audiences: form.audiences, industry_tags: form.industry_tags } }), changed => Array.isArray(changed) && changed.length ? `Tiedot tallennettu. KeudaPRO tarkistaa muutokset (${changed.join(', ')}). Profiilisi on voimassa koko ajan.` : 'Tiedot tallennettu.'); }}>
     {p.review_state === 'hyväksytty' && <p className="text-sm text-muted-foreground">Kun muutat osaamisaloja, erityisosaamista tai pätevyyksiä, KeudaPRO tarkistaa muutokset. Hyväksyntäsi ja muu profiilisi pysyvät voimassa.</p>}
-    <fieldset disabled={locked} className="space-y-5"><ExpertSkillFields idPrefix="portal" value={form} onChange={setForm} skillList={data.skill_list} industryList={data.industry_list ?? []} /></fieldset>
+    <fieldset disabled={locked} className="space-y-5"><ExpertSkillFields idPrefix="portal" value={form} onChange={setForm} skillList={data.skill_list} industryList={data.industry_list ?? []} industryGroups={data.industry_groups ?? {}} /></fieldset>
     <Feedback error={error} result={result} />{!locked && <Button type="submit" disabled={busy}><Save className="mr-2 h-4 w-4" />{busy ? 'Tallennetaan…' : 'Tallenna osaamistiedot'}</Button>}</form></Panel>;
 }
 

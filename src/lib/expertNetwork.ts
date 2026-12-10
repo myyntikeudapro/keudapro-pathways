@@ -74,14 +74,15 @@ export function availabilityNow(rows: Pick<Availability, 'kind' | 'starts_at' | 
   return current.some(r => r.kind === 'estynyt') ? 'estynyt' : current.some(r => r.kind === 'käytettävissä') ? 'käytettävissä' : 'ei ilmoitettu';
 }
 
-export type ExpertFilters = { search: string; skill: string; industry?: string; kind: string; mode: string; region: string; state: string; availability: string };
+export type ExpertFilters = { search: string; skill: string; industry?: string; industryGroup?: string; kind: string; mode: string; region: string; state: string; availability: string };
 export const EMPTY_FILTERS: ExpertFilters = { search: '', skill: '', kind: '', mode: '', region: '', state: 'aktiivinen', availability: '' };
-export function matchesFilters(e: Expert, f: ExpertFilters, ctx: { skills: ExpertSkill[]; skillNames: Record<string, string>; availability: Availability[]; now?: Date }) {
+export function matchesFilters(e: Expert, f: ExpertFilters, ctx: { skills: ExpertSkill[]; skillNames: Record<string, string>; availability: Availability[]; now?: Date; industryGroups?: IndustryGroups }) {
   const own = ctx.skills.filter(s => s.expert_id === e.id); const lower = (v: string) => v.toLocaleLowerCase('fi');
   const haystack = lower([e.name, e.email, e.phone, e.organization, e.region, e.specialties, e.qualifications, e.experience, e.industries, e.audiences, ...(e.industry_tags ?? []), ...e.languages, ...own.map(s => ctx.skillNames[s.skill_id])].filter(Boolean).join(' '));
   if (!lower(f.search).split(/\s+/).filter(Boolean).every(word => haystack.includes(word))) return false;
   if (f.skill && !own.some(s => s.skill_id === f.skill)) return false;
   if (f.industry && !(e.industry_tags ?? []).includes(f.industry)) return false;
+  if (f.industryGroup && !(e.industry_tags ?? []).some(t => industryGroupOf(t, ctx.industryGroups ?? {}) === f.industryGroup)) return false;
   if (f.kind && e.kind !== f.kind) return false;
   if (f.mode && !e.delivery_modes.includes(f.mode)) return false;
   if (f.region && !lower(e.region).includes(lower(f.region))) return false;
@@ -119,3 +120,11 @@ export const inviteUrl = (origin: string, token: string) => `${origin}${PORTAL_P
 
 /** Industry names in Finnish alphabetical order, with the catch-all "Muu …" choices last — one order for every industry list. */
 export const sortIndustries = (names: string[]) => [...new Set(names)].sort((a, b) => Number(/^muu\b/i.test(a)) - Number(/^muu\b/i.test(b)) || a.localeCompare(b, 'fi'));
+
+/** Main industries in their fixed display order; each exp_industries row names one in group_name. People store the individual field names only. */
+export const INDUSTRY_GROUPS = ['Teollisuus', 'Logistiikka', 'Maanrakennus', 'Luonnonvara-ala', 'Sote', 'Muut toimialat'] as const;
+export type IndustryGroups = Record<string, string>;
+export const industryGroupMap = (rows: { name: string; group_name?: string | null }[]): IndustryGroups => Object.fromEntries(rows.map(r => [r.name, r.group_name ?? 'Muut toimialat']));
+/** A name that is no longer on the shared list, or has an unknown group, falls under "Muut toimialat". */
+export const industryGroupOf = (name: string, groups: IndustryGroups) => (INDUSTRY_GROUPS as readonly string[]).includes(groups[name]) ? groups[name] : 'Muut toimialat';
+export const groupIndustries = (names: string[], groups: IndustryGroups) => INDUSTRY_GROUPS.map(group => ({ group, names: sortIndustries(names.filter(n => industryGroupOf(n, groups) === group)) })).filter(g => g.names.length);

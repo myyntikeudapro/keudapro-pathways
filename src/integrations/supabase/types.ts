@@ -3091,17 +3091,20 @@ export type Database = {
       exp_industries: {
         Row: {
           created_at: string
+          group_name: string
           id: string
           name: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          group_name?: string
           id?: string
           name: string
         }
         Update: {
           created_at?: string
+          group_name?: string
           id?: string
           name?: string
         }

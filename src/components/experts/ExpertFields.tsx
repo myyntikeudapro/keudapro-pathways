@@ -1,7 +1,7 @@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { COMMON_LANGUAGES, sortIndustries, LEVEL_LABEL, MODES, MODE_LABEL, type ExpertForm } from '@/lib/expertNetwork';
+import { COMMON_LANGUAGES, groupIndustries, LEVEL_LABEL, MODES, MODE_LABEL, type ExpertForm } from '@/lib/expertNetwork';
 
 type Props = { value: ExpertForm; onChange: (next: ExpertForm) => void; idPrefix: string };
 const toggle = (list: string[], item: string, on: boolean) => on ? [...new Set([...list, item])] : list.filter(x => x !== item);
@@ -36,9 +36,9 @@ export function ExpertBasicFields({ value, onChange, idPrefix, staff }: Props & 
 }
 
 /** Skill areas with a level, plus experience written as text. No attachments in this phase. */
-export function ExpertSkillFields({ value, onChange, idPrefix, skillList, industryList }: Props & { skillList: { id: string; name: string }[]; industryList: string[] }) {
+export function ExpertSkillFields({ value, onChange, idPrefix, skillList, industryList, industryGroups = {} }: Props & { skillList: { id: string; name: string }[]; industryList: string[]; industryGroups?: Record<string, string> }) {
   /* A tag the profile already has stays selectable even after it was taken off the shared list. */
-  const industries = sortIndustries([...industryList, ...value.industry_tags]);
+  const industries = groupIndustries([...new Set([...industryList, ...value.industry_tags])], industryGroups);
   const set = <K extends keyof ExpertForm>(key: K, v: ExpertForm[K]) => onChange({ ...value, [key]: v });
   const level = (id: string) => value.skills.find(s => s.skill_id === id)?.level;
   return <div className="space-y-4">
@@ -49,7 +49,7 @@ export function ExpertSkillFields({ value, onChange, idPrefix, skillList, indust
     <Long id={`${idPrefix}-qualifications`} label="Tutkinnot ja pätevyydet" max={3000} value={value.qualifications} onChange={v => set('qualifications', v)} hint="Vapaa kuvaus tutkinnoista ja pätevyyksistä. Todistukset ja palvelukohtainen näyttö lisätään kohdassa Osaamisnäyttö." />
     <Long id={`${idPrefix}-experience`} label="Koulutus- ja valmennuskokemus" max={3000} value={value.experience} onChange={v => set('experience', v)} hint="Millaisia koulutuksia tai valmennuksia olet toteuttanut ja kuinka kauan." />
     <fieldset className="space-y-2"><legend className="text-sm font-medium">Toimialat</legend>
-      {!industries.length ? <p className="text-sm text-muted-foreground">Toimialoja ei ole vielä määritelty.</p> : <div className="flex flex-wrap gap-x-5 gap-y-2">{industries.map(name => <label key={name} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={value.industry_tags.includes(name)} onChange={e => set('industry_tags', toggle(value.industry_tags, name, e.target.checked))} />{name}</label>)}</div>}
+      {!industries.length ? <p className="text-sm text-muted-foreground">Toimialoja ei ole vielä määritelty.</p> : <div className="space-y-3">{industries.map(g => <div key={g.group} role="group" aria-label={g.group}><p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{g.group}</p><div className="flex flex-wrap gap-x-5 gap-y-2">{g.names.map(name => <label key={name} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={value.industry_tags.includes(name)} onChange={e => set('industry_tags', toggle(value.industry_tags, name, e.target.checked))} />{name}</label>)}</div></div>)}</div>}
       <p className="text-xs text-muted-foreground">Valitse toimialat, jotka tunnet käytännössä. Voit tarkentaa kokemustasi alla.</p></fieldset>
     <Long id={`${idPrefix}-industries`} label="Toimialakokemuksen kuvaus" max={1000} value={value.industries} onChange={v => set('industries', v)} hint="Kuvaa lyhyesti, millaista kokemusta sinulla on valituilta ja muilta toimialoilta." />
     <Long id={`${idPrefix}-audiences`} label="Kohderyhmät" max={1000} value={value.audiences} onChange={v => set('audiences', v)} hint="Esimerkiksi esihenkilöt, työnhakijat tai tuotannon työntekijät." />

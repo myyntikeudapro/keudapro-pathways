@@ -4,7 +4,7 @@ import type { Evidence } from '@/lib/expertRequirements';
 const db = supabase as any;
 export type PortalProfile = Pick<Expert, 'id' | 'name' | 'email' | 'phone' | 'region' | 'kind' | 'organization' | 'status' | 'review_state' | 'review_note' | 'submitted_at' | 'specialties' | 'qualifications' | 'experience' | 'industries' | 'audiences' | 'industry_tags' | 'delivery_modes' | 'languages' | 'capacity_note' | 'open_to_work' | 'verified_at' | 'recheck_fields' | 'profile_confirmed_at'> & { consent_at: string | null };
 export type PortalData = { account: { email: string; confirmed: boolean; staff: boolean }; profile: PortalProfile | null; skills: { skill_id: string; level: number }[]; skill_list: { id: string; name: string }[]; availability: Pick<Availability, 'id' | 'kind' | 'starts_at' | 'ends_at' | 'note'>[];
-  industry_list: string[]; requirement_list: { id: string; name: string; category: string }[];
+  industry_list: string[]; industry_groups?: Record<string, string>; requirement_list: { id: string; name: string; category: string }[];
   /** Own evidence only; `reason` is filled when KeudaPRO could not verify the item. */
   evidence: (Omit<Evidence, 'expert_id' | 'verified_at'> & { checked_at: string | null; reason: string | null })[];
   /** Own organisation relationships, read-only: entered and confirmed by KeudaPRO staff. */
