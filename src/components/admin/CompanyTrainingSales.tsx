@@ -31,6 +31,8 @@ import { approvalNoteProposal, plannedParticipants, programmeProposal } from '@/
 import { productionHandoffGaps, programmeApproveGaps, programmeSaveGaps } from '@/lib/stepChecks';
 import { addSession, MAX_SESSIONS, plannedSessions, readSessions, sessionFromWindow, sessionGaps, sessionsFromOffer, sessionSummary, singleWindowDay, storeSessions, type SessionRow } from '@/lib/programmeSessions';
 import { SessionsPanel, sessionFieldId } from './SessionsPanel';
+import { ResponsibilityGate } from './ResponsibilityGate';
+import { canEditProject, editAccess } from '@/lib/responsibility';
 
 const db = supabase as any;
 // All writes go through server checkpoints; UI shows only state read back after each command.
@@ -132,7 +134,9 @@ function ProgrammeForm({ defaultReceiver, hasOffer, lead, snapshot, team, orders
   // Sales gives whole days only; day times live on the session rows.
   const pStart = proposal.start.slice(0, 10), pEnd = proposal.end.slice(0, 10);
   const { user } = useAuth();
-  const canEdit = user?.id === lead.owner_id;
+  const [acting, setActing] = useState(false);
+  const access = editAccess(user?.id, lead.owner_id, acting);
+  const canEdit = canEditProject(access);
   const [editing, setEditing] = useState(!s);
   const [kept, setKept] = useState<Record<string, string>>({});
   const team0 = team as Team;
@@ -209,7 +213,7 @@ function ProgrammeForm({ defaultReceiver, hasOffer, lead, snapshot, team, orders
   };
   return <div data-flow-task={awaitingApproval ? undefined : 'programme'} className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold text-keuda-blue">Koulutusohjelma</h3>{canEdit && <Button type="button" variant="outline" size="sm" onClick={() => editField('ct-text')}><Pencil className="mr-2 h-4 w-4" />Muokkaa ohjelmaa</Button>}</div>
-    {!canEdit && <p role="status" className="text-sm text-muted-foreground">Ohjelman sisältöä ja ajankohtaa voi muuttaa asiakkaan vastuumyyjä: {email(lead.owner_id)}.</p>}
+    <ResponsibilityGate access={access} side="sales" caseId={lead.id} ownerName={lead.owner_id ? email(lead.owner_id) : null} onAct={() => setActing(true)} onTaken={() => run(async () => undefined, 'Projektin myyntivastuu on nyt sinulla.')} />
     {canEdit && !editing && <div className="flex flex-wrap items-center gap-2"><Button type="button" variant="outline" size="sm" onClick={() => editField('ct-start')}><Pencil className="mr-2 h-4 w-4" />Muokkaa ajankohtaa</Button></div>}
     {sourceChanges.length > 0 && <section aria-label="Tilauksen ja ohjelman erot" className="space-y-2 border-l-2 border-primary pl-3"><h4 className="text-sm font-semibold">Tilauksen tieto eroaa ohjelmasta</h4>{sourceChanges.map(c => <div key={c.key} className="space-y-1 text-sm"><p className="font-medium">{c.label}</p><div className="grid gap-2 sm:grid-cols-2"><p className="whitespace-pre-wrap break-words"><span className="block text-xs text-muted-foreground">Ohjelmassa</span>{c.current || 'Ei täytetty'}</p><p className="whitespace-pre-wrap break-words"><span className="block text-xs text-muted-foreground">Vahvistetussa tilauksessa</span>{c.value}</p></div>{canEdit && <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" size="sm" onClick={() => { setEditing(true); c.apply(c.value); }}>Ota tilauksen tieto</Button><Button type="button" variant="ghost" size="sm" onClick={() => setKept(k => ({ ...k, [c.key]: c.value }))}>Säilytä ohjelman tieto</Button></div>}</div>)}</section>}
     <div className="flex flex-wrap items-center gap-2 text-sm">

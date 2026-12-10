@@ -24,6 +24,8 @@ import { helsinkiLocal as local } from '@/lib/helsinkiTime';
 import { readSessions, sessionFromWindow, sessionGaps, sessionLabel, sessionsFromOffer, sessionSummary, singleWindowDay, openSessions, storeSessions, type SessionRow } from '@/lib/programmeSessions';
 import { sessionsPending } from '@/lib/stepChecks';
 import { SessionsPanel, sessionFieldId } from './SessionsPanel';
+import { ResponsibilityGate } from './ResponsibilityGate';
+import { canEditProject, type EditAccess } from '@/lib/responsibility';
 import { QuickAddTrainer } from './QuickAddTrainer';
 import { TrainingResources, TrainingTrainers } from './TrainingTeam';
 import { registeredTrainerOptions } from '@/lib/registeredTrainers';
@@ -175,8 +177,11 @@ function StepRow({ n, title, done, current, open, summary, flowTask, children }:
   </li>;
 }
 
-function HandoffCard({ item, mine, refresh, team }: { item: any; mine: boolean; refresh: () => Promise<unknown>; team: { id: string; email: string }[] }) {
+function HandoffCard({ item, mine: isOwner, refresh, team }: { item: any; mine: boolean; refresh: () => Promise<unknown>; team: { id: string; email: string }[] }) {
   const { row, snap, delivery, tasks, blockers } = item;
+  const [acting, setActing] = useState(false);
+  const access: EditAccess = isOwner ? 'owner' : acting ? 'acting' : 'ask';
+  const mine = canEditProject(access);
   const navigate = useNavigate();
   const [reason, setReason] = useState(''); const [trainer, setTrainer] = useState(''); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [result, setResult] = useState('');
   const trainers = useQuery(trainerRegistryQuery);
@@ -209,19 +214,19 @@ function HandoffCard({ item, mine, refresh, team }: { item: any; mine: boolean; 
   const notifyBody = notifyTask && <>
     <p className="text-sm">Kerro tilaajalle kouluttajan nimi sähköpostilla tai puhelimella. Työtila ei lähetä viestiä puolestasi. Kuittaa, kun olet ilmoittanut.</p>
     <StepButton id={fid('notify')} busy={busy} missing={before('notify')} onRun={() => run(async () => { const r = await db.from('prod_tasks').update({ completed_at: new Date().toISOString() }).eq('id', notifyTask.id).select('id'); if (r.error || !r.data?.length) throw new Error('task_update_failed'); }, 'Asiakasviesti kuitattu tehdyksi')}><Check className="mr-2 h-4 w-4" />Kuittaa: asiakkaalle ilmoitettu</StepButton></>;
-  const waitingOwner = <p className="text-sm text-muted-foreground">Odottaa tuotantovastaavaa{ownerEmail ? ` (${ownerEmail})` : ''}. Vain hän voi tehdä tämän vaiheen.</p>;
+  const waitingOwner = <p className="text-sm text-muted-foreground">Odottaa tuotantovastaavaa{ownerEmail ? ` (${ownerEmail})` : ''}. Valitse yllä, otatko vastuun vai teetkö vaiheen hänen puolestaan.</p>;
   const trainerPicker = <div className="space-y-2"><Button asChild variant="link" size="sm" className="h-auto p-0"><a href="/admin/asiantuntijat" target="_blank" rel="noopener noreferrer">Avaa asiantuntijaverkosto</a></Button><div className="flex flex-wrap items-end gap-2"><div className="min-w-0 basis-56 flex-1"><label htmlFor={fid('trainer')} className="text-sm font-medium">Vastuukouluttaja</label><select id={fid('trainer')} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={pickedTrainer} onChange={e => setTrainer(e.target.value)}><option value="">Valitse kouluttaja</option>{trainerOptions.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}{pickedTrainer && !trainerOptions.some(t => t.id === pickedTrainer) && <option value={pickedTrainer}>{snap.programme?.trainers?.[0] ?? 'Valittu kouluttaja'}</option>}</select></div>
     <QuickAddTrainer label="Uusi henkilö rekisteriin" disabled={busy} onAdded={id => { setTrainer(id); setResult('Kouluttaja tallennettu rekisteriin ja valittu. Vahvista nimeäminen koulutukselle.'); }} />
     <StepButton busy={busy} variant={snap.responsible_trainer_id ? 'outline' : 'default'} missing={[...before('trainer'), ...(!pickedTrainer ? [{ label: 'Vastuukouluttaja – valitse kouluttaja listasta', focus: fid('trainer') }] : pickedTrainer === snap.responsible_trainer_id ? [{ label: 'Tämä kouluttaja on jo nimetty – valitse toinen, jos haluat vaihtaa', focus: fid('trainer') }] : [])]} onRun={() => run(async () => { await workflow.assignTrainer(snap.id, pickedTrainer); setTrainer(''); }, 'Kouluttaja nimetty ja luettu takaisin')}><Check className="mr-2 h-4 w-4" />{snap.responsible_trainer_id ? 'Vaihda kouluttaja' : 'Nimeä kouluttaja'}</StepButton></div>{trainers.isError && <p role="alert" className="text-sm text-destructive">Kouluttajarekisteriä ei voitu lukea. Yritä uudelleen avaamalla näkymä.</p>}</div>;
   return <article data-flow-task={`handoff-${row.id}`} className="space-y-3 rounded border p-3">
     <div className="flex flex-wrap items-center gap-2"><strong>{delivery?.title ?? 'Toteutus'}</strong><Badge variant="outline">Revisio {row.company_revision}</Badge><Badge variant={row.company_state === 'accepted' ? 'default' : returned ? 'destructive' : 'secondary'}>{state}</Badge>{snap.readiness.ready ? <Badge>Aloitusvalmis</Badge> : null}</div>
-    <NextStep owner={mine ? 'Oma tuotantovastuu' : blocked ? null : ownerEmail ?? null} step={{ progress: blocked ? undefined : { current: flow.current, steps: flow.steps }, stage: stale ? 'Luovutus koskee aiempaa revisiota' : returned ? 'Palautettu myyntiin täydennettäväksi' : HANDOFF_STAGE[cur.key], role: blocked ? 'Myyjä' : 'Tuotantovastaava', ownerId: blocked ? snap.sales_owner_id : row.production_owner_id, waiting: !mine && !blocked, issues: returned ? [row.company_return_reason || 'Palautuksen syy puuttuu'] : missing,
+    <NextStep owner={isOwner ? 'Oma tuotantovastuu' : blocked ? null : ownerEmail ?? null} step={{ progress: blocked ? undefined : { current: flow.current, steps: flow.steps }, stage: stale ? 'Luovutus koskee aiempaa revisiota' : returned ? 'Palautettu myyntiin täydennettäväksi' : HANDOFF_STAGE[cur.key], role: blocked ? 'Myyjä' : 'Tuotantovastaava', ownerId: blocked ? snap.sales_owner_id : row.production_owner_id, waiting: !mine && !blocked, issues: returned ? [row.company_return_reason || 'Palautuksen syy puuttuu'] : missing,
       action: blocked ? { label: 'Korjaa luovutuksen ohjelma', href: salesTaskHref(snap.case_lead_id, 'programme', undefined, row.order_id) } : cur.key === 'prepare' && prepareHref ? { label: cur.action, href: prepareHref } : { label: cur.action, href: receiveHref(row.id) + '&tehtava=receive-complete' } }} />
     {deferred && <p className="rounded-md border border-ws-bronze/40 bg-ws-bronze-light p-2 text-sm"><strong>Luovutettu tuotannon täydennettäväksi</strong> {fmt(row.company_deferred_at)}. Kouluttaja, koulutuskerrat ja kapasiteetti täydennetään alla.{row.company_deferred_reason ? ` Myyjän viesti: ${row.company_deferred_reason}` : ''}</p>}
     {stale && <p className="text-sm text-destructive">Ohjelmasta on uudempi revisio {snap.revision}. Myyjä luovuttaa uuden version; tässä ei ole sinulle tehtävää.</p>}
     {returned && <p className="text-sm">Palautettu myyntiin. Palautuksen syy: {row.company_return_reason}. Myyjä korjaa ohjelman ja luovuttaa uudelleen.</p>}
     {!blocked && <>
-      {!mine && <p className="rounded-md border border-dashed bg-muted/40 p-2 text-sm">Näet tilanteen, mutta vaiheet tekee nimetty tuotantovastaava{ownerEmail ? ` (${ownerEmail})` : ''}.</p>}
+      <ResponsibilityGate access={access} side="production" caseId={snap.case_lead_id} ownerName={ownerEmail ?? null} onAct={() => setActing(true)} onTaken={refresh} />
       <ol aria-label="Luovutuksen vaiheet" className="space-y-2">
         <StepRow {...at('receive')} summary={at('receive').done ? 'Luovutus on vastaanotettu tuotantoon.' : undefined}>
           {!at('receive').done && (mine ? <>

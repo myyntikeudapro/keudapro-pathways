@@ -5414,6 +5414,10 @@ export type Database = {
         Returns: string
       }
       company_sync_sessions: { Args: { p_id: string }; Returns: undefined }
+      company_take_responsibility: {
+        Args: { p_case: string; p_side: string }
+        Returns: undefined
+      }
       company_team_case: { Args: { p_case: string }; Returns: string }
       company_trainer_add: {
         Args: { p_case: string; p_role: string; p_trainer: string }
