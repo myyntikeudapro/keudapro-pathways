@@ -34,7 +34,7 @@ describe('salesKpis', () => {
       { lead_id: 'b', due_at: '2026-12-01T10:00:00Z', completed_at: '2026-12-02T10:00:00Z' },
       { lead_id: 'c', due_at: '2026-12-01T10:00:00Z', completed_at: null },
     ] });
-    expect(r.attention).toEqual({ overdueTasks: 1, unassigned: 1, conflicts: 1, total: 3 });
+    expect(r.attention).toEqual({ overdueTasks: 1, unassigned: 1, conflicts: 1, awaitingHandoff: 0, total: 3 });
   });
 });
 
@@ -45,5 +45,13 @@ describe('filterByOwner', () => {
     expect(filterByOwner(rows, 'mine', 'me')).toEqual([{ owner_id: 'me' }]);
     expect(filterByOwner(rows, 'none', 'me')).toEqual([{ owner_id: null }]);
     expect(filterByOwner(rows, 'x', 'me')).toEqual([{ owner_id: 'x' }]);
+  });
+  it('huomiota vaativat: voitettu kauppa lasketaan, kunnes luovutus on tuotannolla', () => {
+    const o = (lead_id: string, handoff_state: string | null) => ({ lead_id, total_net: 1, cancelled_at: null, handoff_state });
+    const leads = [lead('w1', { status: 'koulutukseen' }), lead('w2', { status: 'koulutukseen' }), lead('w3', { status: 'koulutukseen' }), lead('lost', { status: 'ei jatkoon' })];
+    const r = salesKpis({ now, offers: [], tasks: [], leads, orders: [o('w1', null), o('w2', 'accepted')] });
+    expect(r.attention.awaitingHandoff).toBe(2);
+    expect(r.attention.total).toBe(2);
+    expect(salesKpis({ now, offers: [], tasks: [], leads }).attention.awaitingHandoff).toBe(0);
   });
 });

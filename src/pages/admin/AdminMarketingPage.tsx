@@ -1,3 +1,4 @@
+import { usePipelineOrders } from '@/hooks/usePipelineOrders';
 import { WorkspaceNav } from '@/components/admin/WorkspaceNav';
 import { useMemo, useState, type ReactNode } from "react";
 import { Navigate, Link, useLocation, useSearchParams } from "react-router-dom";
@@ -126,7 +127,7 @@ function SalesKpis({ kpis, loading, onAttention }: { kpis: ReturnType<typeof sal
     <K icon={Layers} accent="bg-keuda-blue" title="Avoin myynti" value={v(money(kpis.open.value))} hint={`${nf.format(kpis.open.count)} myyntityötä${kpis.open.missingValues ? ` · ${kpis.open.missingValues} ilman arvoa` : ''}`} />
     <K icon={BarChart3} accent="bg-keuda-amber" title="Ennuste tässä kuussa" value={v(money(kpis.forecast.weighted))} hint={`${kpis.forecast.count} avointa tarjousta · ${money(kpis.forecast.total)} painottamatta`} />
     <button type="button" onClick={onAttention} className="text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Huomiota vaativat: ${kpis.attention.total}. Avaa päivän työlista`}>
-      <K icon={Clock} accent={kpis.attention.total ? 'bg-destructive' : 'bg-primary'} title="Huomiota vaativat" value={v(nf.format(kpis.attention.total))} hint={`${kpis.attention.overdueTasks} erääntynyttä tehtävää · ${kpis.attention.unassigned} ilman vastuuta · ${kpis.attention.conflicts} ristiriitaista`} />
+      <K icon={Clock} accent={kpis.attention.total ? 'bg-destructive' : 'bg-primary'} title="Huomiota vaativat" value={v(nf.format(kpis.attention.total))} hint={`${kpis.attention.overdueTasks} erääntynyttä tehtävää · ${kpis.attention.unassigned} ilman vastuuta · ${kpis.attention.conflicts} ristiriitaista${kpis.attention.awaitingHandoff ? ` · ${kpis.attention.awaitingHandoff} voitettua luovuttamatta tuotannolle` : ''}`} />
     </button>
     <K icon={Target} accent="bg-primary" title="Voitettu tässä kuussa" value={v(money(kpis.won.revenue))} hint={`${kpis.won.count} kauppaa päätöspäivän mukaan${kpis.won.missingValues ? ` · ${kpis.won.missingValues} ilman arvoa` : ''}`} />
   </section>;
@@ -136,6 +137,7 @@ export default function AdminMarketingPage({ area = 'marketing' }: { area?: Work
   const { user, loading, isEditor, isAdmin, roleLoading, signOut } = useAuth();
   const location = useLocation();
   const [params, setParams] = useSearchParams();
+  const pipelineOrders = usePipelineOrders();
   const allowedTabs: readonly string[] = area === 'sales' ? SALES_TABS : area === 'settings' ? SETTINGS_TABS : MARKETING_TABS;
   const requestedTab = params.get('tab') ?? allowedTabs[0];
   const tab = allowedTabs.includes(requestedTab) ? requestedTab : allowedTabs[0];
@@ -251,7 +253,7 @@ export default function AdminMarketingPage({ area = 'marketing' }: { area?: Work
   if (legacy) return <Navigate to={legacy} replace />;
   if (area === 'settings' && !isAdmin) return <Navigate to={SALES_PATH} replace />;
   const salesLeads = filterByOwner(allServiceLeads, owner, user.id);
-  const kpis = salesKpis({ leads: salesLeads, offers: offers.data ?? [], tasks: tasks.data ?? [], conflictLeadIds: [...(conflicts.data?.entries() ?? [])].filter(([, n]) => n > 0).map(([id]) => id) });
+  const kpis = salesKpis({ leads: salesLeads, offers: offers.data ?? [], tasks: tasks.data ?? [], conflictLeadIds: [...(conflicts.data?.entries() ?? [])].filter(([, n]) => n > 0).map(([id]) => id), orders: pipelineOrders.data });
   const openLead = (id: string, extra: Record<string, string> = {}) => { const n = new URLSearchParams(params); ['tehtava','tarjous','tilaus','kortti','korjaa','jono'].forEach(k => n.delete(k)); n.set('tab', 'leads'); n.set('asiakas', id); Object.entries(extra).forEach(([k, v]) => n.set(k, v)); setParams(n); };
 
   const refresh = () => { events.refetch(); leads.refetch(); ads.refetch(); tasks.refetch(); campaigns.refetch(); team.refetch(); offers.refetch(); qc.invalidateQueries({queryKey:['crm_notifications']}); };
