@@ -20,8 +20,9 @@ export function RegistryFacts({ c }: { c: RegistryCompany }) {
  * Official register results for a search term. A company already in the customer register (same business ID)
  * is offered as that customer, never as a new one, so the same company cannot be created twice.
  */
-export function RegistryResults({ query, known, selected, onPick, onPickExisting }: {
+export function RegistryResults({ query, known, selected, onPick, onPickExisting, labels }: {
   query: string; known: OrganizationCandidate[]; selected?: string | null;
+  labels?: { pick?: string; picked?: string; existing?: string };
   onPick: (c: RegistryCompany) => void; onPickExisting: (c: OrganizationCandidate) => void;
 }) {
   const q = useQuery({ queryKey: ['ytj_search', query], enabled: query.trim().length >= 3, staleTime: 5 * 60_000, retry: false, queryFn: () => searchRegistry(query) });
@@ -38,8 +39,8 @@ export function RegistryResults({ query, known, selected, onPick, onPickExisting
         return <li key={c.businessId} className={`flex flex-wrap items-center justify-between gap-2 p-2 ${isSel ? 'bg-muted' : ''}`}>
           <RegistryFacts c={c} />
           {existing
-            ? <Button type="button" size="sm" variant="outline" onClick={() => onPickExisting(existing)}><Check className="mr-1 h-4 w-4" />Jo asiakas – valitse</Button>
-            : <Button type="button" size="sm" variant={isSel ? 'secondary' : 'outline'} aria-pressed={isSel} onClick={() => onPick(c)}><Building2 className="mr-1 h-4 w-4" />{isSel ? 'Valittu uudeksi asiakkaaksi' : 'Perusta uusi asiakas'}</Button>}
+            ? <Button type="button" size="sm" variant="outline" onClick={() => onPickExisting(existing)}><Check className="mr-1 h-4 w-4" />{labels?.existing ?? 'Jo asiakas – valitse'}</Button>
+            : <Button type="button" size="sm" variant={isSel ? 'secondary' : 'outline'} aria-pressed={isSel} onClick={() => onPick(c)}><Building2 className="mr-1 h-4 w-4" />{isSel ? labels?.picked ?? 'Valittu uudeksi asiakkaaksi' : labels?.pick ?? 'Perusta uusi asiakas'}</Button>}
         </li>;
       })}</ul>)}
   </section>;

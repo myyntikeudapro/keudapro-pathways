@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Check, Pencil, Plus, Save, Trash2, X } from 'lucide-react';
+import { ArrowRight, Check, Pencil, Plus, Save, Search, Trash2, X } from 'lucide-react';
+import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,6 +16,10 @@ import { fiDate, type Expert } from '@/lib/expertNetwork';
 import { todayIso } from '@/lib/expertRequirementsData';
 import { AFFILIATION_KINDS, AFFILIATION_LABEL, affiliationGap, affiliationRemoveBlock, AGREEMENT_KINDS, AGREEMENT_LABEL, AUTHORITIES, AUTHORITY_LABEL, availableThrough, organizationError, organizationGap, organizationIdText, organizationRoles, PARTNER_STATES, PARTNER_STATE_LABEL, partnerStanding, PERIOD_LABEL, periodState, REFERENCE_STATE_LABEL, RELATIONS, RELATION_LABEL, type Affiliation, type Agreement, type Organization, type OrgReference, type Partner, type Relation } from '@/lib/expertOrganizations';
 import { orgCall, partnerLink, useOrgData, useOrgRefresh, type OrgData } from '@/lib/expertOrganizationsData';
+
+import { RegistryResults } from './RegistryLookup';
+import { registryByBusinessId, registryLookupTerm } from '@/lib/ytj';
+import { normalizeBusinessId } from '@/lib/customerLink';
 
 const db = supabase as any;
 const field = 'h-10 w-full rounded-md border border-input bg-background px-3 text-sm';
@@ -63,15 +68,26 @@ function NewPartner({ data, onDone }: { data: OrgData; onDone: (id: string | nul
   const { busy, error, setError, run } = useRun(); const [mode, setMode] = useState<'existing' | 'new'>(data.organizations.length ? 'existing' : 'new');
   const [f, setF] = useState({ organization_id: '', name: '', country_code: 'FI', business_id: '', foreign_registration_id: '', relations: ['kumppani'] as Relation[] });
   const free = data.organizations.filter(o => !data.partners.some(p => p.organization_id === o.id)); const foreign = f.country_code.trim().toUpperCase() !== 'FI';
+  const refresh = useOrgRefresh(); const [lookup, setLookup] = useState(''); const term = registryLookupTerm(f.name, f.business_id);
+  // The shared register is the only list of known companies: a hit that is already there is chosen, never created again.
+  const known = data.organizations.map(o => ({ id: o.id, name: o.name, business_id: o.business_id, match: 'business_id' as const }));
+  const pickKnown = (id: string) => { if (data.partners.some(p => p.organization_id === id)) { onDone(id); return; } setMode('existing'); setF({ ...f, organization_id: id }); setLookup(''); };
   return <form className="grid gap-3 sm:grid-cols-2" onSubmit={async e => { e.preventDefault();
     if (mode === 'existing' && !f.organization_id) { setError('Valitse organisaatio.'); return; } const gap = mode === 'new' ? organizationGap({ ...f, business_id: foreign ? '' : f.business_id, foreign_registration_id: foreign ? f.foreign_registration_id : '' }) : null; if (gap) { setError(gap); return; } if (!f.relations.length) { setError('Valitse vähintään yksi rooli.'); return; }
     const out = await run(() => orgCall('exp_org_partner_save', { p: mode === 'existing' ? { organization_id: f.organization_id, relations: f.relations } : { name: f.name.trim(), country_code: f.country_code.trim().toUpperCase(), business_id: foreign ? '' : f.business_id, foreign_registration_id: foreign ? f.foreign_registration_id.trim() : '', relations: f.relations } })) as { id: string } | false;
-    if (out) onDone(out.id); }}>
+    if (!out) return;
+    // Official address, company form and business line are fetched and stored by the server for the saved business ID.
+    const bid = mode === 'new' && !foreign ? normalizeBusinessId(f.business_id) : null;
+    if (bid) { await registryByBusinessId(bid, out.id).then(refresh).catch(() => toast.warning('Organisaatio tallennettiin, mutta virallisia yritystietoja ei saatu haettua. Päivitä ne Asiakkaat-sivun asiakaskortilta.')); }
+    onDone(out.id); }}>
     <fieldset className="flex flex-wrap gap-4 text-sm sm:col-span-2"><legend className="sr-only">Organisaation valinta</legend><label className="flex items-center gap-2"><input type="radio" name="org-mode" checked={mode === 'existing'} onChange={() => setMode('existing')} />Rekisterissä jo oleva organisaatio</label><label className="flex items-center gap-2"><input type="radio" name="org-mode" checked={mode === 'new'} onChange={() => setMode('new')} />Uusi organisaatio</label></fieldset>
     {mode === 'existing' ? <Field id="np-org" label="Organisaatio *" wide><select id="np-org" className={field} value={f.organization_id} onChange={e => setF({ ...f, organization_id: e.target.value })}><option value="">Valitse organisaatio</option>{free.map(o => <option key={o.id} value={o.id}>{o.name} ({organizationIdText(o)})</option>)}</select></Field>
       : <><Field id="np-name" label="Organisaation virallinen nimi *" wide><Input id="np-name" maxLength={200} value={f.name} onChange={e => setF({ ...f, name: e.target.value })} /></Field>
         <Field id="np-country" label="Maa (maakoodi) *"><Input id="np-country" maxLength={2} value={f.country_code} onChange={e => setF({ ...f, country_code: e.target.value.toUpperCase() })} /></Field>
         {foreign ? <Field id="np-foreign" label="Rekisteritunnus omassa maassa"><Input id="np-foreign" maxLength={60} value={f.foreign_registration_id} onChange={e => setF({ ...f, foreign_registration_id: e.target.value })} /></Field> : <Field id="np-bid" label="Y-tunnus *"><Input id="np-bid" placeholder="1234567-8" value={f.business_id} onChange={e => setF({ ...f, business_id: e.target.value })} /></Field>}
+        {!foreign && <div className="space-y-2 sm:col-span-2"><Button type="button" variant="outline" size="sm" disabled={!term} onClick={() => setLookup(term)}><Search className="mr-2 h-4 w-4" />Hae yrityksen tiedot (YTJ)</Button>
+          {!term && <p className="text-xs text-muted-foreground">Kirjoita nimi tai Y-tunnus, niin loput tiedot haetaan virallisesta yritysrekisteristä.</p>}
+          {lookup && <RegistryResults query={lookup} known={known} selected={normalizeBusinessId(f.business_id)} labels={{ pick: 'Käytä näitä tietoja', picked: 'Tiedot valittu', existing: 'Jo rekisterissä – valitse' }} onPick={c => setF({ ...f, name: c.name, business_id: c.businessId })} onPickExisting={k => pickKnown(k.id)} />}</div>}
         <p className="text-xs text-muted-foreground sm:col-span-2">{foreign ? 'Ulkomaiselle organisaatiolle ei anneta suomalaista Y-tunnusta.' : 'Jos Y-tunnus on jo rekisterissä, kumppanuustiedot lisätään samalle organisaatiolle.'}</p></>}
     <fieldset className="space-y-1.5 text-sm sm:col-span-2"><legend className="mb-1 font-medium">Rooli KeudaPROlle *</legend>{RELATIONS.map(r => <label key={r} className="mr-4 inline-flex items-center gap-2"><input type="checkbox" checked={f.relations.includes(r)} onChange={e => setF({ ...f, relations: e.target.checked ? [...f.relations, r] : f.relations.filter(x => x !== r) })} />{RELATION_LABEL[r]}</label>)}</fieldset>
     <Problem text={error} />

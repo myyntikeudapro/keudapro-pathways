@@ -37,6 +37,14 @@ export async function searchRegistry(query: string): Promise<RegistryCompany[]> 
   return query.trim().length >= 3 ? registryByName(query) : [];
 }
 
+/** What a lookup button searches with: a valid business ID wins, otherwise a name of 3+ characters, otherwise nothing. */
+export const registryLookupTerm = (name: string, businessId: string) => {
+  const bid = normalizeBusinessId(businessId);
+  if (bid) return bid;
+  const n = name.trim();
+  return n.length >= 3 ? n : '';
+};
+
 const MESSAGES: Record<string, string> = {
   NOT_FOUND: 'Virallisesta yritysrekisteristä ei löytynyt yritystä tällä Y-tunnuksella.',
   INVALID_BUSINESS_ID: 'Y-tunnus ei ole kelvollinen (muoto 1234567-8 ja tarkistusnumero).',

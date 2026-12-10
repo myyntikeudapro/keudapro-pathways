@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { RegistryResults } from './RegistryLookup';
-import { registryByBusinessId } from '@/lib/ytj';
+import { registryByBusinessId, registryLookupTerm } from '@/lib/ytj';
 import { findOrganizations, normalizeBusinessId } from '@/lib/customerLink';
 import { Building2, Loader2, Save, Search } from 'lucide-react';
 import { toast } from 'sonner';
@@ -35,7 +35,7 @@ function OrganizationForm({ organization: o, locked, focus, team, me, onSaved, o
   useEffect(() => { if (focus) window.setTimeout(() => document.getElementById(focus === 'owner' ? 'org-owner' : 'org-bid')?.focus(), 50); }, [focus]);
   const [lookup, setLookup] = useState('');
   const known = useQuery({ queryKey: ['org_candidates', lookup], enabled: lookup.length >= 3, queryFn: () => findOrganizations(lookup) });
-  const startLookup = () => setLookup((normalizeBusinessId(f.businessId) ?? f.name).trim());
+  const startLookup = () => setLookup(registryLookupTerm(f.name, f.businessId));
   const missing = [...organizationFormErrors(f), ...(o ? [] : contactFormErrors(c, true))];
   const save = async () => {
     setBusy(true); setError(''); setExisting(null);
@@ -53,7 +53,7 @@ function OrganizationForm({ organization: o, locked, focus, team, me, onSaved, o
         <div className="space-y-1"><Label htmlFor="org-bid">Y-tunnus</Label><Input id="org-bid" placeholder="1234567-8" disabled={locked} value={f.businessId} onChange={e => setF({ ...f, businessId: e.target.value })} /></div>
         <div className="sm:col-span-2"><Choice id="org-owner" label="Asiakkuusvastaava" value={f.ownerId || NONE} onChange={v => setF({ ...f, ownerId: v === NONE ? '' : v })} options={ownerOptions(team, me, o?.owner_id)} /></div>
       </div>
-      {!locked && <div className="space-y-2"><Button type="button" variant="outline" size="sm" onClick={startLookup} disabled={!normalizeBusinessId(f.businessId) && f.name.trim().length < 3}><Search className="mr-2 h-4 w-4" />Hae viralliset tiedot (YTJ)</Button>
+      {!locked && <div className="space-y-2"><Button type="button" variant="outline" size="sm" onClick={startLookup} disabled={!registryLookupTerm(f.name, f.businessId)}><Search className="mr-2 h-4 w-4" />Hae viralliset tiedot (YTJ)</Button>
         {lookup && known.isSuccess && <RegistryResults query={lookup} known={known.data.filter(k => k.id !== o?.id)} selected={normalizeBusinessId(f.businessId)} onPick={co => setF({ ...f, name: co.name, businessId: co.businessId })} onPickExisting={k => onOpenExisting(k.id)} />}</div>}
       {locked && <p className="text-sm text-muted-foreground">Asiakkaalla on vahvistettu tilaus tai hyväksytty tarjous, joten nimi ja Y-tunnus on lukittu sopimushistorian säilyttämiseksi. Asiakkuusvastaavan voi vaihtaa.</p>}
       {!o && <section className="space-y-3 border-t pt-4"><h3 className="text-base font-semibold"><Building2 className="mr-2 inline h-4 w-4" />Ensimmäinen yhteyshenkilö (valinnainen)</h3><ContactFields value={c} onChange={setC} prefix="oc" /></section>}

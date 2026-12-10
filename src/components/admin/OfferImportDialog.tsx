@@ -2,7 +2,11 @@ import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { customerLinkHref, importedCustomerHref } from '@/lib/workspaceNextStep';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, FileUp, Loader2, Lock, Sparkles } from 'lucide-react';
+import { AlertTriangle, FileUp, Loader2, Lock, Search, Sparkles } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { RegistryResults } from './RegistryLookup';
+import { registryByBusinessId, registryLookupTerm } from '@/lib/ytj';
+import { findOrganizations, normalizeBusinessId } from '@/lib/customerLink';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -30,6 +34,8 @@ export function OfferImportDialog({ leads, onImported, open: controlledOpen, onO
   const open = controlledOpen ?? innerOpen;
   const setOpen = (o: boolean) => { if (onOpenChange) onOpenChange(o); if (controlledOpen === undefined) setInnerOpen(o); };
   const [step, setStep] = useState<'input' | 'review'>('input');
+  const [lookup, setLookup] = useState('');
+  const knownOrgs = useQuery({ queryKey: ['org_candidates', lookup], enabled: lookup.length >= 3, queryFn: () => findOrganizations(lookup) });
   const [email, setEmail] = useState('');
   const [pdf, setPdf] = useState<{ name: string; text: string; file: File } | null>(null);
   const [extras, setExtras] = useState<{ name: string; text: string }[]>([]);
@@ -52,7 +58,7 @@ export function OfferImportDialog({ leads, onImported, open: controlledOpen, onO
   const lockConflict = lockedLead ? lockedBusinessIdConflict(lockedLead.businessId, extractedBid) : null;
   const title = isCall ? 'Sanele puhelun muistiinpanot' : 'Tuo tarjous tai keskustelu';
 
-  const reset = () => { setStep('input'); setEmail(''); setPdf(null); setExtras([]); setFields(null); setValues(null); setLeadId(''); setExpectedClose(defaultClose()); setOpKey(crypto.randomUUID()); setCallText(''); setSummary(''); setIncludeSummary(true); setSteps([]); setExtractedBid(null); };
+  const reset = () => { setStep('input'); setEmail(''); setPdf(null); setExtras([]); setFields(null); setValues(null); setLeadId(''); setExpectedClose(defaultClose()); setOpKey(crypto.randomUUID()); setCallText(''); setSummary(''); setIncludeSummary(true); setSteps([]); setExtractedBid(null); setLookup(''); };
 
   /** Card-locked imports always use the card's customer; the source's own business ID is only compared. */
   const applyLock = (v: Record<ImportFieldKey, string>) => lockedLead ? { ...v, organization_name: lockedLead.organizationName, business_id: lockedLead.businessId } : v;
@@ -131,6 +137,10 @@ export function OfferImportDialog({ leads, onImported, open: controlledOpen, onO
       setBusy(false);
       return toast.error(importErrorMessage(error.message));
     }
+    const res0 = data as { organization_id?: string };
+    // Official company facts are fetched and stored by the server for the saved business ID; a failed lookup never undoes the import.
+    const savedBid = lockedLead ? null : normalizeBusinessId(form.values.business_id);
+    if (savedBid && res0?.organization_id) await registryByBusinessId(savedBid, res0.organization_id).catch(() => undefined);
     setBusy(false);
     const res = data as { organization_id?: string; lead_id?: string; offer_id?: string; sources_saved?: number; replayed?: boolean; call_summary_saved?: boolean; tasks_saved?: number };
     const callNote = isCall && !res.replayed ? ` ${res.call_summary_saved ? 'Puhelun yhteenveto kirjattu historiaan. ' : ''}Tehtäviä lisätty: ${res.tasks_saved ?? 0}.` : '';
@@ -169,6 +179,10 @@ export function OfferImportDialog({ leads, onImported, open: controlledOpen, onO
       </div> : values && fields && <div className="space-y-4">
         <p className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />Tarkista jokainen kenttä. Korostetut kentät ovat epävarmoja, tyhjät puuttuvat lähteestä. Asiakas tunnistetaan Y-tunnuksella. Toteutuksen tiedot ja sisältö siirtyvät tarjoukselta ehdotuksina tilaukseen, ohjelmaan ja tuotannolle.</p>
         {lockConflict && <p role="alert" className="rounded-md border border-destructive/50 bg-destructive/5 p-3 text-sm text-destructive">{lockConflict}</p>}
+        {!lockedLead && (() => { const term = registryLookupTerm(values.organization_name ?? '', values.business_id ?? ''); return <div className="space-y-2 rounded-md border p-2">
+          <div className="flex flex-wrap items-center gap-2"><Button type="button" variant="outline" size="sm" disabled={!term} onClick={() => setLookup(term)}><Search className="mr-2 h-4 w-4" />Hae yrityksen tiedot (YTJ)</Button><p className="text-xs text-muted-foreground">Hakee asiakkaan virallisen nimen ja Y-tunnuksen nimellä tai Y-tunnuksella. Osoite ja muut yritystiedot tallentuvat asiakaskortille.</p></div>
+          {lookup && knownOrgs.isSuccess && <RegistryResults query={lookup} known={knownOrgs.data} selected={normalizeBusinessId(values.business_id ?? '')} labels={{ pick: 'Käytä näitä tietoja', picked: 'Tiedot valittu', existing: 'Jo asiakas – käytä näitä tietoja' }} onPick={c => { setValue('organization_name', c.name); setValue('business_id', c.businessId); }} onPickExisting={k => { setValue('organization_name', k.name); if (k.business_id) setValue('business_id', k.business_id); }} />}
+        </div>; })()}
         {FIELD_GROUPS.map(g => <fieldset key={g.title} className="space-y-2"><legend className="text-sm font-semibold">{g.title} <span className="font-normal text-muted-foreground">· löytyi {g.keys.filter(k => fields[k].value !== null).length}/{g.keys.length}</span></legend><div className="grid gap-3 sm:grid-cols-2">
           {g.keys.map(k => {
             const f = fields[k]; const uncertain = f.value !== null && f.confidence === 'epavarma';
