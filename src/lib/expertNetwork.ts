@@ -116,3 +116,6 @@ export function expertError(error: unknown) { const m = error instanceof Error ?
 export const fiDate = (iso: string | Date | null | undefined) => iso ? new Intl.DateTimeFormat('fi-FI', { timeZone: 'Europe/Helsinki', day: 'numeric', month: 'numeric', year: 'numeric' }).format(new Date(iso)) : '';
 export const PORTAL_PATH = '/asiantuntijat';
 export const inviteUrl = (origin: string, token: string) => `${origin}${PORTAL_PATH}/kutsu/${token}`;
+
+/** Industry names in Finnish alphabetical order, with the catch-all "Muu …" choices last — one order for every industry list. */
+export const sortIndustries = (names: string[]) => [...new Set(names)].sort((a, b) => Number(/^muu\b/i.test(a)) - Number(/^muu\b/i.test(b)) || a.localeCompare(b, 'fi'));

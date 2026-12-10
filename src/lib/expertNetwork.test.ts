@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { availabilityNow, collaboration, deleteBlock, EMPTY_FILTERS, matchesFilters, nextReviewState, profileGaps, profileStale, recheckFields, retentionDate, reviewActions, selectable, submitGaps, type Expert } from './expertNetwork';
+import { availabilityNow, collaboration, deleteBlock, EMPTY_FILTERS, matchesFilters, nextReviewState, profileGaps, profileStale, recheckFields, retentionDate, reviewActions, selectable, sortIndustries, submitGaps, type Expert } from './expertNetwork';
 import { registeredTrainerOptions } from './registeredTrainers';
 
 const base: Expert = { id: 'e1', user_id: null, portal_user_id: null, name: 'Aino Asiantuntija', email: 'aino@example.com', phone: null, region: 'Uusimaa', kind: 'ulkoinen', remote_ok: true, status: 'aktiivinen', source: 'hakemus', review_state: 'hyväksytty', review_note: null,
@@ -60,5 +60,12 @@ describe('industry selection list', () => {
     expect(matchesFilters(base, { ...EMPTY_FILTERS, industry: 'Logistiikka' }, ctx)).toBe(false);
     expect(matchesFilters(base, { ...EMPTY_FILTERS, search: 'sote' }, ctx)).toBe(true);
     expect(matchesFilters({ ...base, industry_tags: undefined as unknown as string[] }, { ...EMPTY_FILTERS, industry: 'Sote' }, ctx)).toBe(false);
+  });
+});
+
+describe('sortIndustries', () => {
+  it('keeps the catch-all choice last and the rest alphabetical', () => {
+    expect(sortIndustries(['Yrittäjyys', 'Muu koulutus- tai valmennusala', 'Autot ja logistiikka', 'Muu koulutus- tai valmennusala', 'Elintarvikeala']))
+      .toEqual(['Autot ja logistiikka', 'Elintarvikeala', 'Yrittäjyys', 'Muu koulutus- tai valmennusala']);
   });
 });

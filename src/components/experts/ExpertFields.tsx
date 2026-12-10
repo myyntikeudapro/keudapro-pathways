@@ -1,7 +1,7 @@
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { COMMON_LANGUAGES, LEVEL_LABEL, MODES, MODE_LABEL, type ExpertForm } from '@/lib/expertNetwork';
+import { COMMON_LANGUAGES, sortIndustries, LEVEL_LABEL, MODES, MODE_LABEL, type ExpertForm } from '@/lib/expertNetwork';
 
 type Props = { value: ExpertForm; onChange: (next: ExpertForm) => void; idPrefix: string };
 const toggle = (list: string[], item: string, on: boolean) => on ? [...new Set([...list, item])] : list.filter(x => x !== item);
@@ -38,7 +38,7 @@ export function ExpertBasicFields({ value, onChange, idPrefix, staff }: Props & 
 /** Skill areas with a level, plus experience written as text. No attachments in this phase. */
 export function ExpertSkillFields({ value, onChange, idPrefix, skillList, industryList }: Props & { skillList: { id: string; name: string }[]; industryList: string[] }) {
   /* A tag the profile already has stays selectable even after it was taken off the shared list. */
-  const industries = [...new Set([...industryList, ...value.industry_tags])].sort((a, b) => a.localeCompare(b, 'fi'));
+  const industries = sortIndustries([...industryList, ...value.industry_tags]);
   const set = <K extends keyof ExpertForm>(key: K, v: ExpertForm[K]) => onChange({ ...value, [key]: v });
   const level = (id: string) => value.skills.find(s => s.skill_id === id)?.level;
   return <div className="space-y-4">

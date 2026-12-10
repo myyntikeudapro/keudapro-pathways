@@ -20,7 +20,7 @@ import { ApprovalsView, CapacityView } from '@/components/admin/ExpertApprovals'
 import { reqQueries } from '@/lib/expertRequirementsData';
 import { PartnersView } from '@/components/admin/ExpertOrganizations';
 import { orgQueries } from '@/lib/expertOrganizationsData';
-import { deleteBlock, EMPTY_FILTERS, expertError, fiDate, inQueue, matchesFilters, MODES, MODE_LABEL, profileGaps, profileStale, retentionDate, retentionDue, REVIEW_LABEL, type Expert, type ExpertFilters, type ReviewState } from '@/lib/expertNetwork';
+import { deleteBlock, EMPTY_FILTERS, expertError, fiDate, inQueue, matchesFilters, MODES, MODE_LABEL, profileGaps, profileStale, retentionDate, retentionDue, sortIndustries, REVIEW_LABEL, type Expert, type ExpertFilters, type ReviewState } from '@/lib/expertNetwork';
 
 const db = supabase as any;
 export const EXPERTS_PATH = '/admin/asiantuntijat';
@@ -71,7 +71,7 @@ function Network() {
     {result && <p role="status" className="text-sm">{result}</p>}
     {registry.isPending ? <Loader2 className="h-5 w-5 animate-spin" aria-label="Ladataan asiantuntijoita" /> : registry.isError || skills.isError || skillList.isError || availability.isError ? <p role="alert" className="text-destructive">Asiantuntijaverkostoa ei voitu lukea. Päivitä näkymä ja yritä uudelleen.</p>
       : view === 'palvelut' ? <ServicesView /> : view === 'arviot' ? <FitView experts={all} skills={skills.data ?? []} skillNames={Object.fromEntries((skillList.data ?? []).map(s => [s.id, s.name]))} /> : view === 'hyvaksynnat' ? <ApprovalsView experts={all} /> : view === 'kapasiteetti' ? <CapacityView experts={all} availability={availability.data ?? []} /> : view === 'kumppanit' ? <PartnersView experts={all} />
-      : view === 'luettelo' ? <Directory all={all} line={line} skillList={skillList.data ?? []} industryList={(industries.data ?? []).map(i => i.name)} ctx={{ skills: skills.data ?? [], skillNames: Object.fromEntries((skillList.data ?? []).map(s => [s.id, s.name])), availability: availability.data ?? [] }} />
+      : view === 'luettelo' ? <Directory all={all} line={line} skillList={skillList.data ?? []} industryList={sortIndustries((industries.data ?? []).map(i => i.name))} ctx={{ skills: skills.data ?? [], skillNames: Object.fromEntries((skillList.data ?? []).map(s => [s.id, s.name])), availability: availability.data ?? [] }} />
       : view === 'hakemukset' ? <div className="space-y-6">
         {group('Käsiteltävät hakemukset', queue, 'Ei käsiteltäviä hakemuksia.', e => `${REVIEW_LABEL[e.review_state as ReviewState]} · lähetetty ${fiDate(e.submitted_at)}${all.some(o => o.id !== e.id && !!e.email && o.email?.toLowerCase() === e.email.toLowerCase()) ? ' · Sama sähköposti on jo toisella henkilöllä: tarkista kaksoiskappale' : ''}`, e => ({ label: e.review_state === 'saapunut' ? 'Avaa ja ota tarkistukseen' : 'Avaa ja tee päätös', onClick: () => open(e) }))}
         {group('Odottaa hakijan täydennystä', waiting, 'Ei täydennettäviä hakemuksia.', e => `Täydennyspyyntö ${fiDate(e.review_changed_at)}: ${e.review_note ?? ''}`)}

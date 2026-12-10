@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Plus, Save, X } from 'lucide-react';
 import { expertIndustriesQuery } from '@/lib/trainerRegistry';
+import { sortIndustries } from '@/lib/expertNetwork';
 
 export function QuickAddTrainer({ onAdded, disabled, label = 'Lisää kouluttaja', saveText = 'Tallenna ja valitse', title = 'Uusi kouluttaja' }: { onAdded: (id: string) => void; disabled?: boolean; label?: string; saveText?: string; title?: string }) {
   const qc = useQueryClient();
@@ -15,7 +16,7 @@ export function QuickAddTrainer({ onAdded, disabled, label = 'Lisää kouluttaja
   const [phone, setPhone] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const industries = useQuery({ ...expertIndustriesQuery, enabled: open });
-  const free = (industries.data ?? []).map(i => i.name).filter(n => !tags.includes(n));
+  const free = sortIndustries((industries.data ?? []).map(i => i.name)).filter(n => !tags.includes(n));
   const [kind, setKind] = useState<'sisäinen' | 'ulkoinen'>('ulkoinen');
   const [remote, setRemote] = useState(true);
   const [busy, setBusy] = useState(false);
