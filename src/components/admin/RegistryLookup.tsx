@@ -1,12 +1,20 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Building2, Check, Loader2, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { registryAddress, registryErrorText, registryByBusinessId, searchRegistry, type RegistryCompany } from '@/lib/ytj';
+import { registryAddress, registryErrorText, registryByBusinessId, registryLookupTerm, searchRegistry, type RegistryCompany } from '@/lib/ytj';
 import type { OrganizationCandidate } from '@/lib/customerLink';
 import { shortDate, type Organization } from '@/lib/customerRegister';
+
+/** The register search term for a form being typed: follows name / business ID after a short pause, so the lookup needs no button. */
+export function useAutoLookup(name: string, businessId: string, on = true) {
+  const term = on ? registryLookupTerm(name, businessId) : '';
+  const [shown, setShown] = useState(term);
+  useEffect(() => { const t = window.setTimeout(() => setShown(term), 500); return () => window.clearTimeout(t); }, [term]);
+  return shown;
+}
 
 export function RegistryFacts({ c }: { c: RegistryCompany }) {
   return <div className="min-w-0 text-sm">
@@ -28,7 +36,7 @@ export function RegistryResults({ query, known, selected, onPick, onPickExisting
   const q = useQuery({ queryKey: ['ytj_search', query], enabled: query.trim().length >= 3, staleTime: 5 * 60_000, retry: false, queryFn: () => searchRegistry(query) });
   if (query.trim().length < 3) return null;
   return <section aria-label="Virallinen yritysrekisteri" className="space-y-1">
-    <p className="text-xs font-medium text-muted-foreground">Virallinen yritysrekisteri (YTJ)</p>
+    <p className="text-xs font-medium text-muted-foreground">Virallinen yritysrekisteri (PRH / YTJ)</p>
     {q.isFetching && <p role="status" className="text-xs text-muted-foreground"><Loader2 className="mr-1 inline h-3 w-3 animate-spin" />Haetaan virallisesta rekisteristä…</p>}
     {q.isError && <p role="alert" className="text-xs text-destructive">{registryErrorText(q.error)}</p>}
     {q.isSuccess && (q.data.length === 0
