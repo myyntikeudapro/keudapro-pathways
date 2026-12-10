@@ -20,6 +20,7 @@ import { orgCall, partnerLink, useOrgData, useOrgRefresh, type OrgData } from '@
 import { RegistryResults, useAutoLookup } from './RegistryLookup';
 import { registryByBusinessId } from '@/lib/ytj';
 import { normalizeBusinessId } from '@/lib/customerLink';
+import { PartnerServices } from './PartnerServices';
 
 const db = supabase as any;
 const field = 'h-10 w-full rounded-md border border-input bg-background px-3 text-sm';
@@ -47,14 +48,14 @@ export function PartnersView({ experts }: { experts: Expert[] }) {
   return <>
     <div className="flex flex-wrap items-center justify-between gap-3"><p className="min-w-[16rem] flex-1 text-sm text-muted-foreground">Organisaatiot ovat samat kuin Asiakkaat-sivulla: sama yritys voi olla yhtä aikaa asiakas, kumppani ja alihankkija. Rooli yksittäisessä hankinnassa kirjataan hankinnalle, ei tänne.</p>
       <Button onClick={() => setAdding(true)}><Plus className="mr-2 h-4 w-4" />Lisää kumppaniorganisaatio</Button></div>
-    <div className="grid gap-3 sm:grid-cols-3"><Input aria-label="Hae kumppaniorganisaatiota" placeholder="Hae nimellä, tunnuksella tai palvelualueella" className="sm:col-span-2" value={params.get('kumppanihaku') ?? ''} onChange={e => set({ kumppanihaku: e.target.value })} />
+    <div className="grid gap-3 sm:grid-cols-3"><Input aria-label="Hae kumppaniorganisaatiota" placeholder="Hae nimellä, tunnuksella tai palvelulla" className="sm:col-span-2" value={params.get('kumppanihaku') ?? ''} onChange={e => set({ kumppanihaku: e.target.value })} />
       <select aria-label="Organisaation rooli" className={field} value={relation} onChange={e => set({ suhde: e.target.value })}><option value="">Kaikki roolit</option>{RELATIONS.map(r => <option key={r} value={r}>{RELATION_LABEL[r]}</option>)}<option value="asiakas">Myös asiakas</option><option value="oma">KeudaPROn omat toimijat</option></select></div>
     <p role="status" className="text-sm text-muted-foreground">{rows.length} / {data.partners.length} organisaatiota</p>
     {!rows.length ? <p className="border-y py-8 text-muted-foreground">{data.partners.length ? 'Hakua vastaavia organisaatioita ei löytynyt.' : 'Kumppaniorganisaatioita ei ole vielä. Aloita painikkeesta Lisää kumppaniorganisaatio.'}</p> : <ul className="divide-y border-y">{rows.map(({ p, o }) => { const standing = partnerStanding(p, today); const people = data.affiliations.filter(a => a.organization_id === o.id && periodState(a, today) === 'voimassa');
       return <li key={o.id} className="flex flex-wrap items-start justify-between gap-3 py-4">
         <div className="min-w-0 flex-1 space-y-1.5"><Button variant="link" className="h-auto max-w-full whitespace-normal p-0 text-left text-base" onClick={() => set({ organisaatio: o.id })}>{o.name}</Button>
           <p className="break-words text-sm">{organizationIdText(o)} · {period(p.valid_from, p.valid_to)}</p>
-          <p className="break-words text-sm text-muted-foreground">{p.service_areas.join(', ') || 'Palvelualueita ei kirjattu'} · {people.length} asiantuntijaa · {data.agreements.filter(a => a.organization_id === o.id).length} sopimusta</p>
+          <p className="break-words text-sm text-muted-foreground">{p.service_areas.join(', ') || 'Palveluita ei kirjattu'} · {people.length} asiantuntijaa · {data.agreements.filter(a => a.organization_id === o.id).length} sopimusta</p>
           <div className="flex flex-wrap gap-1.5"><Badge variant={standing.active ? 'default' : 'outline'}>{standing.label}</Badge>{organizationRoles(p, data.customers.includes(o.id)).map(r => <Badge key={r} variant="outline">{r}</Badge>)}</div></div>
         <Button size="sm" variant="outline" onClick={() => set({ organisaatio: o.id })}>Avaa organisaatiokortti<ArrowRight className="ml-2 h-4 w-4" /></Button></li>; })}</ul>}
     <Dialog open={!!open} onOpenChange={next => { if (!next) set({ organisaatio: '' }); }}><DialogContent className="ws-dialog ws-area-experts max-h-[90dvh] max-w-3xl overflow-y-auto"><DialogHeader><DialogTitle>{open?.name}</DialogTitle><DialogDescription>Organisaatiokortti</DialogDescription></DialogHeader>
@@ -96,16 +97,16 @@ function NewPartner({ data, onDone }: { data: OrgData; onDone: (id: string | nul
 
 function PartnerForm({ org, partner, data, onDone }: { org: Organization; partner: Partner | null; data: OrgData; onDone: () => void }) {
   const { isAdmin } = useAuth(); const { busy, error, setError, run } = useRun();
-  const [f, setF] = useState({ relations: partner?.relations ?? [], own_entity: partner?.own_entity ?? false, state: partner?.state ?? 'ehdolla', valid_from: partner?.valid_from ?? '', valid_to: partner?.valid_to ?? '', areas: (partner?.service_areas ?? []).join(', '), note: partner?.note ?? '' });
+  const [f, setF] = useState({ relations: partner?.relations ?? [], own_entity: partner?.own_entity ?? false, state: partner?.state ?? 'ehdolla', valid_from: partner?.valid_from ?? '', valid_to: partner?.valid_to ?? '', areas: partner?.service_areas ?? [], note: partner?.note ?? '' });
   void data;
   return <form className="grid gap-3 sm:grid-cols-2" onSubmit={async e => { e.preventDefault(); if (f.valid_from && f.valid_to && f.valid_to < f.valid_from) { setError('Päättymispäivä ei voi olla ennen alkamispäivää.'); return; }
-    if (await run(() => orgCall('exp_org_partner_save', { p: { organization_id: org.id, relations: f.relations, ...(isAdmin ? { own_entity: f.own_entity } : {}), state: f.state, valid_from: f.valid_from, valid_to: f.valid_to, service_areas: f.areas.split(',').map(s => s.trim()).filter(Boolean), note: f.note } }))) onDone(); }}>
+    if (await run(() => orgCall('exp_org_partner_save', { p: { organization_id: org.id, relations: f.relations, ...(isAdmin ? { own_entity: f.own_entity } : {}), state: f.state, valid_from: f.valid_from, valid_to: f.valid_to, service_areas: f.areas, note: f.note } }))) onDone(); }}>
     <fieldset className="space-y-1.5 text-sm sm:col-span-2"><legend className="mb-1 font-medium">Rooli KeudaPROlle</legend>{RELATIONS.map(r => <label key={r} className="mr-4 inline-flex items-center gap-2"><input type="checkbox" checked={f.relations.includes(r)} onChange={e => setF({ ...f, relations: e.target.checked ? [...f.relations, r] : f.relations.filter(x => x !== r) })} />{RELATION_LABEL[r]}</label>)}
       <label className="inline-flex items-center gap-2"><input type="checkbox" disabled={!isAdmin} checked={f.own_entity} onChange={e => setF({ ...f, own_entity: e.target.checked })} />KeudaPROn oma oikeudellinen toimija{!isAdmin && ' (vain pääkäyttäjä voi muuttaa)'}</label></fieldset>
     <Field id="pf-state" label="Yhteistyön tila"><select id="pf-state" className={field} value={f.state} onChange={e => setF({ ...f, state: e.target.value as Partner['state'] })}>{PARTNER_STATES.map(s => <option key={s} value={s}>{PARTNER_STATE_LABEL[s]}</option>)}</select></Field><div className="hidden sm:block" />
     <Field id="pf-from" label="Yhteistyö voimassa alkaen"><Input id="pf-from" type="date" value={f.valid_from} onChange={e => setF({ ...f, valid_from: e.target.value })} /></Field>
     <Field id="pf-to" label="Yhteistyö voimassa asti"><Input id="pf-to" type="date" value={f.valid_to} onChange={e => setF({ ...f, valid_to: e.target.value })} /></Field>
-    <Field id="pf-areas" label="Palvelualueet (pilkulla erotettuna)" wide><Input id="pf-areas" value={f.areas} onChange={e => setF({ ...f, areas: e.target.value })} /></Field>
+    <PartnerServices value={f.areas} onChange={areas => setF({ ...f, areas })} />
     <Field id="pf-note" label="Lisätieto" wide><Textarea id="pf-note" rows={2} maxLength={2000} value={f.note} onChange={e => setF({ ...f, note: e.target.value })} /></Field>
     <Problem text={error} />
     <div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit" disabled={busy}><Save className="mr-2 h-4 w-4" />{busy ? 'Tallennetaan…' : 'Tallenna yhteistyön tiedot'}</Button>{partner && <Button type="button" variant="ghost" disabled={busy} onClick={onDone}>Peruuta</Button>}</div>
@@ -123,8 +124,8 @@ function OrganizationCard({ org, partner, data, experts }: { org: Organization; 
     <div className="flex flex-wrap gap-1.5"><Badge variant={standing.active ? 'default' : 'outline'}>{standing.label}</Badge>{organizationRoles(partner, data.customers.includes(org.id)).map(r => <Badge key={r} variant="outline">{r}</Badge>)}</div>
     <section><h3>Perustiedot</h3><dl className="grid gap-3 sm:grid-cols-2"><Row title="Virallinen nimi">{org.name}</Row><Row title="Tunnus">{organizationIdText(org)}</Row><Row title="Maa">{org.country_code}</Row><Row title="Yhtiömuoto (YTJ)">{org.registry_company_form}</Row><Row title="Toimiala (YTJ)">{org.registry_business_line}</Row><Row title="Osoite (YTJ)">{[org.registry_street, [org.registry_postal_code, org.registry_city].filter(Boolean).join(' ')].filter(Boolean).join(', ')}</Row></dl>
       <p className="mt-2 text-xs text-muted-foreground">Nimi ja Y-tunnus ovat yhteisestä asiakasrekisteristä, ja niitä muokataan Asiakkaat-sivulla. Jokainen Y-tunnus on oma oikeudellinen toimijansa.</p></section>
-    <section><div className="flex flex-wrap items-center justify-between gap-2"><h3>Yhteistyön tila ja palvelualueet</h3>{!editing && <Button size="sm" variant="outline" onClick={() => setEditing(true)}><Pencil className="mr-2 h-4 w-4" />Muokkaa yhteistyön tietoja</Button>}</div>
-      {editing ? <PartnerForm org={org} partner={partner} data={data} onDone={() => setEditing(false)} /> : <dl className="grid gap-3 sm:grid-cols-2"><Row title="Tila">{standing.label}</Row><Row title="Voimassaolo">{period(partner.valid_from, partner.valid_to)}</Row><Row title="Palvelualueet">{partner.service_areas.join(', ')}</Row><Row title="Lisätieto">{partner.note}</Row></dl>}</section>
+    <section><div className="flex flex-wrap items-center justify-between gap-2"><h3>Yhteistyön tila ja palvelut</h3>{!editing && <Button size="sm" variant="outline" onClick={() => setEditing(true)}><Pencil className="mr-2 h-4 w-4" />Muokkaa yhteistyön tietoja</Button>}</div>
+      {editing ? <PartnerForm org={org} partner={partner} data={data} onDone={() => setEditing(false)} /> : <dl className="grid gap-3 sm:grid-cols-2"><Row title="Tila">{standing.label}</Row><Row title="Voimassaolo">{period(partner.valid_from, partner.valid_to)}</Row><Row title="Palvelut">{partner.service_areas.join(', ')}</Row><Row title="Lisätieto">{partner.note}</Row></dl>}</section>
     <section><h3>Yhteyshenkilöt</h3>{contacts.isError ? <p role="alert" className="text-sm text-destructive">Yhteyshenkilöitä ei voitu lukea.</p> : !contacts.data?.length ? <p className="text-sm text-muted-foreground">Ei yhteyshenkilöitä. Yhteyshenkilöt lisätään Asiakkaat-sivulla.</p> : <ul className="divide-y rounded-md border">{contacts.data.map(c => <li key={c.id} className="break-words px-3 py-2 text-sm">{c.name} · {c.email}{c.phone ? ` · ${c.phone}` : ''}</li>)}</ul>}</section>
     <section><h3>Organisaatioon liittyvät asiantuntijat</h3><AffiliationList organization={org} data={data} experts={experts} /></section>
     <section><h3>Yhteistyösopimukset</h3><Agreements org={org} data={data} /></section>
