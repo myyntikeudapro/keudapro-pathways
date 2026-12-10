@@ -151,7 +151,7 @@ function ProgrammeForm({ defaultReceiver, hasOffer, lead, snapshot, team, orders
   const [participantCount, setParticipantCount] = useState(numText(s?.programme?.plannedParticipants) || numText(plannedParticipants(offerText)));
   // Saved rows win; otherwise a one-day programme or the offer's own days and times are shown as an unsaved proposal.
   const savedSessions = readSessions(s?.programme?.sessions);
-  const [sessions, setSessions] = useState<SessionRow[]>(() => { if (savedSessions) return savedSessions; const one = s ? sessionFromWindow(local(s.programme?.startsAt), local(s.programme?.endsAt)) : []; return one.length ? one : sessionsFromOffer(offerText).rows; });
+  const [sessions, setSessions] = useState<SessionRow[]>(() => { if (savedSessions) return savedSessions; const one = s ? sessionFromWindow(local(s.programme?.startsAt), local(s.programme?.endsAt)) : []; return one.length ? one : sessionsFromOffer(offerText, { start, end }).rows; });
   const [receiver, setReceiver] = useState(s?.production_owner_id ?? (team0.some(t => t.id === defaultReceiver) ? defaultReceiver : '')); const [trainer, setTrainer] = useState(s?.responsible_trainer_id ?? '');
   const [note, setNote] = useState(() => s && s.state !== 'approved' ? approvalNoteProposal(sourceOrder, { text: s.programme?.text ?? '', start: local(s.programme?.startsAt), end: local(s.programme?.endsAt) }) : '');
   const noteProposed = useState(note)[0]; const [message, setMessage] = useState(''); const [order, setOrder] = useState(orders.find((o: { id: string }) => o.id === params.get('tilaus'))?.id ?? (orders.length === 1 ? orders[0].id : '')); const [template, setTemplate] = useState(templates.some((t: any) => t.key === 'yrityskoulutus_tilaus') ? 'yrityskoulutus_tilaus' : '');

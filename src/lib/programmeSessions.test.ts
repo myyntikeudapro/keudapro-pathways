@@ -23,6 +23,18 @@ describe('session rows of a company training', () => {
     expect(plannedSessions('Toteutuksia: useita')).toBeNull();
     expect(sessionsFromOffer('Palvelu: x').rows).toEqual([]);
   });
+  it('carries a day given earlier onto the proposed rows; clock times stay open', () => {
+    const one = sessionsFromOffer('Toteutuksia: 1\nToivottu ajankohta: 28.11.2026', { start: '2026-11-28', end: '2026-11-28' }).rows;
+    expect(one.map(r => [r.date, r.start, r.end])).toEqual([['2026-11-28', null, null]]);
+    expect(sessionsFromOffer('Palvelu: x', { start: '2026-11-28', end: '2026-11-28' }).rows.map(r => r.date)).toEqual(['2026-11-28']);
+    expect(sessionsFromOffer('Toteutuksia: 2', { start: '2026-11-28', end: '2026-11-28' }).rows.map(r => r.date)).toEqual(['2026-11-28', '2026-11-28']);
+    expect(sessionsFromOffer('Toteutuksia: 3', { start: '2026-11-28', end: '2026-11-30' }).rows.map(r => r.date)).toEqual(['2026-11-28', '2026-11-29', '2026-11-30']);
+    // A longer window does not say which days: rows stay open.
+    expect(sessionsFromOffer('Toteutuksia: 2', { start: '2026-05-19', end: '2026-09-16' }).rows.map(r => r.date)).toEqual([null, null]);
+    expect(sessionsFromOffer('Palvelu: x', { start: '2026-05-19', end: '2026-09-16' }).rows).toEqual([]);
+    // The offer's own exact schedule still wins over the window.
+    expect(sessionsFromOffer('Päivät ja kellonajat: 12.1.2027 klo 9-11', { start: '2027-01-10', end: '2027-01-10' }).rows.map(r => r.date)).toEqual(['2027-01-12']);
+  });
   it('keeps a day without times open and ignores impossible dates', () => {
     const { rows } = sessionsFromOffer('Päivät ja kellonajat: 12.1.2027; 31.2.2027 klo 9-11');
     expect(rows.map(r => [r.date, r.start])).toEqual([['2027-01-12', null]]);

@@ -282,7 +282,7 @@ function HandoffCard({ item, mine, refresh, team }: { item: any; mine: boolean; 
 /** Production (or the seller) agrees the session rows; saving keeps the approvals and the handoff on the new revision. */
 function SessionsStep({ snap, orderId, busy, run, idPrefix }: { snap: any; orderId: string; busy: boolean; run: (fn: () => Promise<unknown>, ok: string) => Promise<void>; idPrefix: string }) {
   const saved = readSessions(snap.programme?.sessions);
-  const [rows, setRows] = useState<SessionRow[]>(() => { if (saved) return saved; const one = sessionFromWindow(local(snap.programme?.startsAt), local(snap.programme?.endsAt)); return one.length ? one : sessionsFromOffer(snap.programme?.text).rows; });
+  const [rows, setRows] = useState<SessionRow[]>(() => { if (saved) return saved; const one = sessionFromWindow(local(snap.programme?.startsAt), local(snap.programme?.endsAt)); return one.length ? one : sessionsFromOffer(snap.programme?.text, { start: local(snap.programme?.startsAt).slice(0, 10), end: local(snap.programme?.endsAt).slice(0, 10) }).rows; });
   const [initial] = useState(rows);
   const changed = JSON.stringify(storeSessions(rows)) !== JSON.stringify(storeSessions(initial));
   const clearDirty = useUnsavedChanges(changed);

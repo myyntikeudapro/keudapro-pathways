@@ -29,7 +29,23 @@ const validDate = (y: number, m: number, d: number) => { const t = new Date(Date
  * Session rows the customer was already told in the offer ("Päivät ja kellonajat": "19.5.2026 ryhmä 1 klo 8-11 ja ryhmä 2
  * klo 12-15; 10.6.2026 …"). Without exact days the offered number of sessions gives that many open rows carrying the wish.
  */
-export function sessionsFromOffer(content: string | null | undefined): { rows: SessionRow[]; dated: boolean } {
+/** The whole days of a programme or order window (inclusive); nothing for a missing, reversed or overlong window. */
+function windowDays(w?: { start?: string | null; end?: string | null } | null): string[] {
+  const iso = /^\d{4}-\d{2}-\d{2}$/;
+  if (!w?.start || !w.end || !iso.test(w.start) || !iso.test(w.end) || w.end < w.start) return [];
+  const days: string[] = [];
+  for (const t = new Date(`${w.start}T12:00:00Z`); days.length <= MAX_SESSIONS; t.setUTCDate(t.getUTCDate() + 1)) {
+    const d = t.toISOString().slice(0, 10); if (d > w.end) return days; days.push(d);
+  }
+  return [];
+}
+
+/**
+ * `window` is the day or days already given earlier (the confirmed order or the saved programme): when the offer has no
+ * exact schedule line, a one-day window dates every proposed row and a window with exactly one day per session dates them in order –
+ * a day that was already entered is never asked again; clock times stay open.
+ */
+export function sessionsFromOffer(content: string | null | undefined, window?: { start?: string | null; end?: string | null } | null): { rows: SessionRow[]; dated: boolean } {
   const used = new Set<string>(); const rows: SessionRow[] = [];
   const location = line(content, 'Paikka ja tilat').slice(0, 200);
   for (const part of line(content, 'Päivät ja kellonajat').split(';')) {
@@ -53,9 +69,11 @@ export function sessionsFromOffer(content: string | null | undefined): { rows: S
   }
   if (rows.length) return { rows: rows.slice(0, MAX_SESSIONS), dated: true };
   const count = /^(\d{1,2})\b/.exec(line(content, 'Toteutuksia'));
-  const n = count ? Math.min(MAX_SESSIONS, Number(count[1])) : 0;
+  const days = windowDays(window);
+  const n = count ? Math.min(MAX_SESSIONS, Number(count[1])) : days.length === 1 ? 1 : 0;
   const wish = line(content, 'Toivottu ajankohta').slice(0, 500);
-  for (let i = 0; i < n; i++) rows.push(row(used, { location, note: wish }));
+  const dayOf = (i: number) => days.length === 1 ? days[0] : days.length === n ? days[i] : null;
+  for (let i = 0; i < n; i++) rows.push(row(used, { location, note: wish, date: dayOf(i) }));
   return { rows, dated: false };
 }
 
