@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addSession, openSessions, plannedSessions, readSessions, repeatSession, sessionFromWindow, sessionGaps, sessionScheduleGaps, sessionsFromOffer, sessionSummary } from './programmeSessions';
+import { addSession, openSessions, plannedSessions, readSessions, repeatSession, sessionFromWindow, sessionGaps, sessionScheduleGaps, sessionsFromOffer, sessionSummary, singleWindowDay } from './programmeSessions';
 
 const focus = (i: number, f: string) => `x-${i}-${f}`;
 describe('session rows of a company training', () => {
@@ -32,6 +32,9 @@ describe('session rows of a company training', () => {
     // A longer window does not say which days: rows stay open.
     expect(sessionsFromOffer('Toteutuksia: 2', { start: '2026-05-19', end: '2026-09-16' }).rows.map(r => r.date)).toEqual([null, null]);
     expect(sessionsFromOffer('Palvelu: x', { start: '2026-05-19', end: '2026-09-16' }).rows).toEqual([]);
+    expect(singleWindowDay('2026-11-28', '2026-11-28')).toBe('2026-11-28');
+    expect(singleWindowDay('2026-11-28', '2026-11-30')).toBeNull();
+    expect(singleWindowDay('', '')).toBeNull();
     // The offer's own exact schedule still wins over the window.
     expect(sessionsFromOffer('Päivät ja kellonajat: 12.1.2027 klo 9-11', { start: '2027-01-10', end: '2027-01-10' }).rows.map(r => r.date)).toEqual(['2027-01-12']);
   });

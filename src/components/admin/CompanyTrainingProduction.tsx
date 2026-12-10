@@ -21,7 +21,7 @@ import { Badge } from '@/components/ui/badge';
 import { ArrowRight, Save, Check, Undo2, Pencil } from 'lucide-react';
 import { listTrainerProgrammes, companyWorkflow, companyErrorText, buildCapacity, readinessLabel, programmeWindow, type CapacityStationInput, type CapacitySlotInput, type CompanySnapshot } from '@/lib/companyTrainingWorkflow';
 import { helsinkiLocal as local } from '@/lib/helsinkiTime';
-import { readSessions, sessionFromWindow, sessionGaps, sessionLabel, sessionsFromOffer, sessionSummary, openSessions, storeSessions, type SessionRow } from '@/lib/programmeSessions';
+import { readSessions, sessionFromWindow, sessionGaps, sessionLabel, sessionsFromOffer, sessionSummary, singleWindowDay, openSessions, storeSessions, type SessionRow } from '@/lib/programmeSessions';
 import { sessionsPending } from '@/lib/stepChecks';
 import { SessionsPanel, sessionFieldId } from './SessionsPanel';
 import { QuickAddTrainer } from './QuickAddTrainer';
@@ -289,7 +289,7 @@ function SessionsStep({ snap, orderId, busy, run, idPrefix }: { snap: any; order
   const open = openSessions(rows);
   const nothingNew = !!saved && !changed;
   return <div className="space-y-3">
-    <SessionsPanel rows={rows} onChange={setRows} idPrefix={idPrefix} proposed={!saved && !changed} orderId={orderId} />
+    <SessionsPanel rows={rows} onChange={setRows} idPrefix={idPrefix} proposed={!saved && !changed} orderId={orderId} defaultDate={singleWindowDay(local(snap.programme?.startsAt).slice(0, 10), local(snap.programme?.endsAt).slice(0, 10))} />
     <div className="flex flex-wrap items-center gap-2">
       <StepButton id={idPrefix} busy={busy} missing={[...(nothingNew ? [sessionsPending(snap.readiness.missing) ? 'Täytä avoimille riveille päivä ja kellonajat – muutoksia ei ole vielä tehty' : 'Koulutuskerrat on jo tallennettu – muuta rivejä ennen tallennusta'] : []), ...(rows.length ? [] : ['Vähintään yksi koulutuskerta – paina Lisää koulutuskerta']), ...sessionGaps(rows, sessionFieldId(idPrefix))]}
         onRun={() => run(async () => { await workflow.saveSessions(snap.id, storeSessions(rows)); clearDirty(); }, open ? `Koulutuskerrat tallennettu – ${open} vielä sopimatta` : 'Koulutuskerrat tallennettu ja luettu takaisin')}><Save className="mr-2 h-4 w-4" />Tallenna koulutuskerrat</StepButton>

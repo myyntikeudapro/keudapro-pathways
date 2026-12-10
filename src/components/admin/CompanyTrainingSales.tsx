@@ -29,7 +29,7 @@ import { StepButton } from './StepButton';
 import { upstreamDefaults } from '@/lib/offerEditing';
 import { approvalNoteProposal, plannedParticipants, programmeProposal } from '@/lib/programmeDefaults';
 import { productionHandoffGaps, programmeApproveGaps, programmeSaveGaps } from '@/lib/stepChecks';
-import { addSession, MAX_SESSIONS, plannedSessions, readSessions, sessionFromWindow, sessionGaps, sessionsFromOffer, sessionSummary, storeSessions, type SessionRow } from '@/lib/programmeSessions';
+import { addSession, MAX_SESSIONS, plannedSessions, readSessions, sessionFromWindow, sessionGaps, sessionsFromOffer, sessionSummary, singleWindowDay, storeSessions, type SessionRow } from '@/lib/programmeSessions';
 import { SessionsPanel, sessionFieldId } from './SessionsPanel';
 
 const db = supabase as any;
@@ -165,7 +165,7 @@ function ProgrammeForm({ defaultReceiver, hasOffer, lead, snapshot, team, orders
   const handoffText = handoff?.company_programme_id === s?.id ? ({ submitted: 'Luovutettu, odottaa tuotannon vastaanottoa', accepted: deferred ? 'Tuotanto vastaanotti ja täydentää' : 'Tuotanto vastaanotti', returned: 'Palautettu täydennettäväksi' } as Record<string, string>)[handoff?.company_state] : undefined;
   const count = (v: string) => /^\d+$/.test(v.trim()) ? Number(v) : null;
   // The offered number of sessions gives that many rows; rows without a day stay open for production.
-  const rowsToSave = () => { let rows = sessions; const n = Math.min(count(sessionCount) ?? 0, MAX_SESSIONS); while (rows.length < n) rows = addSession(rows); return storeSessions(rows); };
+  const rowsToSave = () => { let rows = sessions; const n = Math.min(count(sessionCount) ?? 0, MAX_SESSIONS); while (rows.length < n) rows = addSession(rows, { date: singleWindowDay(start, end) }); return storeSessions(rows); };
   const save = () => run(async () => { await workflow.save(nextRevisionInput({ caseId: lead.id, current: s, text, promises, startsAt: start, endsAt: end, receiverId: receiver, trainerId: trainer, trainers: trainer ? [email(trainer)] : [], sessions: rowsToSave(), plannedSessions: count(sessionCount), plannedParticipants: count(participantCount) })); clearDirty(); }, s ? 'Uusi revisio tallennettu ja luettu takaisin' : 'Ohjelmaluonnos tallennettu ja luettu takaisin');
   const [initial] = useState({ text, promises, start, end, receiver, trainer, sessionCount, participantCount });
   const [initialSessions] = useState(sessions);
@@ -235,7 +235,7 @@ function ProgrammeForm({ defaultReceiver, hasOffer, lead, snapshot, team, orders
     <details open={sessions.length > 0 && sessions.length <= 8 || undefined} className="rounded-md border p-3"><summary className="cursor-pointer text-sm font-semibold text-keuda-blue">Koulutuskerrat – {sessionSummary(sessions)}</summary>
       <div className="space-y-3 pt-3">
         <p className="text-xs text-muted-foreground">Valinnainen myynnille. Jos päivät ja kellonajat on jo sovittu asiakkaan kanssa, tarkista ne tässä. Avoimet rivit jäävät tuotannon sovittaviksi eivätkä estä ohjelman hyväksyntää tai luovutusta.</p>
-        <SessionsPanel rows={sessions} onChange={setSessions} idPrefix="ct-session" disabled={!canEdit || started} proposed={!savedSessions && !sessionsChanged} orderId={sourceOrder?.id} />
+        <SessionsPanel rows={sessions} onChange={setSessions} idPrefix="ct-session" disabled={!canEdit || started} proposed={!savedSessions && !sessionsChanged} orderId={sourceOrder?.id} defaultDate={singleWindowDay(start, end)} />
         {s && canEdit && !started && sessionsUnsaved && <div className="space-y-1"><StepButton variant="outline" size="sm" busy={busy} missing={[...(unsaved ? [{ label: 'Lomakkeella on muitakin muutoksia – tallenna ne painikkeesta Tallenna uusi revisio', focus: 'ct-save' }] : []), ...sessionGaps(sessions, fid)]} onMissing={() => setEditing(true)} onRun={() => run(async () => { await workflow.saveSessions(s.id, storeSessions(sessions)); clearDirty(); }, 'Koulutuskerrat tallennettu ja luettu takaisin')}><Save className="mr-2 h-4 w-4" />Tallenna koulutuskerrat</StepButton><p className="text-xs text-muted-foreground">Ohjelman sisällön hyväksyntä säilyy; vain koulutuskerrat päivittyvät.</p></div>}
       </div>
     </details>

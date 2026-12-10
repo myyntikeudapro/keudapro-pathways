@@ -40,6 +40,9 @@ function windowDays(w?: { start?: string | null; end?: string | null } | null): 
   return [];
 }
 
+/** The day of a one-day window, so a row added later starts on it; a longer window names no single day. */
+export const singleWindowDay = (start?: string | null, end?: string | null) => { const d = windowDays({ start, end }); return d.length === 1 ? d[0] : null; };
+
 /**
  * `window` is the day or days already given earlier (the confirmed order or the saved programme): when the offer has no
  * exact schedule line, a one-day window dates every proposed row and a window with exactly one day per session dates them in order –

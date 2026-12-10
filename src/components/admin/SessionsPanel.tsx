@@ -13,10 +13,12 @@ type Proposal = SessionRow & { quote: string | null };
  * The session list of a company training: one row per session with day, times, group and place. Rows may stay open
  * ("Ajankohta sovitaan"). AI only proposes rows from the offer's stored sources; a person takes them into use and saves.
  */
-export function SessionsPanel({ rows, onChange, idPrefix, disabled = false, proposed = false, orderId, defaultLocation = '' }: {
+export function SessionsPanel({ rows, onChange, idPrefix, disabled = false, proposed = false, orderId, defaultLocation = '', defaultDate = null }: {
   rows: SessionRow[]; onChange: (rows: SessionRow[]) => void; idPrefix: string; disabled?: boolean;
   /** The rows are an unsaved proposal read from the offer. */
   proposed?: boolean; orderId?: string | null; defaultLocation?: string;
+  /** The only day of a one-day training: a new row starts on it instead of asking the day again. */
+  defaultDate?: string | null;
 }) {
   const fid = sessionFieldId(idPrefix);
   const [ai, setAi] = useState<{ busy: boolean; error: string; rows: Proposal[] | null; sources: number }>({ busy: false, error: '', rows: null, sources: 0 });
@@ -52,7 +54,7 @@ export function SessionsPanel({ rows, onChange, idPrefix, disabled = false, prop
       {(!sessionScheduled(r) || r.note) && <p className="mt-1 text-xs text-muted-foreground">{!sessionScheduled(r) && <strong className="font-medium text-foreground">{sessionLabel(r)}. </strong>}{r.note && <>Toive: {r.note}</>}</p>}
     </li>)}</ol>
     {!disabled && <div className="flex flex-wrap gap-2">
-      <Button type="button" size="sm" variant="outline" disabled={rows.length >= MAX_SESSIONS} onClick={() => onChange(addSession(rows, { location: defaultLocation }))}><Plus className="mr-1 h-4 w-4" />Lisää koulutuskerta</Button>
+      <Button type="button" size="sm" variant="outline" disabled={rows.length >= MAX_SESSIONS} onClick={() => onChange(addSession(rows, { location: defaultLocation, date: defaultDate || null }))}><Plus className="mr-1 h-4 w-4" />Lisää koulutuskerta</Button>
       {orderId && <Button type="button" size="sm" variant="outline" disabled={ai.busy} onClick={propose}><Sparkles className="mr-1 h-4 w-4" />{ai.busy ? 'Luetaan tarjousaineistoa…' : 'Ehdota tekoälyllä tarjousaineistosta'}</Button>}
     </div>}
     {ai.error && <p role="alert" className="text-sm text-destructive">{ai.error}</p>}
