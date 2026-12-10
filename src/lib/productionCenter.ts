@@ -3,7 +3,7 @@ import { orderBillingQueue, type QueueOrder } from './billingQueue';
 // Shared production calculations. The production page and the operations center both use these,
 // so a metric count always equals the rows of its linked queue.
 import { billingEligible } from './billingReadiness';
-export type Delivery = { id: string; order_id: string; template_key: string; title: string; production_status: string; production_owner_id: string; sales_owner_id: string; created_at: string; archived_at?: string | null };
+export type Delivery = { id: string; order_id: string; template_key: string; title: string; production_status: string; production_owner_id: string; sales_owner_id: string; created_at: string; archived_at?: string | null; company_programme_id?: string | null };
 export type Session = { id: string; delivery_id: string; seq: number; title: string; starts_at: string; ends_at: string; location?: string | null };
 export type Booking = { id: string; session_id: string; trainer_id: string; status: string };
 export type Task = { id: string; delivery_id: string; code: string; title: string; scope: string; owner_role: string; owner_id: string | null; due_at: string | null; blocks_start: boolean; completed_at: string | null; started_at?: string | null; manual?: boolean; owner_manual?: boolean; due_manual?: boolean; skip_reason?: string | null };
@@ -11,7 +11,9 @@ export type Blocker = { id: string; delivery_id: string; description: string; ow
 export type QualityIssue = { id: string; delivery_id: string; severity: string; description: string; owner_id: string; closed_at: string | null };
 export type Actual = { id: string; session_id: string; held?: boolean };
 export type Billing = { delivery_id: string; billing_ready: boolean; payment_status: string };
-export type ProductionData = { deliveries: Delivery[]; sessions: Session[]; bookings: Booking[]; tasks: Task[]; blockers: Blocker[]; quality: QualityIssue[]; actuals: Actual[]; billing: Billing[]; orders?: QueueOrder[]; billingPlans?: BillingPlan[]; billingInstallments?: BillingInstallment[] };
+/** The responsible trainer named in a company programme. Registry-only trainers have no login, so they never get a session booking. */
+export type ProgrammeTrainer = { programme_id: string; trainer_id: string; name: string | null };
+export type ProductionData = { deliveries: Delivery[]; sessions: Session[]; bookings: Booking[]; tasks: Task[]; blockers: Blocker[]; quality: QualityIssue[]; actuals: Actual[]; billing: Billing[]; orders?: QueueOrder[]; billingPlans?: BillingPlan[]; billingInstallments?: BillingInstallment[]; programmeTrainers?: ProgrammeTrainer[] };
 
 export const EMPTY_PRODUCTION: ProductionData = { deliveries: [], sessions: [], bookings: [], tasks: [], blockers: [], quality: [], actuals: [], billing: [] };
 /** Archived trainings leave every work view; their rows stay in the database and on the customer card. */
@@ -34,13 +36,29 @@ export const EXCEPTION_LABEL: Record<ExceptionKind, string> = {
 };
 
 const activeBookings = (d: ProductionData) => d.bookings.filter(b => b.status !== 'peruttu');
+/** The responsible trainer of a training's programme, if one is named. */
+export function namedTrainer(d: ProductionData, deliveryId: string): ProgrammeTrainer | undefined {
+  const pid = d.deliveries.find(x => x.id === deliveryId)?.company_programme_id;
+  return pid ? d.programmeTrainers?.find(t => t.programme_id === pid) : undefined;
+}
+/** Does the named responsible trainer cover this training occasion? Yes, unless their booking on it was cancelled by hand. */
+export function responsibleCovers(d: ProductionData, s: Pick<Session, 'id' | 'delivery_id'>): ProgrammeTrainer | undefined {
+  const t = namedTrainer(d, s.delivery_id);
+  return t && !d.bookings.some(b => b.session_id === s.id && b.trainer_id === t.trainer_id && b.status === 'peruttu') ? t : undefined;
+}
+/** Training occasions that have a trainer: a booked one, or the responsible trainer alone – other trainers are optional. */
+export function coveredSessions(d: ProductionData): Set<string> {
+  const out = new Set(activeBookings(d).map(b => b.session_id));
+  for (const x of d.sessions) if (!out.has(x.id) && responsibleCovers(d, x)) out.add(x.id);
+  return out;
+}
 const isLive = (x: Delivery) => x.production_status !== 'peruttu';
 
 export function exceptions(d: ProductionData, now: Date): ProductionException[] {
   const t = now.getTime();
   const live = new Map(d.deliveries.filter(isLive).map(x => [x.id, x]));
   const sessions = new Map(d.sessions.map(s => [s.id, s]));
-  const booked = new Set(activeBookings(d).map(b => b.session_id));
+  const booked = coveredSessions(d);
   const recorded = new Set(d.actuals.filter(a => a.held === true).map(a => a.session_id));
   const out: ProductionException[] = [];
   for (const task of d.tasks) {
@@ -71,7 +89,7 @@ export function exceptions(d: ProductionData, now: Date): ProductionException[] 
 export type StartGap = { kind: 'schedule' | 'trainer' | 'task' | 'blocker'; label: string; taskId?: string };
 export function startGaps(d: ProductionData, deliveryId: string): StartGap[] {
   const sessions = d.sessions.filter(s => s.delivery_id === deliveryId);
-  const booked = new Set(activeBookings(d).map(b => b.session_id));
+  const booked = coveredSessions(d);
   const gaps: StartGap[] = [];
   if (!sessions.length) gaps.push({ kind: 'schedule', label: 'Koulutuskertoja ei ole aikataulutettu' });
   const noTrainer = sessions.filter(s => !booked.has(s.id)).length;

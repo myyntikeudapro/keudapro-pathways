@@ -22,6 +22,16 @@ describe('production readiness', () => {
     const d = base(); d.tasks[0].completed_at = 'x'; d.bookings[0].status = 'peruttu';
     expect(readiness(d, 'd1').missing).toEqual(['1 koulutuskerralta puuttuu kouluttaja']);
   });
+  it('a training can go ahead with the responsible trainer alone; other trainers are optional', () => {
+    const d = base(); d.tasks[0].completed_at = 'x'; d.bookings = [];
+    d.deliveries[0].company_programme_id = 'p1';
+    expect(readiness(d, 'd1').ready).toBe(false);
+    d.programmeTrainers = [{ programme_id: 'p1', trainer_id: 'jussi', name: 'Jussi Anttila' }];
+    expect(readiness(d, 'd1').ready).toBe(true);
+    expect(exceptions(d, now).filter(e => e.kind === 'missing_trainer')).toEqual([]);
+    d.bookings = [{ id: 'b9', session_id: 's1', trainer_id: 'jussi', status: 'peruttu' }];
+    expect(readiness(d, 'd1').missing).toEqual(['1 koulutuskerralta puuttuu kouluttaja']);
+  });
 });
 
 describe('automatic exceptions', () => {
