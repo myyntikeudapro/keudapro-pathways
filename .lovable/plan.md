@@ -34,7 +34,7 @@ Puuttuva palveluyhteys, julkaisematon vaatimusversio, puuttuva rekisteriyhteys j
 
 Valintalistassa näytetään lyhyt tila; valitun henkilön alla tarkempi yhteenveto. Jo nimetyt henkilöt säilyvät näkyvissä, vaikka hyväksyntä myöhemmin vanhenisi. Usean kouluttajan tuki säilyy.
 
-Koulutuskertojen nykyisiä varaussääntöjä ei laajenneta: ilman työtilatunnusta toimiva rekisterikouluttaja saa pätevyysy yhteenvedon koulutuksen kouluttajalistalla, mutta hänelle ei luoda tunnusta tai uutta varauspolkua.
+Koulutuskertojen nykyisiä varaussääntöjä ei laajenneta: ilman työtilatunnusta toimiva rekisterikouluttaja saa pätevyysyhteenvedon koulutuksen kouluttajalistalla, mutta hänelle ei luoda tunnusta tai uutta varauspolkua.
 
 ## 4. Rajat
 - Tiedot ovat tässä erässä ohjaavia: puuttuva pätevyys tai tilaajan hyväksyntä ei luo uutta estoa kouluttajan valinnalle, luovutukselle tai käynnistykselle.
