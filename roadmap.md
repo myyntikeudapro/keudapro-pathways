@@ -1,3 +1,9 @@
+## Kouluttajien pätevyystiedot koulutuksen suunnitteluun (10.12.2026)
+- [x] Suunnitelma hyväksytty; erillinen kehitysluonnos käynnistetty: Kouluttajien pätevyystiedot koulutuksen suunnitteluun
+- [ ] Luonnos toteuttaa yhteisen palvelu-/sopimus-/roolirajauksen ja pätevyysyhteenvedot myyntiin, luovutukseen ja koulutuskertojen valintoihin; odottaa luonnoksen tulosta
+- [ ] Luonnoksen sääntötestit ja kirjautunut synteettinen tallennus–uudelleenluku-koe; odottaa luonnoksen testiraporttia
+- [ ] Katselmointi, pääprojektiin hyväksyminen ja julkaiseminen; odottaa erillistä käyttäjän lupaa
+
 ## Asiantuntijaverkosto: organisaatiot ja hankintakumppanuudet (9.12.2026, luonnos)
 - [x] Nykyisen tietomallin kartoitus ja suunnitelma: docs/asiantuntijaverkosto-organisaatiot-2026-12-09.md
 - [x] Erä 1: organisaatiosuhteet, Kumppaniorganisaatiot-näkymä ja organisaatiokortti, ulkomaiset organisaatiot, portaalin lukunäkymä; 8 sääntötestiä, 7 palvelinkoetta rooleittain, selain 1280 ja 390 px
