@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { boardRows } from './productionBoard';
 import { EMPTY_PRODUCTION, withoutArchived, type ProductionData } from './productionCenter';
-import { archiveGaps, funnelColumns, openHandoff, type HandoffSource } from './productionFunnel';
+import { archiveGaps, funnelColumns, openHandoff, splitHandoffs, type HandoffSource } from './productionFunnel';
 
 const now = new Date('2027-01-10T10:00:00Z');
 const del = (id: string, extra = {}) => ({ id, order_id: `o-${id}`, template_key: 'x', title: id.toUpperCase(), production_status: 'suunnittelu', production_owner_id: 'satu', sales_owner_id: 'heikki', created_at: '2026-12-01', ...extra });
@@ -65,5 +65,17 @@ describe('archiving an ended training', () => {
     expect(cols(active).paattyneet).toEqual([]);
     const restored = withoutArchived({ ...archived, deliveries: archived.deliveries.map(d => ({ ...d, archived_at: null })) });
     expect(cols(restored).paattyneet).toEqual(['VALMIS']);
+  });
+});
+
+describe('Luovutukset list', () => {
+  it('lists a handoff only while its checklist is open; finished and cancelled ones move to the done list', () => {
+    const waiting = handoff({ id: 'a' });
+    const finished = handoff({ id: 'b', company_state: 'accepted' }, { responsible_trainer_id: 't', readiness: { missing: [] } });
+    const cancelled = handoff({ id: 'c', cancelled_at: '2027-01-01' });
+    const returned = handoff({ id: 'd', company_state: 'returned' });
+    const out = splitHandoffs([waiting, finished, cancelled, returned]);
+    expect(out.open.map(i => i.row.id)).toEqual(['a', 'd']);
+    expect(out.done.map(i => i.row.id)).toEqual(['b', 'c']);
   });
 });

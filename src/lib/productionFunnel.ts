@@ -31,6 +31,11 @@ export function openHandoff(item: HandoffSource): OpenHandoff | null {
   return { ...base, tone: 'warn', reason: HANDOFF_STAGE[step.key], action: step.action };
 }
 
+/** The Luovutukset list: handoffs that still need production work, and those that are finished (or cancelled) and live on in the training itself. */
+export function splitHandoffs<T extends HandoffSource>(items: T[]): { open: T[]; done: T[] } {
+  return { open: items.filter(i => openHandoff(i)), done: items.filter(i => !openHandoff(i)) };
+}
+
 export function funnelColumns(rows: BoardRow[], handoffs: OpenHandoff[], orderOf: (deliveryId: string) => string | null = () => null): { key: FunnelKey; label: string; cards: FunnelCard[] }[] {
   const byDelivery = new Map(handoffs.filter(h => h.deliveryId).map(h => [h.deliveryId as string, h]));
   const cards = new Map<FunnelKey, FunnelCard[]>(FUNNEL.map(([k]) => [k, []]));

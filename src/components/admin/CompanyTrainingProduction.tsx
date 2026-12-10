@@ -11,7 +11,8 @@ import { useFlowTaskFocus } from '@/hooks/useFlowTaskFocus';
 import { WorkspacePerson } from "./WorkspacePerson";
 import { useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { handoffHref, splitHandoffs } from '@/lib/productionFunnel';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -139,13 +140,26 @@ export function CompanyHandoffsPanel({ userId, team = [] }: { userId: string; te
   const q = useCompanyHandoffs();
   const [params] = useSearchParams();
   const selectedId = params.get('luovutus');
+  // A finished handoff leaves this list: the training carries on in the funnel (Valmistelussa → Toteutuksessa).
+  const lists = splitHandoffs((q.data ?? []) as any[]);
   return <section className="space-y-3 rounded-lg border bg-background p-4">
     <h2 className="text-lg font-semibold text-keuda-blue">Yrityskoulutusten luovutukset</h2>
     {q.isPending && <p role="status" className="text-sm">Ladataan luovutuksia…</p>}
     {q.isError && <p role="alert" className="text-sm text-destructive">Luovutuksia ei voitu lukea. Mitään ei näytetä vastaanotettuna.</p>}
-    {q.data?.length === 0 && <p className="text-sm text-muted-foreground">Ei yrityskoulutusten luovutuksia.</p>}
+    {!selectedId && q.isSuccess && lists.open.length === 0 && <p className="text-sm text-muted-foreground">Ei avoimia luovutuksia. Valmiit luovutukset jatkuvat koulutuksen omassa näkymässä.</p>}
+    {selectedId && <Button asChild variant="link" size="sm" className="h-auto p-0"><Link to="/admin/tuotanto?osio=luovutukset">Näytä kaikki avoimet luovutukset</Link></Button>}
     {selectedId && q.isSuccess && !q.data.some(item => item.row.id === selectedId) && <p role="alert">Valittua luovutusta ei löydy tai siihen ei ole oikeutta.</p>}
-    {q.data?.filter(item => !selectedId || item.row.id === selectedId).map(item => <HandoffCard key={item.row.id} item={item} team={team} mine={item.row.production_owner_id === userId} refresh={() => Promise.all([qc.refetchQueries({ queryKey: ['company_handoffs'] }), qc.invalidateQueries({ queryKey: ['production_data'] }), qc.invalidateQueries({ queryKey: ['flow_board'] })])} />)}
+    {(selectedId ? (q.data ?? []).filter(item => item.row.id === selectedId) : lists.open).map(item => <HandoffCard key={item.row.id} item={item} team={team} mine={item.row.production_owner_id === userId} refresh={() => Promise.all([qc.refetchQueries({ queryKey: ['company_handoffs'] }), qc.invalidateQueries({ queryKey: ['production_data'] }), qc.invalidateQueries({ queryKey: ['flow_board'] })])} />)}
+    {!selectedId && lists.done.length > 0 && <details className="rounded-md border bg-muted/40 p-3 text-sm">
+      <summary className="cursor-pointer font-medium text-keuda-blue">Valmiit luovutukset ({lists.done.length})</summary>
+      <p className="mt-2 text-muted-foreground">Näiden luovutus on hoidettu. Koulutus etenee Koulutusprojektit-näkymässä valmistelusta toteutukseen.</p>
+      <ul className="mt-2 divide-y">{lists.done.map(item => <li key={item.row.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+        <span className="min-w-0 flex-1 basis-60 break-words font-medium">{item.delivery?.title ?? item.snap?.programme?.customer ?? 'Yrityskoulutus'}</span>
+        <Badge variant="outline">{item.row.cancelled_at ? 'Peruttu' : 'Luovutus valmis'}</Badge>
+        {item.delivery && <Button asChild variant="link" size="sm" className="h-auto p-0"><Link to={trainingTaskHref(item.delivery.id, 'yhteenveto')}>Avaa koulutus</Link></Button>}
+        <Button asChild variant="link" size="sm" className="h-auto p-0"><Link to={handoffHref(item.row.id)}>Näytä luovutuksen tiedot</Link></Button>
+      </li>)}</ul>
+    </details>}
   </section>;
 }
 
