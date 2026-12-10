@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resourceGap, resourceScope, splitTeam, trainerAddChoices, type TeamRow } from './trainingTeam';
+import { roleChangeCall, resourceGap, resourceScope, splitTeam, trainerAddChoices, type TeamRow } from './trainingTeam';
 import { handoffSteps } from './handoffSteps';
 import { companyErrorText } from './companyTrainingWorkflow';
 
@@ -10,6 +10,13 @@ describe('training team', () => {
     const options = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
     expect(trainerAddChoices(options, 'a', [row({ trainer_ref: 'b' })])).toEqual([{ id: 'c' }]);
     expect(trainerAddChoices(options, null, [])).toHaveLength(3);
+  });
+  it('a listed trainer can be made the responsible trainer or an assistant; an unchanged role does nothing', () => {
+    const r = row({ id: '1', trainer_ref: 'a', kind: 'kouluttaja' });
+    expect(roleChangeCall(r, 'vastuukouluttaja')).toEqual({ name: 'company_trainer_promote', args: { p_resource: '1' } });
+    expect(roleChangeCall(r, 'apukouluttaja')).toEqual({ name: 'company_trainer_set_role', args: { p_resource: '1', p_role: 'apukouluttaja' } });
+    expect(roleChangeCall(r, 'kouluttaja')).toBeNull();
+    expect(roleChangeCall(r, 'tila')).toBeNull();
   });
   it('trainers and extra resources are separate lists', () => {
     const t = splitTeam([row({ id: '1', trainer_ref: 'a', kind: 'apukouluttaja' }), row({ id: '2', kind: 'tila' })]);

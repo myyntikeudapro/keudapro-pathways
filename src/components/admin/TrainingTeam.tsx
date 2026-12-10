@@ -1,7 +1,7 @@
 import { trainerRegistryQuery } from '@/lib/trainerRegistry';
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowUpCircle, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -12,7 +12,7 @@ import { WorkspacePerson } from './WorkspacePerson';
 import { QuickAddTrainer } from './QuickAddTrainer';
 import { registeredTrainerOptions } from '@/lib/registeredTrainers';
 import { companyErrorText } from '@/lib/companyTrainingWorkflow';
-import { RESOURCE_KINDS, TRAINER_ROLES, kindLabel, resourceGap, resourceScope, splitTeam, trainerAddChoices, type ResourceForm, type TeamRow } from '@/lib/trainingTeam';
+import { RESOURCE_KINDS, RESPONSIBLE_ROLE, TEAM_ROLES, TRAINER_ROLES, roleChangeCall, kindLabel, resourceGap, resourceScope, splitTeam, trainerAddChoices, type ResourceForm, type TeamRow } from '@/lib/trainingTeam';
 
 const db = supabase as any;
 type Member = { id: string; email: string };
@@ -42,11 +42,15 @@ export function TrainingTrainers({ caseId, responsibleId, responsibleName, team,
   const { rows, busy, error, setError, run } = useTeam(caseId, onChanged);
   const registry = useQuery(trainerRegistryQuery);
   const [open, setOpen] = useState(false); const [picked, setPicked] = useState(''); const [role, setRole] = useState('kouluttaja');
+  const [roleRow, setRoleRow] = useState<TeamRow | null>(null); const [nextRole, setNextRole] = useState('kouluttaja');
   if (!caseId) return null;
   const { trainers } = splitTeam(rows.data ?? []);
   const options = registeredTrainerOptions(registry.data ?? [], team);
   const choices = trainerAddChoices(options, responsibleId, rows.data ?? []);
   const add = async (e: FormEvent) => { e.preventDefault(); e.stopPropagation(); if (!picked) return setError('Valitse kouluttaja'); if (await run('company_trainer_add', { p_case: caseId, p_trainer: picked, p_role: role })) { setOpen(false); setPicked(''); setRole('kouluttaja'); } };
+  const changeRole = async (e: FormEvent) => { e.preventDefault(); e.stopPropagation(); if (!roleRow) return;
+    const call = roleChangeCall(roleRow, nextRole); if (!call) return setRoleRow(null);
+    if (await run(call.name, call.args)) setRoleRow(null); };
   return <div data-team="trainers" className="space-y-2 rounded-md border p-3">
     <div className="flex flex-wrap items-center justify-between gap-2"><div><h4 className="text-sm font-semibold">Kouluttajat</h4><Button asChild variant="link" size="sm" className="h-auto p-0"><a href="/admin/asiantuntijat" target="_blank" rel="noopener noreferrer">Avaa asiantuntijaverkosto</a></Button></div>
       <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => { setError(''); setOpen(true); }}><Plus className="mr-1.5 h-4 w-4" />Lisää kouluttaja</Button></div>
@@ -54,12 +58,21 @@ export function TrainingTrainers({ caseId, responsibleId, responsibleName, team,
       <li className="flex flex-wrap items-center justify-between gap-2 py-2">{responsibleId ? <WorkspacePerson person={team.find(t => t.id === responsibleId) ?? { id: responsibleId }} name={options.find(o => o.id === responsibleId)?.label ?? responsibleName ?? 'Vastuukouluttaja'} role="Vastuukouluttaja" /> : <Badge variant="outline">Vastuukouluttaja nimeämättä</Badge>}</li>
       {trainers.map(r => <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2"><WorkspacePerson person={team.find(t => t.id === r.trainer_ref) ?? { id: r.trainer_ref! }} name={r.label} role={kindLabel(r.kind)} />
         <RowActions label={r.label} actions={[
-          { key: 'promote', label: 'Tee vastuukouluttajaksi', icon: ArrowUpCircle, blocked: canPromote ? null : 'Vastuukouluttajan vaihtaa tuotannon vastuuhenkilö luovutuksen jälkeen.', onSelect: () => { if (window.confirm(`Tehdäänkö henkilöstä ${r.label} vastuukouluttaja? Nykyinen vastuukouluttaja jää koulutukselle kouluttajaksi, ja kapasiteetti hyväksytään uudelleen.`)) run('company_trainer_promote', { p_resource: r.id }); } },
+          { key: 'role', label: 'Muuta roolia', icon: Pencil, onSelect: () => { setError(''); setNextRole(r.kind); setRoleRow(r); } },
           { key: 'remove', label: 'Poista koulutukselta', icon: Trash2, destructive: true, onSelect: () => { if (window.confirm(`Poistetaanko ${r.label} tältä koulutukselta? Vahvistamattomat varaukset koulutuskerroilta perutaan. Henkilö säilyy kouluttajarekisterissä.`)) run('company_trainer_remove', { p_resource: r.id }); } },
         ]} /></li>)}
     </ul>
     {rows.isError && <p role="alert" className="text-sm text-destructive">Kouluttajalistaa ei voitu lukea. Avaa näkymä uudelleen.</p>}
-    {error && !open && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {error && !open && !roleRow && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    <Dialog open={!!roleRow} onOpenChange={o => { if (!busy && !o) setRoleRow(null); }}><DialogContent className="ws-dialog max-h-[90dvh] overflow-y-auto">
+      <DialogHeader><DialogTitle>Muuta roolia: {roleRow?.label}</DialogTitle><DialogDescription>Koulutuksella on yksi vastuukouluttaja. Kun teet henkilöstä vastuukouluttajan, nykyinen vastuukouluttaja jää koulutukselle kouluttajaksi ja kapasiteetti hyväksytään uudelleen.</DialogDescription></DialogHeader>
+      <form className="space-y-3" onSubmit={changeRole}>
+        <div><label htmlFor="team-role-edit" className="text-sm font-medium">Rooli koulutuksessa</label><select id="team-role-edit" className={field} value={nextRole} onChange={e => setNextRole(e.target.value)}>{TEAM_ROLES.map(([v, l]) => <option key={v} value={v} disabled={v === RESPONSIBLE_ROLE && !canPromote}>{l}</option>)}</select>
+          {!canPromote && <p className="mt-1 text-xs text-muted-foreground">Vastuukouluttajan vaihtaa tuotannon vastuuhenkilö luovutuksen jälkeen.</p>}</div>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <div className="flex flex-wrap gap-2"><Button type="submit" disabled={busy}>{busy ? 'Tallennetaan…' : 'Tallenna rooli'}</Button><Button type="button" variant="ghost" disabled={busy} onClick={() => setRoleRow(null)}>Peruuta</Button></div>
+      </form>
+    </DialogContent></Dialog>
     <Dialog open={open} onOpenChange={o => { if (!busy) setOpen(o); }}><DialogContent className="ws-dialog max-h-[90dvh] overflow-y-auto">
       <DialogHeader><DialogTitle>Lisää kouluttaja koulutukselle</DialogTitle><DialogDescription>Vastuukouluttajan lisäksi koulutuksella voi olla muita kouluttajia ja apukouluttajia. Kirjautumistunnusta ei luoda.</DialogDescription></DialogHeader>
       <form className="space-y-3" onSubmit={add}>

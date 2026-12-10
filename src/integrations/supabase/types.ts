@@ -5429,6 +5429,10 @@ export type Database = {
         Args: { p_resource: string }
         Returns: undefined
       }
+      company_trainer_set_role: {
+        Args: { p_resource: string; p_role: string }
+        Returns: undefined
+      }
       crm_ai_import_consume: { Args: { p_user: string }; Returns: boolean }
       crm_approve_offer_checked: {
         Args: { p_draft: Json; p_expected: number; p_version: string }

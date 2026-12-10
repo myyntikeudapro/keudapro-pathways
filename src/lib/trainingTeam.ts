@@ -2,6 +2,15 @@
 export type TeamRow = { id: string; case_lead_id: string; kind: string; trainer_ref: string | null; label: string; all_sessions: boolean; session_note: string | null; note: string | null };
 
 export const TRAINER_ROLES: [string, string][] = [['kouluttaja', 'Kouluttaja'], ['apukouluttaja', 'Apukouluttaja']];
+/** Roles offered when a listed trainer's role is changed; the responsible trainer is one person per training. */
+export const RESPONSIBLE_ROLE = 'vastuukouluttaja';
+export const TEAM_ROLES: [string, string][] = [[RESPONSIBLE_ROLE, 'Vastuukouluttaja'], ...TRAINER_ROLES];
+/** Which server function changes a listed trainer's role, or null when the role stays the same. */
+export function roleChangeCall(row: Pick<TeamRow, 'id' | 'kind'>, next: string): { name: string; args: Record<string, unknown> } | null {
+  if (next === row.kind) return null;
+  if (next === RESPONSIBLE_ROLE) return { name: 'company_trainer_promote', args: { p_resource: row.id } };
+  return TRAINER_ROLES.some(r => r[0] === next) ? { name: 'company_trainer_set_role', args: { p_resource: row.id, p_role: next } } : null;
+}
 export const RESOURCE_KINDS: [string, string][] = [['tyopaikkaohjaaja', 'Työpaikkaohjaaja'], ['tila', 'Tila'], ['laite', 'Kone tai laite'], ['muu', 'Muu']];
 export const kindLabel = (kind: string) => [...TRAINER_ROLES, ...RESOURCE_KINDS].find(k => k[0] === kind)?.[1] ?? kind;
 
