@@ -1668,6 +1668,7 @@ export type Database = {
           id: string
           lead_id: string
           probability: number
+          product_id: string | null
           status: string
           title: string
         }
@@ -1681,6 +1682,7 @@ export type Database = {
           id?: string
           lead_id: string
           probability?: number
+          product_id?: string | null
           status?: string
           title: string
         }
@@ -1693,6 +1695,7 @@ export type Database = {
           id?: string
           lead_id?: string
           probability?: number
+          product_id?: string | null
           status?: string
           title?: string
         }
@@ -1702,6 +1705,13 @@ export type Database = {
             columns: ["lead_id"]
             isOneToOne: false
             referencedRelation: "booking_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_offers_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "cat_products"
             referencedColumns: ["id"]
           },
         ]
@@ -5182,6 +5192,7 @@ export type Database = {
         Args: { p_id: string; p_note?: string }
         Returns: string
       }
+      cat_product_offer_history: { Args: { p_product: string }; Returns: Json }
       cat_product_restore: { Args: { p_id: string }; Returns: undefined }
       cat_product_update: {
         Args: { p_expected_updated_at: string; p_fields: Json; p_id: string }
@@ -5604,7 +5615,33 @@ export type Database = {
         Args: { p_expected: number; p_op_key: string; p_version: string }
         Returns: Json
       }
+      crm_offer_create_product_draft: {
+        Args: { p_name: string; p_offer: string }
+        Returns: string
+      }
       crm_offer_delete_draft: { Args: { p_offer: string }; Returns: undefined }
+      crm_offer_product_require: {
+        Args: { p_offer: string }
+        Returns: {
+          amount: number
+          copied_from_offer_id: string | null
+          created_at: string
+          created_by: string | null
+          expected_close: string
+          id: string
+          lead_id: string
+          probability: number
+          product_id: string | null
+          status: string
+          title: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "crm_offers"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       crm_offer_require_free: {
         Args: { p_offer: string }
         Returns: {
@@ -5616,6 +5653,7 @@ export type Database = {
           id: string
           lead_id: string
           probability: number
+          product_id: string | null
           status: string
           title: string
         }
@@ -5625,6 +5663,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      crm_offer_set_product: {
+        Args: { p_offer: string; p_product: string }
+        Returns: undefined
       }
       crm_offer_validate_draft_billing: {
         Args: { p: Json; p_total: number }

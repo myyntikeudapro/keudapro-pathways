@@ -143,6 +143,7 @@ const ERRORS: [string, string][] = [
   ['CAT_PRODUCT_SITE_PAGE', 'Verkkosivun tuotteelle ei tehdä hintoja, koulutuskertoja tai julkaisua, eikä sitä poisteta.'],
   ['CAT_PRODUCT_NOT_DRAFT', 'Vain julkaisematon luonnos voidaan poistaa. Arkistoi tuote.'],
   ['CAT_PRODUCT_HAS_OFFERINGS', 'Tuotteella on koulutuskertoja. Arkistoi se.'],
+  ['CAT_PRODUCT_HAS_OFFERS', 'Tuote on liitetty tarjouksiin. Arkistoi se, niin tarjoushistoria säilyy.'],
   ['CAT_PRODUCT_PRICE_LOCKED', 'Tuotteella on lukittu hinta. Arkistoi se.'],
   ['CAT_PRODUCT_OPEN_OFFERINGS', 'Tuotteella on julkaistu, päättymätön koulutuskerta. Peru tai päätä se ensin.'],
   ['CAT_PRODUCT_KIND_LOCKED', 'Tuotteen tyyppiä ei voi vaihtaa.'],

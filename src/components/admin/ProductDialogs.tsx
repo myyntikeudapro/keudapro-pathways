@@ -15,6 +15,7 @@ import { CallNotesRecorder } from './CallNotesRecorder';
 import { ProductPricingFields } from './ProductPricingFields';
 import { pricingErrors } from '@/lib/productPricing';
 import { CatalogOfferings } from './CatalogOfferings';
+import { OfferHistoryList } from './OfferProduct';
 import { catalogDb as db, personLabel, type CatalogAct, type CatalogData } from './catalogData';
 import { PRODUCT_STATUS, catalogPath } from '@/lib/catalog';
 import { money, type TeamMember } from '@/lib/crm';
@@ -238,6 +239,12 @@ export function ProductCardDialog({ product, d, team, act, now, onClose, onRevie
           {!dirty && <span className="text-xs text-muted-foreground">Ei tallentamattomia muutoksia</span>}
         </div>}
         {product.copied_from_id && <p className="text-xs text-muted-foreground">Kopioitu tuotteesta: {d.products.find(x => x.id === product.copied_from_id)?.name ?? 'poistettu tuote'}</p>}
+      </section>
+
+      <section aria-labelledby="tuote-tarjottu" className="space-y-2 rounded-lg border p-3">
+        <h3 id="tuote-tarjottu" className="text-sm font-semibold">Tarjottu aiemmin</h3>
+        <p className="text-xs text-muted-foreground">Tarjoukset, joihin tämä tuote on liitetty myyntikortilla. Hinnat ovat tarjousten hintoja ilman arvonlisäveroa.</p>
+        <OfferHistoryList productId={product.id} detailed />
       </section>
 
       {product.listing_kind === 'catalog' ? <>
