@@ -2,6 +2,7 @@ import { installmentErrors, validDay } from './contractBilling';
 import { contractText, type Contract } from './orderReview';
 import { APPROVAL_METHODS, versionContentErrors, type VersionApprovalDraft } from './offerVersionApproval';
 import type { StepGap } from './stepChecks';
+import { windowInText } from './offerCapture';
 
 // Guided offer check: everything already known is prefilled and marked; AI only proposes, a person saves and approves.
 export type CheckField = keyof VersionApprovalDraft;
@@ -34,6 +35,10 @@ export function prefillCheck(c: Contract, previous?: { terms?: string | null; pa
   const day = wishedDay(c.content);
   if (!draft.startsOn && day) { draft.startsOn = day; marks.startsOn = { origin: 'tarjous', quote: 'Toivottu ajankohta' }; }
   if (!draft.endsOn && day && draft.startsOn === day && singleDay(c.content)) { draft.endsOn = day; marks.endsOn = { origin: 'tarjous', quote: 'Kesto' }; }
+  // Days a person or the import wrote on the offer's schedule line are proposed, never asked again from scratch.
+  const span = windowInText((c.content ?? '').split('\n').find(l => /^\s*Päivät ja kellonajat\s*:/i.test(l)));
+  if (span && !draft.startsOn) { draft.startsOn = span.start; marks.startsOn = { origin: 'tarjous', quote: 'Päivät ja kellonajat' }; }
+  if (span && !draft.endsOn && draft.startsOn && span.end >= draft.startsOn) { draft.endsOn = span.end; marks.endsOn = { origin: 'tarjous', quote: 'Päivät ja kellonajat' }; }
   if (!contractText(draft.terms) && contractText(previous?.terms)) { draft.terms = contractText(previous?.terms); marks.terms = { origin: 'aiempi' }; }
   if (!contractText(draft.paymentTerms) && contractText(previous?.payment_terms)) { draft.paymentTerms = contractText(previous?.payment_terms); marks.paymentTerms = { origin: 'aiempi' }; }
   return { draft, marks };

@@ -16,12 +16,13 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { buildCallPayload, buildSourceDocs, callSourceText, lockedBusinessIdConflict, normalizeCallExtras, sourceFilePath, SOURCE_RPC, type CallStep } from '@/lib/offerImport';
 import { CallNotesRecorder } from './CallNotesRecorder';
+import { backfill, cardContact, carryOver, contactNote, missingLater } from '@/lib/offerCapture';
 import { DOCUMENT_ACCEPT, MAX_DOCUMENT_BYTES, documentKind, documentText, pdfText } from '@/lib/documentText';
 import { BILLING_LABELS, DATE_FIELDS, FIELD_GROUPS, FIELD_LABELS, LONG_FIELDS, attachmentsText, buildImportCommand, fieldsToValues, importErrorMessage, normalizeExtraction, validateForm, type ImportFieldKey, type ImportFields } from '@/lib/offerImport';
 
 type LeadOption = { id: string; name: string; organization: string | null };
 /** A card-started import is locked to the card and its already linked customer. */
-export type LockedLead = { id: string; organizationName: string; businessId: string };
+export type LockedLead = { id: string; organizationName: string; businessId: string; contactName?: string | null; contactEmail?: string | null };
 const MAX_TEXT = 60000;
 
 const defaultClose = () => { const d = new Date(); d.setDate(d.getDate() + 30); return d.toISOString().slice(0, 10); };
@@ -106,8 +107,10 @@ export function OfferImportDialog({ leads, onImported, open: controlledOpen, onO
       setFields(blank); setValues(applyLock(fieldsToValues(blank))); setExtractedBid(null); setSummary(''); setSteps([]); setStep('review');
       return;
     }
-    const norm = normalizeExtraction(data.fields, source);
-    setExtractedBid(norm.business_id.value);
+    const read = normalizeExtraction(data.fields, source);
+    // The source's own business ID is compared with the card before any backstop proposal is added.
+    setExtractedBid(read.business_id.value);
+    const norm = cardContact(backfill(read, source), lockedLead ? { name: lockedLead.contactName, email: lockedLead.contactEmail } : null);
     setFields(norm); setValues(applyLock(fieldsToValues(norm)));
     if (isCall) { const extras = normalizeCallExtras(data.call, source); setSummary(extras.summary.value ?? ''); setSteps(extras.next_steps); }
     setStep('review');
@@ -178,6 +181,12 @@ export function OfferImportDialog({ leads, onImported, open: controlledOpen, onO
         <div className="flex justify-end"><Button className="h-11" onClick={extract} disabled={busy || source.length < 20}>{busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileUp className="mr-2 h-4 w-4" />}Poimi tiedot</Button></div>
       </div> : values && fields && <div className="space-y-4">
         <p className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />Tarkista jokainen kenttä. Korostetut kentät ovat epävarmoja, tyhjät puuttuvat lähteestä. Asiakas tunnistetaan Y-tunnuksella. Toteutuksen tiedot ja sisältö siirtyvät tarjoukselta ehdotuksina tilaukseen, ohjelmaan ja tuotannolle.</p>
+        {(() => { const missing = missingLater(values); const note = contactNote(values); return (missing.length > 0 || note) ? <div className="space-y-1 rounded-md border p-3 text-sm" data-testid="import-missing">
+          {missing.length > 0 && <><p className="font-medium">Myöhemmissä vaiheissa kysytään vielä ({missing.length})</p>
+            <ul className="flex flex-wrap gap-x-3 gap-y-1">{missing.map(m => <li key={m.key}><button type="button" className="underline" onClick={() => document.getElementById(`f-${m.key}`)?.focus()}>{m.label}</button></li>)}</ul>
+            <p className="text-xs text-muted-foreground">Täytä ne nyt, jos tieto on jo olemassa – muuten sama asia kysytään uudelleen tilauksessa, ohjelmassa tai laskutuksessa.</p></>}
+          {note && <p className="text-amber-900">{note}</p>}
+        </div> : <p className="rounded-md border p-3 text-sm" data-testid="import-missing">Kaikki myöhemmissä vaiheissa kysyttävät tiedot on täytetty.</p>; })()}
         {lockConflict && <p role="alert" className="rounded-md border border-destructive/50 bg-destructive/5 p-3 text-sm text-destructive">{lockConflict}</p>}
         {!lockedLead && (() => { const term = registryLookupTerm(values.organization_name ?? '', values.business_id ?? ''); return <div className="space-y-2 rounded-md border p-2">
           <div className="flex flex-wrap items-center gap-2"><Button type="button" variant="outline" size="sm" disabled={!term} onClick={() => setLookup(term)}><Search className="mr-2 h-4 w-4" />Hae yrityksen tiedot (YTJ)</Button><p className="text-xs text-muted-foreground">Hakee asiakkaan virallisen nimen ja Y-tunnuksen nimellä tai Y-tunnuksella. Osoite ja muut yritystiedot tallentuvat asiakaskortille.</p></div>
@@ -193,6 +202,7 @@ export function OfferImportDialog({ leads, onImported, open: controlledOpen, onO
                 : LONG_FIELDS[k] ? <Textarea id={`f-${k}`} rows={k === 'content' ? 8 : 3} maxLength={LONG_FIELDS[k]} value={values[k]} onChange={e => setValue(k, e.target.value)} />
                 : DATE_FIELDS.includes(k) ? <Input id={`f-${k}`} type="date" value={values[k]} onChange={e => setValue(k, e.target.value)} />
                 : <Input id={`f-${k}`} value={values[k]} readOnly={lockedField(k)} className={lockedField(k) ? 'bg-muted' : undefined} onChange={e => setValue(k, e.target.value)} />}
+              {(() => { const c = carryOver(values)[k]; return c ? <p className="flex flex-wrap items-center gap-2 text-xs text-amber-900">Kohdassa {c.from}: {DATE_FIELDS.includes(k) ? c.value.split('-').reverse().map(Number).join('.') : c.value}. Tallentuu tähän, ellet muuta.<Button type="button" size="sm" variant="outline" className="h-7" onClick={() => setValue(k, c.value)}>Käytä</Button></p> : null; })()}
               {lockedField(k) && <p className="text-xs text-muted-foreground">Kortin asiakas – vaihdetaan asiakasvalinnan kautta.</p>}
               {values[k] !== (f.value ?? '') && <p className="text-xs text-primary">Muokattu käsin</p>}
               {f.quote && <p className="text-xs italic text-muted-foreground">Lähde: ”{f.quote}”</p>}

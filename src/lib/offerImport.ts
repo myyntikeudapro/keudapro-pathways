@@ -1,6 +1,8 @@
 // Pure helpers for "Tuo tarjous tai keskustelu". The AI proposal is advisory:
 // nothing here can mark a sale won, approve an offer version or confirm an order.
 
+import { withCarried } from "./offerCapture";
+
 export const IMPORT_FIELDS = [
   "organization_name", "business_id", "contact_name", "contact_role", "contact_email", "contact_phone",
   "service", "implementations", "duration", "delivery", "unit_price", "vat_rate", "billing_mode", "payment_terms", "terms",
@@ -188,7 +190,8 @@ export const IMPORT_RPC = "crm_import_offer" as const;
 export const IMPORT_FORBIDDEN_RPCS = ["crm_confirm_company_order", "crm_confirm_order", "crm_save_billing_plan"] as const;
 
 export function buildImportCommand(f: ImportForm, opKey: string) {
-  const v = f.values;
+  // Days and a trainer written in the schedule text also fill their own still empty fields.
+  const v = withCarried(f.values);
   const p = {
     lead_id: f.leadId,
     organization_name: v.organization_name.trim(),

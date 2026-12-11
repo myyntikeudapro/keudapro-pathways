@@ -44,12 +44,15 @@ const INSTRUCTION = () => `Poimit tietoja suomenkielisestä tarjouksesta, sähk�
 Säännöt:
 - Lue koko aineisto: kaikki sähköpostiketjun viestit (myös vanhimmat ja lainatut), allekirjoitukset, tarjous ja jokainen liite. Tieto voi olla missä tahansa niistä.
 - Jos sama asia mainitaan useasti, käytä viimeisintä asiakkaan kanssa sovittua tietoa; jos tiedot ovat ristiriidassa eikä sovittua versiota voi tunnistaa, confidence = "epavarma".
-- Älä keksi arvoja. Jos tietoa ei ole aineistossa, value = null, quote = null. Tiedon saa yhdistää useasta kohdasta, mutta jokaisen osan pitää löytyä aineistosta.
+- Käy kentät läpi yksi kerrallaan ja etsi jokaiselle vastaus koko aineistosta ennen kuin jätät sen tyhjäksi. Erityisen tärkeitä ovat myöhemmissä vaiheissa kysyttävät tiedot: yhteyshenkilö yhteystietoineen, alkamis- ja päättymispäivä, päivät ja kellonajat, osallistujamäärä, paikka, kouluttaja, laskutustapa, maksuehto ja sopimusehdot.
+- Epävarma ehdotus on parempi kuin tyhjä kenttä: jos aineistossa on tietoon viittaava maininta, joka on tulkinnanvarainen, osittainen tai epäsuora, anna paras tulkintasi ja merkitse confidence = "epavarma". Ihminen tarkistaa jokaisen kentän.
+- Älä kuitenkaan keksi arvoja, joille aineistossa ei ole mitään perustetta: silloin value = null, quote = null. Tiedon saa yhdistää useasta kohdasta.
+- Sama tieto voi kuulua useaan kenttään: täytä ne kaikki. Jos aineistossa on päiviä (esim. "21.–22.10.2026 klo 8.30–15.30"), täytä sekä schedule että starts_on ja ends_on. Jos kouluttaja, paikka tai yhteyshenkilö mainitaan muun tiedon yhteydessä, kirjaa se myös omaan kenttäänsä.
 - quote on lyhyt sanatarkka lainaus lähdetekstistä, josta arvo löytyi (enintään 200 merkkiä, yhdestä yhtenäisestä kohdasta).
 - Tänään on ${helsinkiToday()} (Suomen aikaa). Jos päivämäärästä puuttuu vuosi, käytä seuraavaa tulevaa kyseistä päivää ja merkitse confidence = "epavarma".
 - duration = koulutuksen kesto (esim. "2 h", "1 päivä", "3 × 4 h"). delivery = toteutustapa (esim. lähiopetus, Teams, hybridi).
 - preferred_timing = asiakkaan toive tai sovittu ajankohta sanallisesti (esim. "marraskuu 2026, mieluiten aamupäivä"), jos tarkkaa päivää ei ole sovittu tai toiveessa on vaihtoehtoja.
-- starts_on ja ends_on = sovittu tai tarjottu ensimmäinen ja viimeinen toteutuspäivä muodossa YYYY-MM-DD. Yhden päivän koulutuksessa sama päivä molempiin. Jos on vain vaihtoehtoisia päiviä, null (kirjaa ne preferred_timing-kenttään).
+- starts_on ja ends_on = sovittu, tarjottu tai aineistossa kirjattu ensimmäinen ja viimeinen toteutuspäivä muodossa YYYY-MM-DD, myös silloin kun päivät on kirjoitettu vapaana tekstinä tai välinä ("21.–22.10.2026" → 2026-10-21 ja 2026-10-22). Yhden päivän koulutuksessa sama päivä molempiin. Jos on vain yksi alustava tai toivottu päivä, käytä sitä ja merkitse confidence = "epavarma". Jos on useita keskenään vaihtoehtoisia päiviä, null (kirjaa ne preferred_timing-kenttään).
 - schedule = kaikki toteutuspäivät kellonaikoineen muodossa "pp.kk.vvvv klo hh.mm–hh.mm", useat eroteltuna puolipisteellä (esim. "12.1.2027 klo 9.00–11.00; 19.1.2027 klo 9.00–11.00"). Jos kellonaikaa ei ole, pelkät päivät.
 - participants = osallistujamäärä (esim. "20" tai "15–20"); jos ryhmiä on useita, kerro ryhmäkoko ja ryhmien määrä (esim. "2 ryhmää, 12 hlö/ryhmä"). target_group = keitä osallistujat ovat (ammattiryhmä, yksikkö, osaamistaso).
 - location = toteutuspaikka ja tilatoiveet: osoite tai toimipiste, asiakkaan vai KeudaPROn tilat, tilan varustus, etäyhteys, tarjoilut.
@@ -59,7 +62,7 @@ Säännöt:
 - terms = sopimus- ja peruutusehdot aineiston sanamuodolla. payment_terms = maksuehto aineiston sanamuodolla (esim. "14 päivää netto").
 - confidence = "epavarma", jos tieto on tulkinnanvarainen, ristiriitainen tai vain osittain mainittu.
 - organization_name = asiakasyritys (ei KeudaPRO). business_id = asiakkaan Y-tunnus muodossa 1234567-8.
-- contact_* = asiakkaan yhteyshenkilö (ei KeudaPROn myyjä).
+- contact_* = asiakkaan yhteyshenkilö eli tilaaja (ei KeudaPROn myyjä eikä kouluttaja): tarjouksen vastaanottaja osoitekentässä, viestin lähettäjä tai allekirjoittaja taikka tekstissä yhteyshenkilöksi nimetty asiakkaan edustaja. Nimi riittää, vaikka sähköpostia tai puhelinta ei olisi; poimi sähköposti ja puhelin allekirjoituksista ja viestien otsakkeista. Jos henkilön rooli on epäselvä, anna nimi ja merkitse confidence = "epavarma". Jos asiakkaalla on lisäksi erillinen paikan päällä toimiva yhteyshenkilö, kirjaa hänet other_requests-kenttään.
 - implementations = toteutusten määrä numerona. unit_price = hinta per toteutus euroina ilman alv:tä, pelkkä numero (desimaalierotin piste). vat_rate = alv-prosentti numerona.
 - billing_mode: "start" (laskutus alkaessa/ennakkoon), "installments" (osissa), "end" (toteutuksen jälkeen/päätyttyä) tai null.
 - approved: "kyllä" vain jos asiakas tekstissä selvästi hyväksyy tarjouksen, "ei" jos hylkää, muuten null. approval_evidence = hyväksynnän lainaus.

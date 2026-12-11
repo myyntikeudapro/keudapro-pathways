@@ -49,7 +49,7 @@ export function OfferAiActions({ lead, onSaved }: { lead: Lead; onSaved: () => v
         onOpenChange={o => { if (!o) setMode(null); }}
         mode={mode ?? 'document'}
         leads={[]}
-        lockedLead={{ id: lead.id, organizationName: org.data.name, businessId: org.data.business_id! }}
+        lockedLead={{ id: lead.id, organizationName: org.data.name, businessId: org.data.business_id!, contactName: lead.name, contactEmail: lead.email }}
         onImported={saved}
       />}
     </>}
