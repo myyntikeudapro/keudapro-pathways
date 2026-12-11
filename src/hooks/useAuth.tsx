@@ -39,9 +39,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => subscription.unsubscribe();
   }, []);
 
+  const userId = user?.id;
   useEffect(() => {
     let active = true;
-    if (!user) {
+    // Keyed on the user id: returning to the tab re-emits the session with a new user object,
+    // and re-reading roles then would blank every open form behind the loading screen.
+    if (!userId) {
       setIsEditor(false);
       setIsAdmin(false);
       setHasRole(false);
@@ -53,18 +56,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     supabase
       .from("user_roles")
       .select("role")
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .then(({ data }) => {
         if (!active) return;
         const roles = (data ?? []).map((r: { role: string }) => r.role);
         setIsEditor(roles.includes("admin") || roles.includes("editor"));
         setIsAdmin(roles.includes('admin'));
         setHasRole(roles.length > 0);
-        setRoleUserId(user.id);
+        setRoleUserId(userId);
         setRoleLoading(false);
       });
     return () => { active = false; };
-  }, [user]);
+  }, [userId]);
 
   const signOut = async () => {
     await supabase.auth.signOut();
