@@ -67,12 +67,15 @@ export const orderStageText = (o: PipelineOrder) => ({
   submitted: 'Luovutettu tuotannolle – odottaa vastaanottoa',
   accepted: 'Tuotanto on vastaanottanut – toteutusta valmistellaan',
   returned: 'Tuotanto palautti luovutuksen – korjaa',
+  framework: 'Puitesopimus voimassa – koulutukset tilataan puitesopimuksesta',
 } as Record<string, string>)[o.handoff_state ?? ''] ?? 'Tilaus vahvistettu – luovuta tuotannolle';
 /** What sales still has to do for a won deal before production has it. */
 export const wonStageText = (o: PipelineOrder | null) => o ? orderStageText(o) : 'Voitettu – vahvista tilaus ja luovuta tuotannolle';
 /** Open leads with an active or accepted offer belong in the offer column; a won lead is with production only once its order's handoff is submitted or accepted. The board never changes status or revenue (order confirmation marks the lead won in the database). */
 export function pipelineStage(lead: Lead, offers: PipelineOffer[] = [], orders: PipelineOrder[] = []): PipelineKey {
   if (lead.status === 'ei jatkoon') return 'ei jatkoon';
+  // A deal that became a framework agreement is not waiting for a handoff: its trainings are separate call-off orders.
+  if (activeOrder(lead.id, orders)?.handoff_state === 'framework') return 'tuotannossa';
   if (lead.status === 'koulutukseen') return ['submitted', 'accepted'].includes(activeOrder(lead.id, orders)?.handoff_state ?? '') ? 'tuotannossa' : 'voitettu';
   if (offers.some(o => o.lead_id === lead.id && ['draft', 'sent', 'accepted'].includes(o.status))) return 'kartoitus tehty';
   return lead.status === 'kartoitus tehty' ? 'kartoitus tehty' : lead.status === 'yhteydessä' ? 'yhteydessä' : 'uusi';

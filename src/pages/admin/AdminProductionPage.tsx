@@ -1,6 +1,7 @@
 import { NextStep } from '@/components/admin/NextStep';
 import { CustomerFiles } from '@/components/admin/CustomerFiles';
 import { ProductionFunnel } from '@/components/admin/ProductionFunnel';
+import { FrameworksPanel } from '@/components/admin/Frameworks';
 import { productionNextStep } from '@/lib/workspaceNextStep';
 import { productionTotals } from '@/lib/productionTotals';
 import { useFlowTaskFocus } from '@/hooks/useFlowTaskFocus';
@@ -123,7 +124,7 @@ function StaffView({ userId }: { userId: string }) {
   if (rows) return <>{tabs}{queueBar}{queueList(rows, PRODUCTION_QUEUES[queue ?? ''])}</>;
   return <>
     {tabs}
-    {osio !== 'luovutukset' && <p className="text-sm text-muted-foreground">Valitse koulutus tai luovutus avataksesi sen seuraavan tehtävän.</p>}
+    {osio !== 'luovutukset' && osio !== 'puitesopimukset' && <p className="text-sm text-muted-foreground">Valitse koulutus tai luovutus avataksesi sen seuraavan tehtävän.</p>}
     {osio === 'projektit' && <>
       <TotalsStrip data={data} all={raw} now={now} />
       <TodayStrip data={data} now={now} userId={userId} open={openD} more={() => go('paiva')} />
@@ -140,6 +141,7 @@ function StaffView({ userId }: { userId: string }) {
       <Zone title="Uusi toteutus vahvistetusta tilauksesta" icon={Activity} tint><Card><CreateDelivery /></Card></Zone>
       <Zone title="Yrityskoulutuksen ohjelma ja kapasiteetti" icon={Layers}><Card><CompanyTrainingSales /></Card></Zone>
     </>}
+    {osio === 'puitesopimukset' && <Card><FrameworksPanel data={raw} now={now} team={team.data ?? []} email={email} /></Card>}
     {osio === 'resurssit' && <>
       <Card><TrainerLoad data={data} team={team.data ?? []} email={email} /></Card>
       <WorkList data={data} now={now} mineId={mine ? userId : undefined} team={team.data ?? []} email={email} open={openD} fixedView="aikajana" />

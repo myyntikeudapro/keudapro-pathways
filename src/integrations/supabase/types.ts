@@ -1384,6 +1384,157 @@ export type Database = {
           },
         ]
       }
+      crm_framework_prices: {
+        Row: {
+          created_at: string
+          description: string
+          framework_id: string
+          id: string
+          line_no: number
+          unit: string
+          unit_price: number
+          valid_from: string | null
+          version_no: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description: string
+          framework_id: string
+          id?: string
+          line_no: number
+          unit?: string
+          unit_price: number
+          valid_from?: string | null
+          version_no: number
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          framework_id?: string
+          id?: string
+          line_no?: number
+          unit?: string
+          unit_price?: number
+          valid_from?: string | null
+          version_no?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_framework_prices_framework_id_fkey"
+            columns: ["framework_id"]
+            isOneToOne: false
+            referencedRelation: "crm_frameworks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_frameworks: {
+        Row: {
+          activated_at: string | null
+          billing_mode: string | null
+          cap_amount: number | null
+          cap_quantity: number | null
+          closed_at: string | null
+          contract_ref: string | null
+          created_at: string
+          created_by: string | null
+          estimated_value: number | null
+          id: string
+          model: NonNullable<Json>
+          name: string
+          note: string | null
+          organization_id: string
+          payment_terms: string | null
+          production_owner_id: string
+          sales_owner_id: string
+          service_key: string
+          source_offer_version_id: string | null
+          status: string
+          terms: string | null
+          updated_at: string
+          valid_from: string | null
+          valid_to: string | null
+          vat_basis: string | null
+          vat_rate: number | null
+          vat_reason: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          activated_at?: string | null
+          billing_mode?: string | null
+          cap_amount?: number | null
+          cap_quantity?: number | null
+          closed_at?: string | null
+          contract_ref?: string | null
+          created_at?: string
+          created_by?: string | null
+          estimated_value?: number | null
+          id?: string
+          model?: NonNullable<Json>
+          name: string
+          note?: string | null
+          organization_id: string
+          payment_terms?: string | null
+          production_owner_id: string
+          sales_owner_id: string
+          service_key?: string
+          source_offer_version_id?: string | null
+          status?: string
+          terms?: string | null
+          updated_at?: string
+          valid_from?: string | null
+          valid_to?: string | null
+          vat_basis?: string | null
+          vat_rate?: number | null
+          vat_reason?: string | null
+        }
+        Update: {
+          activated_at?: string | null
+          billing_mode?: string | null
+          cap_amount?: number | null
+          cap_quantity?: number | null
+          closed_at?: string | null
+          contract_ref?: string | null
+          created_at?: string
+          created_by?: string | null
+          estimated_value?: number | null
+          id?: string
+          model?: NonNullable<Json>
+          name?: string
+          note?: string | null
+          organization_id?: string
+          payment_terms?: string | null
+          production_owner_id?: string
+          sales_owner_id?: string
+          service_key?: string
+          source_offer_version_id?: string | null
+          status?: string
+          terms?: string | null
+          updated_at?: string
+          valid_from?: string | null
+          valid_to?: string | null
+          vat_basis?: string | null
+          vat_rate?: number | null
+          vat_reason?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_frameworks_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "crm_organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_frameworks_source_offer_version_id_fkey"
+            columns: ["source_offer_version_id"]
+            isOneToOne: false
+            referencedRelation: "crm_offer_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crm_interactions: {
         Row: {
           created_at: string
@@ -1803,6 +1954,9 @@ export type Database = {
           contact_id: string
           created_at: string
           ends_on: string | null
+          framework_exception: string | null
+          framework_id: string | null
+          framework_price_version: number | null
           id: string
           idempotency_key: string
           lead_id: string
@@ -1834,6 +1988,9 @@ export type Database = {
           contact_id: string
           created_at?: string
           ends_on?: string | null
+          framework_exception?: string | null
+          framework_id?: string | null
+          framework_price_version?: number | null
           id?: string
           idempotency_key: string
           lead_id: string
@@ -1864,6 +2021,9 @@ export type Database = {
           contact_id?: string
           created_at?: string
           ends_on?: string | null
+          framework_exception?: string | null
+          framework_id?: string | null
+          framework_price_version?: number | null
           id?: string
           idempotency_key?: string
           lead_id?: string
@@ -1886,6 +2046,13 @@ export type Database = {
             columns: ["contact_id"]
             isOneToOne: false
             referencedRelation: "crm_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_orders_framework_id_fkey"
+            columns: ["framework_id"]
+            isOneToOne: false
+            referencedRelation: "crm_frameworks"
             referencedColumns: ["id"]
           },
           {
@@ -5584,6 +5751,34 @@ export type Database = {
           match: string
           name: string
         }[]
+      }
+      crm_framework_delete_draft: { Args: { p_id: string }; Returns: undefined }
+      crm_framework_from_offer: { Args: { p_version: string }; Returns: string }
+      crm_framework_new_prices: {
+        Args: { p_id: string; p_lines: Json; p_valid_from: string }
+        Returns: number
+      }
+      crm_framework_order: {
+        Args: { p: Json; p_framework: string; p_op_key: string }
+        Returns: Json
+      }
+      crm_framework_save: {
+        Args: { p: Json; p_expected?: string; p_id: string }
+        Returns: string
+      }
+      crm_framework_set_status: {
+        Args: { p_id: string; p_status: string }
+        Returns: undefined
+      }
+      crm_framework_staff: { Args: Record<PropertyKey, never>; Returns: string }
+      crm_framework_write_prices: {
+        Args: {
+          p_framework: string
+          p_lines: Json
+          p_valid_from: string
+          p_version: number
+        }
+        Returns: undefined
       }
       crm_import_offer: { Args: { p: Json; p_op_key: string }; Returns: Json }
       crm_import_offer_with_sources: {

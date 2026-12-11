@@ -15,6 +15,8 @@ export type HandoffSource = { row: { id: string; order_id: string; production_ow
 
 const BEFORE_START: Stage[] = ['aikatauluttamatta', 'valmistelu', 'aloitusvalmis'];
 const COLUMN: Partial<Record<Stage, FunnelKey>> = { aikatauluttamatta: 'valmistelu', valmistelu: 'valmistelu', aloitusvalmis: 'valmistelu', kaynnissa: 'toteutus', toteumat: 'toteutus', paattynyt: 'paattyneet' };
+/** Funnel column name of a work-list stage. */
+export const funnelLabel = (stage: Stage) => FUNNEL.find(([k]) => k === COLUMN[stage])?.[1] ?? null;
 export const handoffHref = (id: string) => `/admin/tuotanto?${new URLSearchParams({ osio: 'luovutukset', luovutus: id })}`;
 
 /** Same checklist as the handoff card: null once only "open the preparation" is left. */

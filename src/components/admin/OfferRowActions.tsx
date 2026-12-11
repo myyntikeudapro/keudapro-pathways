@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Ban, Copy, Pencil, RotateCcw, Trash2 } from 'lucide-react';
+import { Ban, Copy, FileSignature, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import { Choice } from './CrmWorkspace';
 import { salesTaskHref } from '@/lib/workspaceNextStep';
 import { validName } from '@/lib/copyTools';
 import type { Offer } from '@/lib/salesOperations';
+import { frameworkError, frameworkHref } from '@/lib/frameworks';
 import type { Lead } from '@/lib/crm';
 
 const leadLabel = (l: Lead) => [l.organization, l.name].filter(Boolean).join(' · ');
@@ -40,6 +41,16 @@ export function OfferRowActions({ offer, offers, leads, onSaved }: { offer: Offe
     if (error) return toast.error(correctionError(error.message) ?? 'Toiminto epäonnistui. Päivitä näkymä ja yritä uudelleen.');
     toast.success(done); onSaved();
   };
+  const [framework, setFramework] = useState<string | null>(null);
+  // An approved offer becomes the starting point of a framework agreement: a draft with its prices and terms, nothing approved or ordered.
+  const toFramework = async () => {
+    setBusy(true);
+    const { data: version } = await (supabase as any).from('crm_offer_versions').select('id').eq('offer_id', offer.id).not('approved_at', 'is', null).order('version_no', { ascending: false }).limit(1).maybeSingle();
+    if (!version) { setBusy(false); return toast.error(frameworkError('FRAMEWORK_OFFER_NOT_APPROVED')); }
+    const { data, error } = await (supabase as any).rpc('crm_framework_from_offer', { p_version: version.id }); setBusy(false);
+    if (error || !data) return toast.error(frameworkError(error?.message));
+    toast.success('Puitesopimuksen luonnos on valmis – tarkista voimassaolo, hinnasto ja ehdot'); setFramework(data as string); onSaved();
+  };
   const withdrawn = offer.status === 'withdrawn';
   return <div className="space-y-2">
     <div className="flex items-start justify-between gap-2">
@@ -47,6 +58,7 @@ export function OfferRowActions({ offer, offers, leads, onSaved }: { offer: Offe
       <RowActions label={offer.title} actions={[
         { key: 'rename', label: 'Muokkaa nimeä', icon: Pencil, onSelect: () => { setTitle(offer.title); setMode('rename'); } },
         { key: 'copy', label: 'Kopioi uudeksi tarjoukseksi', icon: Copy, onSelect: () => setMode('copy') },
+        { key: 'framework', label: 'Tee tästä puitesopimus', icon: FileSignature, blocked: offer.status === 'accepted' ? null : 'Vain asiakkaan hyväksymästä tarjouksesta', onSelect: () => void toFramework() },
         withdrawn
           ? { key: 'restore', label: 'Palauta luonnokseksi', icon: RotateCcw, onSelect: () => run('crm_offer_withdraw', { p_offer: offer.id, p_restore: true }, 'Tarjous palautettu luonnokseksi') }
           : { key: 'withdraw', label: 'Peru tarjous', icon: Ban, blocked: offerWithdrawBlock(offer), onSelect: () => setMode('withdraw') },
@@ -70,6 +82,7 @@ export function OfferRowActions({ offer, offers, leads, onSaved }: { offer: Offe
       <AlertDialogFooter><AlertDialogCancel>Peruuta</AlertDialogCancel><AlertDialogAction disabled={busy} className={mode === 'remove' ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90' : ''}
         onClick={() => mode === 'remove' ? run('crm_offer_delete_draft', { p_offer: offer.id }, 'Tarjousluonnos poistettu') : run('crm_offer_withdraw', { p_offer: offer.id }, 'Tarjous peruttu')}>{mode === 'remove' ? 'Poista luonnos' : 'Peru tarjous'}</AlertDialogAction></AlertDialogFooter>
     </AlertDialogContent></AlertDialog>
+    {framework && <Button asChild size="sm" variant="outline"><Link to={frameworkHref(framework)}>Avaa puitesopimus</Link></Button>}
     {created && <Button asChild size="sm" variant="outline"><Link to={salesTaskHref(created.lead, 'offers', created.id)}>Avaa kopioitu tarjous</Link></Button>}
   </div>;
 }

@@ -23,7 +23,7 @@ export function productionCheckpoint(actualsChecked: boolean, actualsEligible: b
 }
 
 export const PRODUCTION_SECTIONS = [
-  ['projektit', 'Koulutusprojektit'], ['paiva', 'Päivän työ'], ['luovutukset', 'Luovutukset'], ['resurssit', 'Resurssit ja kalenteri'], ['laskutus', 'Laskutusvalmiit'],
+  ['projektit', 'Koulutusprojektit'], ['paiva', 'Päivän työ'], ['luovutukset', 'Luovutukset'], ['puitesopimukset', 'Puitesopimukset'], ['resurssit', 'Resurssit ja kalenteri'], ['laskutus', 'Laskutusvalmiit'],
 ] as const;
 export type ProductionSection = typeof PRODUCTION_SECTIONS[number][0];
 export function productionSection(raw: string | null): ProductionSection {

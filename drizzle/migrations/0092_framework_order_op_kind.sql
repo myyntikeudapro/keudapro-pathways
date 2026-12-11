@@ -1,0 +1,2 @@
+ALTER TABLE public.crm_register_ops DROP CONSTRAINT IF EXISTS crm_register_ops_kind_check;
+ALTER TABLE public.crm_register_ops ADD CONSTRAINT crm_register_ops_kind_check CHECK (kind = ANY (ARRAY['organization','contact','framework_order']));
