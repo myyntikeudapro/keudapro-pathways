@@ -2,8 +2,9 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3.25.76";
 import { normalizeBusinessId, parseCompany, type RegistryCompany } from "./prh.ts";
+import { parsePtv, parseVies, ptvForm } from "./publicBodies.ts";
 
-// Staff-only lookup from the public PRH/YTJ open data API. With organizationId the server re-fetches the
+// Staff-only lookup from the public PRH/YTJ open data API, falling back to VIES and Suomi.fi PTV for public bodies. With organizationId the server re-fetches the
 // company and stores the registry snapshot itself, so the browser can never supply registry values.
 const PRH = "https://avoindata.prh.fi/opendata-ytj-api/v3/companies";
 const Body = z.object({
@@ -25,6 +26,26 @@ async function prh(params: Record<string, string>): Promise<{ companies?: unknow
     if (!res.ok) return null;
     return await res.json();
   } catch { return null; } finally { clearTimeout(timer); }
+}
+
+async function getJson(url: string): Promise<unknown | null> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal, headers: { Accept: "application/json", "User-Agent": "KeudaPRO-workspace" } });
+    return res.ok ? await res.json() : null;
+  } catch { return null; } finally { clearTimeout(timer); }
+}
+
+// PRH open data holds trade-register companies only. Municipalities, state agencies and other bodies with a
+// business ID are read from the EU VAT register, with the public-sector register adding the organisation form.
+async function publicBody(bid: string): Promise<RegistryCompany | null> {
+  const [vies, ptv] = await Promise.all([
+    getJson(`https://ec.europa.eu/taxation_customs/vies/rest-api/ms/FI/vat/${bid.replace("-", "")}`),
+    getJson(`https://api.palvelutietovaranto.suomi.fi/api/v11/Organization/businessCode/${bid}`),
+  ]);
+  const fromVies = parseVies(vies, bid);
+  return fromVies ? { ...fromVies, companyForm: ptvForm(ptv) } : parsePtv(ptv, bid);
 }
 
 Deno.serve(async (req) => {
@@ -56,7 +77,7 @@ Deno.serve(async (req) => {
   if (!bid) return json(400, { error: "INVALID_BUSINESS_ID" });
   const data = await prh({ businessId: bid });
   if (!data) return json(502, { error: "REGISTRY_UNAVAILABLE" });
-  const company = (data.companies ?? []).map(parseCompany).find((c) => c?.businessId === bid) ?? null;
+  const company = (data.companies ?? []).map(parseCompany).find((c) => c?.businessId === bid) ?? await publicBody(bid);
   if (!company) return json(404, { error: "NOT_FOUND" });
 
   if (!organizationId) return json(200, { company, stored: false });

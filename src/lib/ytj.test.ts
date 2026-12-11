@@ -17,7 +17,7 @@ describe('registryLookupTerm', () => {
 describe('no register hit', () => {
   it('explains that public bodies are missing and that manual entry is allowed', () => {
     expect(registryEmptyText('0952029-9')).toContain('Voit tallentaa organisaation käsin');
-    expect(registryEmptyText('Puolustusvoimat')).toContain('syötetään käsin');
+    expect(registryEmptyText('Keravan kaupunki')).toContain('hae niitä Y-tunnuksella');
     expect(registryErrorText(new Error('NOT_FOUND'))).toContain('käsin syötettyinä');
   });
 });

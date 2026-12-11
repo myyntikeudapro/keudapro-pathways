@@ -46,7 +46,7 @@ export const registryLookupTerm = (name: string, businessId: string) => {
 };
 
 const MESSAGES: Record<string, string> = {
-  NOT_FOUND: 'Tätä Y-tunnusta ei ole kaupparekisterissä. Valtion virastot ja osa muista julkisista organisaatioista puuttuvat siitä, joten tiedot pysyvät käsin syötettyinä.',
+  NOT_FOUND: 'Tätä Y-tunnusta ei löytynyt kaupparekisteristä, arvonlisäverorekisteristä eikä julkishallinnon organisaatioista, joten tiedot pysyvät käsin syötettyinä.',
   INVALID_BUSINESS_ID: 'Y-tunnus ei ole kelvollinen (muoto 1234567-8 ja tarkistusnumero).',
   REGISTRY_UNAVAILABLE: 'Virallinen yritysrekisteri ei vastaa juuri nyt. Voit jatkaa syöttämällä tiedot käsin ja päivittää ne myöhemmin asiakaskortilta.',
   BUSINESS_ID_MISMATCH: 'Asiakkaan Y-tunnus on muuttunut. Avaa kortti uudelleen.',
@@ -58,8 +58,8 @@ export const registryErrorText = (e: unknown) => MESSAGES[(e as Error)?.message]
 export const registryAddress = (c: { street?: string | null; postalCode?: string | null; city?: string | null }) =>
   [c.street, [c.postalCode, c.city].filter(Boolean).join(' ')].filter(Boolean).join(', ');
 
-/** No hit is not an error: the register holds trade-register companies only, so public bodies are saved by hand. */
+/** No hit is not an error: small associations without VAT registration are in none of the sources and are saved by hand. */
 export const registryEmptyText = (query: string) => normalizeBusinessId(query)
-  ? 'Tätä Y-tunnusta ei ole kaupparekisterissä. Valtion virastot ja osa muista julkisista organisaatioista puuttuvat siitä. Voit tallentaa organisaation käsin syötetyllä nimellä ja Y-tunnuksella.'
-  : 'Ei osumia tällä nimellä. Kokeile Y-tunnusta tai virallista nimeä. Valtion virastot ja osa muista julkisista organisaatioista puuttuvat kaupparekisteristä, jolloin tiedot syötetään käsin.';
+  ? 'Tätä Y-tunnusta ei löytynyt kaupparekisteristä, arvonlisäverorekisteristä eikä julkishallinnon organisaatioista. Näin käy esimerkiksi yhdistykselle, joka ei ole arvonlisäverovelvollinen. Voit tallentaa organisaation käsin syötetyllä nimellä ja Y-tunnuksella.'
+  : 'Ei osumia tällä nimellä. Kaupungit, kunnat, valtion virastot ja muut julkiset organisaatiot löytyvät vain Y-tunnuksella, joten hae niitä Y-tunnuksella.';
 export const REGISTRY_MANUAL_NOTE = 'Tiedot syötetty käsin, ei rekisterivahvistusta.';
