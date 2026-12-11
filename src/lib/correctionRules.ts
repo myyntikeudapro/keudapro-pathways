@@ -61,9 +61,31 @@ const ERRORS: [string, string][] = [
   ['PROD_BLOCKER_NOT_FOUND', 'Estettä ei enää löydy. Päivitä näkymä.'],
   ['PROD_PARTICIPANT_REGISTRATION', 'Ilmoittautumisesta tullut osallistuja palautetaan kurssi-ilmoittautumisen kautta.'],
   ['PROD_PARTICIPANT_NOT_FOUND', 'Osallistujaa ei enää löydy. Päivitä näkymä.'],
+  ['SALES_WORK_NOT_MANUAL', 'Verkkolomakkeelta tullutta yhteydenottoa ei poisteta. Merkitse se tilaan ei jatkoon.'],
+  ['SALES_WORK_HAS_OFFER', 'Myyntityöllä on tarjous. Poista tarjousluonnos ensin; lähetetty tarjous jää historiaan, jolloin myyntityö merkitään tilaan ei jatkoon.'],
+  ['SALES_WORK_HAS_ORDER', 'Myyntityöllä on tilaus, joten sitä ei poisteta.'],
+  ['SALES_WORK_HAS_PROGRAMME', 'Myyntityöllä on koulutusohjelma, joten sitä ei poisteta.'],
+  ['SALES_WORK_HAS_HISTORY', 'Myyntityölle on kirjattu yhteydenpitoa, joten se säilyy historiana. Merkitse se tilaan ei jatkoon.'],
+  ['SALES_WORK_HAS_FILES', 'Myyntityöllä on tiedostoja tai lähdeaineistoa. Poista ne ensin.'],
+  ['SALES_WORK_PERSONAL', 'Henkilökohtaista muutosturvatapausta ei muokata tästä.'],
+  ['SALES_WORK_ORG_LINKED', 'Asiakas on valittu asiakasrekisteristä. Muuta nimeä asiakaskortilla.'],
+  ['SALES_WORK_CONTACT_LINKED', 'Yhteyshenkilö on valittu asiakasrekisteristä. Muuta tietoja asiakaskortilla.'],
+  ['SALES_WORK_CUSTOMER_REQUIRED', 'Anna asiakkaan tai yhteyshenkilön nimi.'],
+  ['SALES_WORK_EMAIL_INVALID', 'Tarkista sähköpostiosoite.'],
+  ['SALES_WORK_FIELD_TOO_LONG', 'Jokin kenttä on liian pitkä.'],
+  ['SALES_WORK_NOT_FOUND', 'Myyntityötä ei enää löydy. Päivitä näkymä.'],
   ['Ei käyttöoikeutta', 'Sinulla ei ole oikeutta tähän toimintoon.'],
 ];
 /** Plain-language text for a server refusal, or null when the message is not one of ours. */
 export function correctionError(message: string): string | null {
   return ERRORS.find(([code]) => message.includes(code))?.[1] ?? null;
+}
+
+/** Only a hand-added sales work without offers or a programme is deleted; anything else stays as history (the server also checks orders, contacts and files). */
+export function salesWorkDeleteBlock(l: { source?: string | null; mt_personal?: boolean | null; company_programme_id?: string | null }, offerCount: number): string | null {
+  if (l.mt_personal) return 'Henkilökohtaista muutosturvatapausta ei poisteta tästä.';
+  if (l.source !== 'manual') return 'Verkkolomakkeelta tullutta yhteydenottoa ei poisteta. Merkitse se tilaan ei jatkoon.';
+  if (l.company_programme_id) return 'Myyntityöllä on koulutusohjelma, joten sitä ei poisteta.';
+  if (offerCount > 0) return 'Myyntityöllä on tarjous. Poista tarjousluonnos ensin tai merkitse myyntityö tilaan ei jatkoon.';
+  return null;
 }

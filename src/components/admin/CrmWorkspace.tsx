@@ -3,6 +3,7 @@ import { WorkspaceAvatar } from './WorkspacePerson';
 import { LeadNextStep } from './CaseNextStep';
 import { CustomerFiles } from './CustomerFiles';
 import { SalesTaskMenu } from './SalesTaskMenu';
+import { SalesWorkActions } from './SalesWorkActions';
 import { CustomerLinkDialog } from './CustomerLinkDialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SalesCardHeader, IssueList, SourceMaterial, PromiseSuggestionPanel, useSalesCardFacts, cardTitle } from './SalesCardParts';
@@ -78,7 +79,7 @@ function LeadEditor({lead,leads,offers,tasks,team,me,onSaved,onRefresh}:{lead:Le
    setBusy(true);const {data,error}=await supabase.from('booking_requests').update({status,owner_id:owner==='none'?null:owner,service_key:service,notes:notes.trim()||null,deal_value:amount,sale_closed_at:status==='koulutukseen'?new Date(`${closed}T12:00:00+02:00`).toISOString():null,lost_reason:status==='ei jatkoon'?lost.trim()||null:null,handled_by:me.email}).eq('id',lead.id).select('id');setBusy(false);
    if(error||!data?.length)return toast.error('Tallennus epäonnistui.');clearDirty();toast.success('Asiakaskortti tallennettu');if(lead.owner_id!==(owner==='none'?null:owner)){const {error:notifyError}=await supabase.functions.invoke('crm-notify',{body:{lead_id:lead.id}});if(notifyError)toast.warning('Asiakas tallennettu; sähköposti-ilmoitusta ei voitu vahvistaa.');}onSaved();
  };
- const fieldNames:Record<string,string>={status:'Tila',notes:'Muistiinpanot',owner_id:'Vastuuhenkilö',service_key:'Palvelu',deal_value:'Kaupan arvo',sale_closed_at:'Kaupan päivämäärä',lost_reason:'Ei jatkoon -syy'};
+ const fieldNames:Record<string,string>={organization:'Asiakkaan nimi',name:'Yhteyshenkilö',email:'Sähköposti',phone:'Puhelin',status:'Tila',notes:'Muistiinpanot',owner_id:'Vastuuhenkilö',service_key:'Palvelu',deal_value:'Kaupan arvo',sale_closed_at:'Kaupan päivämäärä',lost_reason:'Ei jatkoon -syy'};
  const facts = useSalesCardFacts(lead, team); const d = facts.data;
  const tab = tabForTask(routeParams.get('tehtava'), routeParams.get('kortti'));
  // Switching tabs ends a fix link: its target lives on the original tab, so keeping it would report a false "not found".
@@ -90,7 +91,7 @@ function LeadEditor({lead,leads,offers,tasks,team,me,onSaved,onRefresh}:{lead:Le
  const fixIssue = d?.issues.find(i => issueTarget(i, d.facts)?.fieldId === fix.field);
  const fixTarget = fixIssue && d ? issueTarget(fixIssue, d.facts) : null;
  const goFix = (_: CardIssue, t: IssueTarget) => { const n = new URLSearchParams(routeParams); n.set('kortti', t.tab); n.set('korjaa', t.fieldId); n.delete('tehtava'); n.delete('tarjous'); setRouteParams(n); };
- return <><DialogHeader><DialogTitle className="pr-6 break-words">{cardTitle(lead, d)}</DialogTitle><DialogDescription className="break-all">{d?.contact?.name ?? lead.name} · {lead.email} · saapui {dateTime(lead.created_at)}</DialogDescription></DialogHeader>
+ return <><DialogHeader><DialogTitle className="flex items-start gap-2 pr-6 break-words"><span className="min-w-0 flex-1">{cardTitle(lead, d)}</span><SalesWorkActions lead={lead} offerCount={offers.filter(o=>o.lead_id===lead.id).length} onChanged={refresh} onDeleted={onSaved} /></DialogTitle><DialogDescription className="break-all">{d?.contact?.name ?? lead.name} · {lead.email} · saapui {dateTime(lead.created_at)}</DialogDescription></DialogHeader>
  {backCard?.startsWith('/admin/asiakkaat') && <Button asChild variant="ghost" size="sm"><Link to={backCard}>Takaisin asiakaskorttiin</Link></Button>}
  <div className="sticky -top-6 z-10 bg-background py-2"><LeadNextStep leadId={lead.id} person={id => team.find(t => t.id === id)?.email ?? 'Nimi ei saatavilla'} /></div>
  <SalesCardHeader lead={lead} data={d} team={team} />

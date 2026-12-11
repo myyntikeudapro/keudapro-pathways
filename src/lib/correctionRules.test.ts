@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actualUndoBlock, blockerRemoveBlock, correctionError, liveOffers, offerDeleteBlock, offerWithdrawBlock, participantRemoval, participantRestoreBlock } from './correctionRules';
+import { actualUndoBlock, blockerRemoveBlock, correctionError, liveOffers, offerDeleteBlock, offerWithdrawBlock, participantRemoval, participantRestoreBlock, salesWorkDeleteBlock } from './correctionRules';
 import { offerForecast, type Offer } from './salesOperations';
 import { caseNextStep } from './workspaceNextStep';
 
@@ -52,5 +52,14 @@ describe('correction rules', () => {
   it('server refusals are explained in plain language', () => {
     expect(correctionError('CRM_OFFER_ORDERED')).toContain('tilaus');
     expect(correctionError('something else')).toBeNull();
+  });
+  it('deletes only a hand-added sales work without offers or a programme', () => {
+    expect(salesWorkDeleteBlock({ source: 'manual' }, 0)).toBeNull();
+    expect(salesWorkDeleteBlock({ source: 'web' }, 0)).toContain('ei poisteta');
+    expect(salesWorkDeleteBlock({ source: null }, 0)).toContain('ei poisteta');
+    expect(salesWorkDeleteBlock({ source: 'manual' }, 1)).toContain('tarjous');
+    expect(salesWorkDeleteBlock({ source: 'manual', company_programme_id: 'x' }, 0)).toContain('koulutusohjelma');
+    expect(salesWorkDeleteBlock({ source: 'manual', mt_personal: true }, 0)).toContain('muutosturva');
+    expect(correctionError('SALES_WORK_HAS_HISTORY')).toContain('historiana');
   });
 });

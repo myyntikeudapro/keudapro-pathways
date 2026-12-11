@@ -5636,6 +5636,17 @@ export type Database = {
       }
       crm_one_line: { Args: { t: string }; Returns: string }
       crm_read_billing_plan: { Args: { p_order_id: string }; Returns: Json }
+      crm_sales_work_delete: { Args: { p_lead: string }; Returns: undefined }
+      crm_sales_work_update_basics: {
+        Args: {
+          p_contact_name: string
+          p_email: string
+          p_lead: string
+          p_organization: string
+          p_phone: string
+        }
+        Returns: undefined
+      }
       crm_save_billing_plan: {
         Args: {
           p_expected_version: number
