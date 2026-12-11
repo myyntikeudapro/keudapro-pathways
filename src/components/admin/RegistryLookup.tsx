@@ -4,7 +4,7 @@ import { AlertTriangle, Building2, Check, Loader2, RefreshCw } from 'lucide-reac
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { registryAddress, registryErrorText, registryByBusinessId, registryLookupTerm, searchRegistry, type RegistryCompany } from '@/lib/ytj';
+import { registryAddress, registryEmptyText, registryErrorText, REGISTRY_MANUAL_NOTE, registryByBusinessId, registryLookupTerm, searchRegistry, type RegistryCompany } from '@/lib/ytj';
 import type { OrganizationCandidate } from '@/lib/customerLink';
 import { shortDate, type Organization } from '@/lib/customerRegister';
 
@@ -40,7 +40,7 @@ export function RegistryResults({ query, known, selected, onPick, onPickExisting
     {q.isFetching && <p role="status" className="text-xs text-muted-foreground"><Loader2 className="mr-1 inline h-3 w-3 animate-spin" />Haetaan virallisesta rekisteristä…</p>}
     {q.isError && <p role="alert" className="text-xs text-destructive">{registryErrorText(q.error)}</p>}
     {q.isSuccess && (q.data.length === 0
-      ? <p className="text-xs text-muted-foreground">Ei osumia virallisessa rekisterissä. Kokeile Y-tunnusta tai yrityksen virallista nimeä.</p>
+      ? <p className="rounded-md border bg-muted/40 p-2 text-xs text-muted-foreground">{registryEmptyText(query)}</p>
       : <ul className="divide-y rounded-md border">{q.data.map(c => {
         const existing = known.find(k => k.business_id === c.businessId);
         const isSel = selected === c.businessId;
@@ -78,7 +78,7 @@ export function RegistryInfo({ organization: o, onSaved }: { organization: Organ
         <span>· YTJ tarkistettu {shortDate(o.registry_checked_at)}</span>
         {o.registry_website && <a className="text-primary underline" href={/^https?:/i.test(o.registry_website) ? o.registry_website : `https://${o.registry_website}`} target="_blank" rel="noopener noreferrer">{o.registry_website}</a>}
       </p>
-    </> : <p className="text-xs text-muted-foreground">{o.business_id ? 'Virallisia osoite- ja yritystietoja ei ole vielä haettu.' : 'Viralliset tiedot haetaan, kun asiakkaalle on tallennettu Y-tunnus.'}</p>}
-    {o.business_id && <Button type="button" variant="outline" size="sm" onClick={refresh} disabled={busy}>{busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}{o.registry_checked_at ? 'Päivitä YTJ-tiedot' : 'Hae viralliset tiedot (YTJ)'}</Button>}
+    </> : <p className="text-xs text-muted-foreground">{o.business_id ? REGISTRY_MANUAL_NOTE : 'Viralliset tiedot haetaan, kun asiakkaalle on tallennettu Y-tunnus.'}</p>}
+    {o.business_id && <Button type="button" variant="outline" size="sm" onClick={refresh} disabled={busy}>{busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}{o.registry_checked_at ? 'Päivitä YTJ-tiedot' : 'Tarkista yritysrekisteristä (PRH / YTJ)'}</Button>}
   </section>;
 }

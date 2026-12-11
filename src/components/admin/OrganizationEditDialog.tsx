@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { RegistryResults, useAutoLookup } from './RegistryLookup';
-import { registryByBusinessId, registryLookupTerm } from '@/lib/ytj';
+import { REGISTRY_MANUAL_NOTE, registryByBusinessId, registryLookupTerm } from '@/lib/ytj';
 import { findOrganizations, normalizeBusinessId } from '@/lib/customerLink';
 import { Building2, Loader2, Save, Search } from 'lucide-react';
 import { toast } from 'sonner';
@@ -43,7 +43,7 @@ function OrganizationForm({ organization: o, locked, focus, team, me, onSaved, o
     setBusy(true); setError(''); setExisting(null);
     try {
       if (o) { await updateOrganization(o.id, o.updated_at, f); if (normalizeBusinessId(f.businessId) && normalizeBusinessId(f.businessId) !== o.business_id) await registryByBusinessId(f.businessId, o.id).catch(() => undefined); toast.success('Asiakkaan tiedot tallennettu.'); onSaved(o.id); }
-      else { const r = await createOrganization(f, c, key); await registryByBusinessId(f.businessId, r.organization_id).catch(() => toast.warning('Virallisia osoitetietoja ei saatu tallennettua. Päivitä ne asiakaskortilta.')); toast.success(r.contact_id ? 'Asiakas ja yhteyshenkilö lisätty.' : 'Asiakas lisätty.'); onSaved(r.organization_id); }
+      else { const r = await createOrganization(f, c, key); await registryByBusinessId(f.businessId, r.organization_id).catch(e => (e as Error).message === 'NOT_FOUND' ? toast.info(`Asiakasta ei ole kaupparekisterissä. ${REGISTRY_MANUAL_NOTE}`) : toast.warning('Virallisia osoitetietoja ei saatu tallennettua. Päivitä ne asiakaskortilta.')); toast.success(r.contact_id ? 'Asiakas ja yhteyshenkilö lisätty.' : 'Asiakas lisätty.'); onSaved(r.organization_id); }
     } catch (e) { setError(registerErrorText(e)); setExisting(existingId(e)); }
     finally { setBusy(false); }
   };
