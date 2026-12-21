@@ -81,6 +81,8 @@ describe('Netvisor step 1: read-only test company', () => {
   it('tells staff in plain words what the check found', () => {
     expect(netvisorCheckText({ ok: false, error: 'NETVISOR_CREDENTIALS_MISSING', missing: ['a', 'b', 'c', 'd'] })).toEqual({ ok: false, text: 'Testitunnuksia ei ole vielä tallennettu (4 puuttuu). Yhteyttä ei yritetty.' });
     expect(netvisorCheckText({ ok: false, httpStatus: 401, error: 'AUTHENTICATION_FAILED :: Integraatioavaimet eivät kelpaa.' }).text).toContain('testiympäristössä');
+    expect(netvisorCheckText({ ok: false, error: 'NETVISOR_READ_HTTP_401' }).text).toBe(netvisorCheckText({ ok: false, httpStatus: 401, error: 'AUTHENTICATION_FAILED :: Integraatioavaimet eivät kelpaa.' }).text);
+    expect(netvisorCheckText({ ok: false, error: 'NETVISOR_READ_HTTP_403' }).text).toContain('lukuoikeutta');
     expect(netvisorCheckText({ ok: true, customerCount: 3 }).text).toBe('Yhteys testiyritykseen toimii. Asiakkaita rekisterissä: 3.');
     expect(netvisorCheckText({ ok: true, invoice: { number: '2', netvisorKey: '4', status: 'Unsent', amountCents: 125500, reference: '10016', dueDate: '2026-11-10', payer: 'TESTI-KEUDAPRO-01' } }).text).toContain('1\u00a0255,00 €');
   });
