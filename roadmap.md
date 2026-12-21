@@ -228,3 +228,8 @@
 ## Tuotteiden luonti pysäytetty (21.12.2026)
 - [x] Tietokanta hylkää uudet tuotteet ja uudet numerot kaikista kohdista (lisäys, CSV, kopio, tarjouksen aihio, Äly-ohjelmien aloitusryhmä); näkymien lisäystoiminnot pois käytöstä
 - [ ] Odottaa käyttäjältä: vahvistettu täsmäytyslista. Sen jälkeen tuonti olemassa olevilla Severa-koodeilla, enintään kuusi uutta numeroa, väliaikaisten numeroiden korvaus ja pysäytyksen purku
+
+## Asiakasrekisterin tuonti Severasta (21.12.2026)
+- [x] Vaihe A: aineistot ja nykyinen rekisteri tarkistettu, yhteenveto ja suositus annettu; mitään ei tuotu eikä muutettu
+- [ ] Vaihe B: tuontityökalu (esikatselu, yksiköt, Severa-numerot, erät) synteettisellä aineistolla erillisessä testitietokannassa — odottaa käyttäjän hyväksyntää
+- [ ] Vaihe C: varsinainen tuonti — odottaa erillistä hyväksyntää; avoinna asiakasvastaavat Heidi Leskinen ja Teemu Pohjonen sekä 15 tarkistettavaa Y-tunnusta
