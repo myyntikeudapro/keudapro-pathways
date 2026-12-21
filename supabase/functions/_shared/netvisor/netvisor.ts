@@ -37,11 +37,13 @@ export function assertNetvisorReadEndpoint(endpoint: string) {
 
 export function readNetvisorReadConfig(env: (k: string) => string | undefined, transport: typeof fetch): { cfg: NetvisorReadConfig | null; missing: string[] } {
   const names = ['NETVISOR_CUSTOMER_ID', 'NETVISOR_CUSTOMER_KEY', 'NETVISOR_PARTNER_ID', 'NETVISOR_PARTNER_KEY'];
-  const missing = names.filter(n => !env(n));
+  // Pasted credentials often carry a trailing space or line break, which would break the MAC.
+  const read = (n: string) => env(n)?.trim();
+  const missing = names.filter(n => !read(n));
   if (missing.length) return { cfg: null, missing };
-  const [customerId, customerKey, partnerId, partnerKey] = names.map(n => env(n));
+  const [customerId, customerKey, partnerId, partnerKey] = names.map(read);
   if (!customerId || !customerKey || !partnerId || !partnerKey) return { cfg: null, missing: names };
-  return { cfg: { sender: env('NETVISOR_SENDER') || 'KeudaPRO-testi', customerId, customerKey, partnerId, partnerKey, fetch: transport }, missing: [] };
+  return { cfg: { sender: env('NETVISOR_SENDER')?.trim() || 'KeudaPRO-testi', customerId, customerKey, partnerId, partnerKey, fetch: transport }, missing: [] };
 }
 
 /** Server-only GET; structured callers never return raw XML to the browser. */
