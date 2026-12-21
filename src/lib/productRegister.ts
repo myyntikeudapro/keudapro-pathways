@@ -4,6 +4,7 @@
 import { PRODUCT_STATUS } from './catalog';
 import { emptyPricing, pricingForm, pricingValue, pricingErrors, type PricingEstimate, type PricingForm } from './productPricing';
 import { quoteInSource } from './offerImport';
+import { productCodeError } from './productClassification';
 
 export const PRODUCT_AREAS: [string, string][] = [['aly', 'Äly'], ['osaaminen', 'Osaaminen'], ['noste', 'Noste'], ['kasvu', 'Kasvu'], ['muutosturva', 'Muutosturva'], ['hub', 'Hub'], ['muu', 'Muu']];
 export const areaLabel = (key: string) => PRODUCT_AREAS.find(([k]) => k === key)?.[1] ?? key;
@@ -126,7 +127,7 @@ export function productErrors(f: ProductForm): [keyof ProductForm, string][] {
   (['duration_text', 'delivery_mode', 'price_text'] as const).forEach(k => { if (f[k].trim().length > 200) e.push([k, 'Kentän enimmäispituus on 200 merkkiä']); });
   const path = f.public_path.trim();
   if (path && (path.length > 300 || !PATH.test(path))) e.push(['public_path', 'Verkkosivun osoite alkaa merkillä / (esim. /osaaminen) tai https://']);
-  if (f.netvisor_product_code.trim().length > 50) e.push(['netvisor_product_code', 'Netvisorin tuotekoodi on enintään 50 merkkiä']);
+  if (productCodeError(f.netvisor_product_code)) e.push(['netvisor_product_code', productCodeError(f.netvisor_product_code)!]);
   for (const issue of pricingErrors(f.pricing)) e.push(['pricing', issue.label]);
   return e;
 }
@@ -141,7 +142,8 @@ export const formFields = (f: ProductForm) => ({
 
 const ERRORS: [string, string][] = [
   ['CAT_PRODUCT_PRICING', 'Hinnan tai kannattavuusarvion arvo ei kelpaa. Tarkista summat, prosentit ja osallistujamäärät.'],
-  ['CAT_PRODUCT_NETVISOR_CODE', 'Julkaistulla tuotteella, jonka laskuttaja on KeudaPRO Oy, pitää olla Netvisorin tuotekoodi. Lisää koodi tuotteen tietoihin.'],
+  ['CAT_PRODUCT_CODE_RANGE', 'Tuotekoodiksi voi kirjata vain Severassa jo olevan koodin 1–601. Jätä kenttä tyhjäksi, niin tuote saa seuraavan vapaan numeron.'],
+  ['CAT_PRODUCT_CODE_TAKEN', 'Tuotekoodi on jo toisella tuotteella. Tarkista koodi Severasta.'],
   ['CAT_PRODUCT_CLASS', 'Luokittelun arvo ei kelpaa. Päivitä sivu ja valitse arvo listasta.'],
   ['CAT_PRODUCT_DENIED', 'Sinulla ei ole oikeutta muokata tuoteluetteloa.'],
   ['CAT_PRODUCT_RPC_REQUIRED', 'Tätä tietoa muutetaan vain tuoteluettelon toiminnoilla.'],

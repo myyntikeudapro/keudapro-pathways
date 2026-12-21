@@ -83,13 +83,13 @@ async function fileText(file: File): Promise<string> {
 type RowState = 'odottaa' | 'tallennettu' | string;
 
 /** CSV import: the rows are shown for review first and saved as drafts through cat_product_create; rows with errors are left out. */
-export function ProductCsvDialog({ open, onOpenChange, lists, existingNames }: { open: boolean; onOpenChange: (o: boolean) => void; lists: ProductLists; existingNames: string[] }) {
+export function ProductCsvDialog({ open, onOpenChange, lists, existingNames, existingCodes }: { open: boolean; onOpenChange: (o: boolean) => void; lists: ProductLists; existingNames: string[]; existingCodes: string[] }) {
   const qc = useQueryClient();
   const [text, setText] = useState(''); const [busy, setBusy] = useState(false); const [fileError, setFileError] = useState('');
   const [states, setStates] = useState<Record<number, RowState>>({});
   // Names are frozen while this dialog is open, so rows saved in this run are not re-reported as duplicates.
-  const [names] = useState(existingNames);
-  const parsed = useMemo(() => (text.trim() ? csvProducts(text, lists, PRODUCT_AREAS, names) : null), [text, lists, names]);
+  const [names] = useState(existingNames); const [codes] = useState(existingCodes);
+  const parsed = useMemo(() => (text.trim() ? csvProducts(text, lists, PRODUCT_AREAS, names, codes) : null), [text, lists, names, codes]);
   // One id per row and text: pressing the button again after a failure saves each row at most once.
   const ids = useMemo(() => new Map((parsed?.rows ?? []).map(r => [r.line, crypto.randomUUID()])), [parsed]);
   const ok = parsed?.rows.filter(r => !r.errors.length) ?? [];

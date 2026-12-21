@@ -126,7 +126,6 @@ export function ProductRegister({ d, act, me }: { d: CatalogData; act: CatalogAc
               {p.price_text ? ` · ${p.price_text}` : ''}
               {' · Vastuu: '}{personLabel(team, p.sales_owner_id)}
               {p.invoicer ? ` · Laskuttaa: ${choiceLabel(INVOICERS, p.invoicer)}` : ''}
-              {p.netvisor_product_code ? ` · Netvisor ${p.netvisor_product_code}` : ''}
               {p.public_path && <> · <a className="inline-flex items-center gap-0.5 underline" href={p.public_path} target="_blank" rel="noreferrer">{p.public_path}<ExternalLink className="h-3 w-3" aria-hidden /></a></>}
             </p>
             <p className="break-words text-xs font-medium text-keuda-navy-section">{pricingSummary(p.pricing_estimate)}</p>
@@ -140,7 +139,7 @@ export function ProductRegister({ d, act, me }: { d: CatalogData; act: CatalogAc
     </Card>
 
     <ProductAddDialog open={adding} onOpenChange={setAdding} team={team} me={me} onCreated={id => { void qc.invalidateQueries({ queryKey: ['cat_admin'] }); set({ tuote: id, arkisto: null, tila: null, palvelu: null, haku: null, kategoria: null, karki: null }); }} />
-    {tool === 'csv' && <ProductCsvDialog open onOpenChange={o => { if (!o) setTool(null); }} lists={lists} existingNames={d.products.map(p => p.name)} />}
+    {tool === 'csv' && <ProductCsvDialog open onOpenChange={o => { if (!o) setTool(null); }} lists={lists} existingNames={d.products.map(p => p.name)} existingCodes={d.products.flatMap(p => (p.product_code ? [p.product_code] : []))} />}
     {tool === 'lists' && <ProductListsDialog open onOpenChange={o => { if (!o) setTool(null); }} lists={lists} />}
     <ReviewDialog product={reviewing} onClose={() => setReviewing(null)} act={act} />
     {open && <ProductCardDialog product={open} d={d} team={team} act={act} now={now} onClose={() => set({ tuote: null })} onReview={() => setReviewing(open)} />}

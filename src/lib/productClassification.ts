@@ -23,9 +23,18 @@ export function listOptions<T extends ListRow>(rows: T[], current?: string | nul
   return [[NONE, empty], ...sortList(rows).filter(r => r.active || r.id === current).map(r => [r.id, r.active ? label(r) : `${label(r)} (poistettu käytöstä)`] as [string, string])];
 }
 
-/** Why a product cannot be published, or null. Mirrors cat_product_class_guard. */
-export const publishGap = (p: { invoicer?: string | null; netvisor_product_code?: string | null }) =>
-  (p.invoicer === 'keudapro' && !(p.netvisor_product_code ?? '').trim() ? 'Julkaisu vaatii Netvisorin tuotekoodin, kun laskuttaja on KeudaPRO Oy.' : null);
+/** Severa and Netvisor already use product codes 1–601; the workspace numbers new products from here. */
+export const FIRST_NEW_PRODUCT_CODE = 602;
+/**
+ * Why a typed product code is refused, or null. Mirrors cat_product_class_guard: staff may type only a code
+ * the product already has in Severa (1–601); an empty value means the next free number from 602.
+ */
+export const productCodeError = (value: string | null | undefined) => {
+  const v = (value ?? '').trim();
+  if (!v) return null;
+  return /^\d{1,3}$/.test(v) && Number(v) >= 1 && Number(v) < FIRST_NEW_PRODUCT_CODE ? null
+    : `Tuotekoodiksi voi kirjata vain Severassa jo olevan koodin 1–${FIRST_NEW_PRODUCT_CODE - 1}. Jätä tyhjäksi, niin tuote saa seuraavan vapaan numeron.`;
+};
 
 // ---- open sales: only what KeudaPRO Oy invoices ----
 export type ProductRef = { id: string; invoicer?: string | null; category_id?: string | null };
@@ -82,7 +91,7 @@ export function parseCsv(text: string): string[][] {
 
 export const CSV_COLUMNS: [string, string][] = [
   ['name', 'Nimi'], ['service_key', 'Palvelualue'], ['category', 'Kategoria'], ['focus', 'Kärki'], ['delivery_type', 'Toteutustyyppi'],
-  ['production_model', 'Tuotantomalli'], ['invoicer', 'Laskuttaja'], ['netvisor_product_code', 'Netvisor-tuotekoodi'],
+  ['production_model', 'Tuotantomalli'], ['invoicer', 'Laskuttaja'], ['netvisor_product_code', 'Tuotekoodi'],
   ['description', 'Kuvaus'], ['target_group', 'Kohderyhmä'], ['duration_text', 'Kesto'], ['delivery_mode', 'Toteutustapa'], ['price_text', 'Hintatieto'],
 ];
 export const CSV_MAX_ROWS = 300;
@@ -93,15 +102,17 @@ const pick = (list: [string, string][], value: string) => list.find(([k, l]) => 
 /**
  * Maps CSV rows to product drafts. Columns are recognised by their header name; only "Nimi" and
  * "Palvelualue" are required. A value that does not match a list is an error on that row, never a guess,
- * and a name already in the register is refused so an import cannot create duplicates.
+ * and a name already in the register is refused so an import cannot create duplicates. The code column takes
+ * only an existing Severa code (1–601) that no other product has; without it the product is numbered from 602.
  */
-export function csvProducts(text: string, lists: ProductLists, areas: [string, string][], existingNames: string[]): { rows: CsvProduct[]; error: string | null } {
+export function csvProducts(text: string, lists: ProductLists, areas: [string, string][], existingNames: string[], existingCodes: string[] = []): { rows: CsvProduct[]; error: string | null } {
   const table = parseCsv(text);
   if (table.length < 2) return { rows: [], error: 'Tiedostossa pitää olla otsikkorivi ja vähintään yksi tuoterivi.' };
   const header = table[0].map(h => CSV_COLUMNS.find(([k, l]) => norm(l) === norm(h) || norm(k) === norm(h))?.[0] ?? null);
   if (!header.includes('name')) return { rows: [], error: 'Otsikkoriviltä puuttuu sarake Nimi.' };
   if (table.length - 1 > CSV_MAX_ROWS) return { rows: [], error: `Tiedostossa on yli ${CSV_MAX_ROWS} riviä. Jaa tuonti pienempiin osiin.` };
   const taken = new Set(existingNames.map(norm));
+  const codes = new Set(existingCodes);
   const rows = table.slice(1).map((cells, i): CsvProduct => {
     const get = (key: string) => { const at = header.indexOf(key); return at < 0 ? '' : cells[at] ?? ''; };
     const errors: string[] = []; const fields: Record<string, string | null> = {};
@@ -124,7 +135,8 @@ export function csvProducts(text: string, lists: ProductLists, areas: [string, s
     choice('production_model', 'production_model', PRODUCTION_MODELS, 'Tuotantomalli');
     choice('invoicer', 'invoicer', INVOICERS, 'Laskuttaja');
     const code = get('netvisor_product_code');
-    if (code.length > 50) errors.push('Netvisor-tuotekoodi on enintään 50 merkkiä'); else if (code) fields.netvisor_product_code = code;
+    if (productCodeError(code)) errors.push(productCodeError(code)!);
+    else if (code) { const n = String(Number(code)); if (codes.has(n)) errors.push(`Tuotekoodi ${n} on jo toisella tuotteella`); else { codes.add(n); fields.netvisor_product_code = n; } }
     for (const [key, max] of [['description', 4000], ['target_group', 500], ['duration_text', 200], ['delivery_mode', 200], ['price_text', 200]] as const) {
       const v = get(key); if (!v) continue;
       if (v.length > max) errors.push(`${CSV_COLUMNS.find(([k]) => k === key)![1]} on liian pitkä (enintään ${max} merkkiä)`); else fields[key] = v;

@@ -17,7 +17,7 @@ import { pricingErrors } from '@/lib/productPricing';
 import { CatalogOfferings } from './CatalogOfferings';
 import { OfferHistoryList } from './OfferProduct';
 import { catalogDb as db, personLabel, useProductLists, type CatalogAct, type CatalogData } from './catalogData';
-import { DELIVERY_TYPES, INVOICERS, NONE, PRODUCTION_MODELS, focusLabel, listOptions, publishGap, type FocusArea } from '@/lib/productClassification';
+import { DELIVERY_TYPES, INVOICERS, NONE, PRODUCTION_MODELS, focusLabel, listOptions, type FocusArea } from '@/lib/productClassification';
 import { PRODUCT_STATUS, catalogPath } from '@/lib/catalog';
 import { money, type TeamMember } from '@/lib/crm';
 import { DOCUMENT_ACCEPT, MAX_DOCUMENT_BYTES, documentKind, documentText } from '@/lib/documentText';
@@ -85,10 +85,10 @@ function ProductFields({ form, set, team, proposal, disabled }: { form: ProductF
       {pickOne('production_model', 'Tuotantomalli', fixed(PRODUCTION_MODELS))}
       {pickOne('invoicer', 'Laskuttaja', fixed(INVOICERS))}
       <div className="space-y-1">
-        <Label htmlFor={fieldId('netvisor_product_code')}>Netvisorin tuotekoodi{form.invoicer === 'keudapro' ? ' (pakollinen julkaistaessa)' : ''}</Label>
-        <Input id={fieldId('netvisor_product_code')} maxLength={50} value={form.netvisor_product_code} disabled={disabled} placeholder="Sama koodi kuin Severassa" onChange={e => set({ netvisor_product_code: e.target.value })} />
+        <Label htmlFor={fieldId('netvisor_product_code')}>Tuotekoodi Severassa (1–601)</Label>
+        <Input id={fieldId('netvisor_product_code')} inputMode="numeric" maxLength={3} value={form.netvisor_product_code} disabled={disabled} placeholder="Tyhjä = uusi numero 602 alkaen" onChange={e => set({ netvisor_product_code: e.target.value })} />
       </div>
-      <p className="text-xs text-muted-foreground sm:col-span-2">Kentät ovat valinnaisia. Netvisorin tuotekoodi vaaditaan vasta, kun KeudaPRO Oy:n laskuttama tuote julkaistaan.</p>
+      <p className="text-xs text-muted-foreground sm:col-span-2">Kentät ovat valinnaisia. Tuotteella on yksi tuotekoodi, jota käytetään myös Netvisorissa: kirjaa Severassa jo oleva koodi tai jätä kenttä tyhjäksi, niin tuote saa seuraavan vapaan numeron.</p>
     </fieldset>
     <div className="sm:col-span-2"><ProductPricingFields form={form.pricing} set={pricing => set({ pricing })} disabled={disabled} /></div>
   </div>;
@@ -270,10 +270,9 @@ export function ProductCardDialog({ product, d, team, act, now, onClose, onRevie
         <section aria-labelledby="tuote-julkaisu" className="space-y-2 rounded-lg border p-3">
           <h3 id="tuote-julkaisu" className="text-sm font-semibold">Julkaisu kurssisivulla</h3>
           {archived ? <p className="text-sm text-muted-foreground">Arkistoitu tuote ei näy kurssisivulla.</p> : <div className="grid items-end gap-2 sm:grid-cols-[12rem_1fr]">
-            <Choice label="Julkaisutila" value={product.status} onChange={v => { if (v === 'julkaistu' && publishGap(product)) { toast.error(publishGap(product)!); return; } act.mutate(() => db.from('cat_products').update({ status: v }).eq('id', product.id)); }} options={PRODUCT_STATUS.filter(([k]) => k !== 'arkistoitu')} />
+            <Choice label="Julkaisutila" value={product.status} onChange={v => { act.mutate(() => db.from('cat_products').update({ status: v }).eq('id', product.id)); }} options={PRODUCT_STATUS.filter(([k]) => k !== 'arkistoitu')} />
             <a className="text-sm underline" href={`${catalogPath(product.slug)}${product.status === 'julkaistu' ? '' : '?esikatselu=1'}`} target="_blank" rel="noreferrer">{product.status === 'julkaistu' ? catalogPath(product.slug) : 'Esikatsele kurssisivua'}</a>
           </div>}
-          {!archived && product.status !== 'julkaistu' && publishGap(product) && <p className="text-xs text-amber-800">{publishGap(product)} Lisää koodi kohtaan Luokittelu ja laskutus ja tallenna.</p>}
           <p className="text-xs text-muted-foreground">Hintaversiot: {prices.map(v => `v${v.version_no} ${money(v.unit_price)}${v.locked_at ? ' (lukittu)' : ''}`).join(', ') || 'ei vielä – hinta syntyy ensimmäisestä koulutuskerrasta'}</p>
         </section>
         <section aria-labelledby="tuote-toteutukset" className="space-y-2 rounded-lg border p-3">

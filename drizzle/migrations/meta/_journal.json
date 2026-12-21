@@ -673,6 +673,13 @@
       "when": 1797860441376,
       "tag": "0095_product_register_classification",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1797861297476,
+      "tag": "0096_product_code_single_number",
+      "breakpoints": true
     }
   ]
 }
