@@ -24,6 +24,11 @@ describe('Netvisor step 1: read-only test company', () => {
   it('matches an independent ISO-8859-15 HMAC vector', async () => {
     expect(await hmacHex('TestiÄ&Avain€', 'Jyväskylä €')).toBe('c4750f1f49a31b635944d1b69314c8e67e574f1e35ae36fd538f74cda9b62834');
   });
+  it('reproduces the example signature in Netvisor\'s own authentication guide', async () => {
+    const key = '7CD680E89E880553358BC07CD28B0EE2&7F94228D149A96B2F25E3EDAD55096E1';
+    const msg = `https://isvapi.netvisor.fi/accounting.nv&ClientName&Integration user identifier&2026-10-20 18:00:00.000&FI&1967543-8&123456&1792519200&${key}`;
+    expect(await hmacHex(key, msg)).toBe('4e906334b43c7b9184f782cb0d561e316f059ecdc161305db80470f355e221d6');
+  });
   it('rejects characters the signature encoding cannot carry', () => {
     expect([...encodeLatin9('ä€')]).toEqual([228, 164]);
     expect(() => encodeLatin9('😀')).toThrow('NETVISOR_MAC_UNSUPPORTED_CHARACTER');
@@ -75,6 +80,7 @@ describe('Netvisor step 1: read-only test company', () => {
   });
   it('tells staff in plain words what the check found', () => {
     expect(netvisorCheckText({ ok: false, error: 'NETVISOR_CREDENTIALS_MISSING', missing: ['a', 'b', 'c', 'd'] })).toEqual({ ok: false, text: 'Testitunnuksia ei ole vielä tallennettu (4 puuttuu). Yhteyttä ei yritetty.' });
+    expect(netvisorCheckText({ ok: false, httpStatus: 401, error: 'AUTHENTICATION_FAILED :: Integraatioavaimet eivät kelpaa.' }).text).toContain('testiympäristössä');
     expect(netvisorCheckText({ ok: true, customerCount: 3 }).text).toBe('Yhteys testiyritykseen toimii. Asiakkaita rekisterissä: 3.');
     expect(netvisorCheckText({ ok: true, invoice: { number: '2', netvisorKey: '4', status: 'Unsent', amountCents: 125500, reference: '10016', dueDate: '2026-11-10', payer: 'TESTI-KEUDAPRO-01' } }).text).toContain('1\u00a0255,00 €');
   });

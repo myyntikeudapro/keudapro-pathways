@@ -15,6 +15,8 @@ export function netvisorCheckText(r: NetvisorCheckResult): { ok: boolean; text: 
   if (e === 'NETVISOR_INVOICE_NOT_UNIQUE') return { ok: false, text: 'Testilaskun numerolla löytyi useita laskuja. Tarkista testiyritys Netvisorissa.' };
   if (e === 'NETVISOR_SYNTHETIC_SCOPE_REQUIRED') return { ok: false, text: 'Lasku 2 ei ole enää keksityn testiasiakkaan lasku, joten sitä ei näytetä.' };
   if (e === 'NETVISOR_CONNECTION_ERROR') return { ok: false, text: 'Netvisorin testipalveluun ei saatu yhteyttä. Yritä hetken kuluttua uudelleen.' };
+  // Netvisor's error guide: this message means the user identifier or the partner identifier is unknown or inactive in the environment called.
+  if (/Integraatioavaimet|Integration keys|Integraatiokumppania/i.test(e)) return { ok: false, text: 'Netvisorin testiympäristö ei tunnista tallennettuja tunnuksia. Työtilan allekirjoitus vastaa Netvisorin ohjetta, joten tarkista itse tunnukset: 1) käyttäjätunniste ja -avain on luotu testiympäristössä testiyritykselle 4715299-2 (ei tuotannon Netvisorissa) ja ne ovat voimassa, 2) kumppanitunniste ja -avain ovat Netvisorin sähköpostilla toimittamat testiympäristön tunnukset, 3) tunniste ja avain eivät ole vaihtaneet paikkaa. Netvisorin kirjautumissalasanan vaihto ei vaikuta näihin.' };
   if (e.startsWith('NETVISOR_READ_HTTP_') || r.httpStatus === 401 || r.httpStatus === 403 || /AUTHENTICATION/i.test(e)) return { ok: false, text: `Netvisor hylkäsi pyynnön${e ? ` (${e})` : ''}. Tarkista testitunnukset ja rajapinnan lukuoikeudet.` };
   return { ok: false, text: `Luku ei onnistunut${e ? ` (${e})` : ''}.` };
 }
