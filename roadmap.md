@@ -220,3 +220,7 @@
 ## Tuoteluettelon tiedostovienti (21.12.2026)
 - [x] Kaikki tai nykyiset suodattimet, PDF/Excel/CSV ja erillinen lataus
 - [x] 9 sääntötestiä; selaimesta rajattu CSV (1 tuote), Excel ja PDF (25 tuotetta), tiedostosisällöt ja PDF:n kaikki 5 sivua sekä puhelinnäkymä tarkistettu. Ei tuotetietojen muutoksia.
+
+## Tuoteluettelon siivous (21.12.2026)
+- [x] Käyttäjän vahvistama rajaus: poistettu 25 riippuvuudetonta verkkosivutuotetta ja perustettu seitsemän tarjousnimistä tuoteluonnosta (627–633); ei hinta-, Severa- tai tarjouskytkentöjä
+- [x] Tietokannassa ja kirjautuneessa selaimessa seitsemän tuotetta, viennissä määrä 7; projektien, tarjousten ja tilausten sisältötiivisteet muuttumattomat
