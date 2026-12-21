@@ -10,7 +10,7 @@ const offer = (lead_id: string, o: Partial<{ status: string; amount: number; pro
 describe('salesKpis', () => {
   it('avoin myynti laskee vain avoimet ja kertoo puuttuvat arvot', () => {
     const r = salesKpis({ now, tasks: [], offers: [], leads: [lead('a', { deal_value: 900 }), lead('b'), lead('c', { status: 'koulutukseen', deal_value: 5000 }), lead('d', { status: 'ei jatkoon', deal_value: 100 })] });
-    expect(r.open).toEqual({ count: 2, value: 900, missingValues: 1 });
+    expect(r.open).toEqual({ count: 2, value: 900, missingValues: 1, outside: 0 });
   });
   it('ennuste painottaa vain tämän kuun avoimet tarjoukset todennäköisyydellä', () => {
     const r = salesKpis({ now, tasks: [], leads: [lead('a'), lead('z', { status: 'ei jatkoon' })], offers: [
@@ -53,5 +53,9 @@ describe('filterByOwner', () => {
     expect(r.attention.awaitingHandoff).toBe(2);
     expect(r.attention.total).toBe(2);
     expect(salesKpis({ now, offers: [], tasks: [], leads }).attention.awaitingHandoff).toBe(0);
+  });
+  it('leaves sales work invoiced by Keuda kuntayhtymä out of the open-sales sum but keeps it in the count', () => {
+    const r = salesKpis({ now, tasks: [], offers: [], outsideLeadIds: new Set(['b']), leads: [lead('a', { deal_value: 900 }), lead('b', { deal_value: 5000 }), lead('c')] });
+    expect(r.open).toEqual({ count: 3, value: 900, missingValues: 1, outside: 1 });
   });
 });

@@ -127,6 +127,7 @@ export type Database = {
           sale_closed_at: string | null
           service_key: string | null
           session_id: string | null
+          severa_number: string | null
           source: string | null
           status: string
           training_model: string | null
@@ -165,6 +166,7 @@ export type Database = {
           sale_closed_at?: string | null
           service_key?: string | null
           session_id?: string | null
+          severa_number?: string | null
           source?: string | null
           status?: string
           training_model?: string | null
@@ -202,6 +204,7 @@ export type Database = {
           sale_closed_at?: string | null
           service_key?: string | null
           session_id?: string | null
+          severa_number?: string | null
           source?: string | null
           status?: string
           training_model?: string | null
@@ -262,6 +265,65 @@ export type Database = {
           page_slug?: string
           sort_order?: number
           updated_at?: string
+        }
+        Relationships: []
+      }
+      cat_categories: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          name: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      cat_focus_areas: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          name: string
+          sort_order: number
+          updated_at: string
+          year: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name: string
+          sort_order?: number
+          updated_at?: string
+          year?: number | null
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name?: string
+          sort_order?: number
+          updated_at?: string
+          year?: number | null
         }
         Relationships: []
       }
@@ -479,16 +541,23 @@ export type Database = {
         Row: {
           archived_at: string | null
           archived_by: string | null
+          category_id: string | null
           copied_from_id: string | null
           created_at: string
           delivery_mode: string | null
+          delivery_type: string | null
           description: string
           duration_text: string | null
+          focus_area_id: string | null
           id: string
+          invoicer: string | null
           listing_kind: string
           name: string
+          netvisor_product_code: string | null
           price_text: string | null
           pricing_estimate: Json | null
+          product_code: string | null
+          production_model: string | null
           production_owner_id: string
           public_path: string | null
           published_at: string | null
@@ -510,16 +579,23 @@ export type Database = {
         Insert: {
           archived_at?: string | null
           archived_by?: string | null
+          category_id?: string | null
           copied_from_id?: string | null
           created_at?: string
           delivery_mode?: string | null
+          delivery_type?: string | null
           description?: string
           duration_text?: string | null
+          focus_area_id?: string | null
           id?: string
+          invoicer?: string | null
           listing_kind?: string
           name: string
+          netvisor_product_code?: string | null
           price_text?: string | null
           pricing_estimate?: Json | null
+          product_code?: string | null
+          production_model?: string | null
           production_owner_id: string
           public_path?: string | null
           published_at?: string | null
@@ -540,16 +616,23 @@ export type Database = {
         Update: {
           archived_at?: string | null
           archived_by?: string | null
+          category_id?: string | null
           copied_from_id?: string | null
           created_at?: string
           delivery_mode?: string | null
+          delivery_type?: string | null
           description?: string
           duration_text?: string | null
+          focus_area_id?: string | null
           id?: string
+          invoicer?: string | null
           listing_kind?: string
           name?: string
+          netvisor_product_code?: string | null
           price_text?: string | null
           pricing_estimate?: Json | null
+          product_code?: string | null
+          production_model?: string | null
           production_owner_id?: string
           public_path?: string | null
           published_at?: string | null
@@ -569,10 +652,24 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "cat_products_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "cat_categories"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "cat_products_copied_from_id_fkey"
             columns: ["copied_from_id"]
             isOneToOne: false
             referencedRelation: "cat_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cat_products_focus_area_id_fkey"
+            columns: ["focus_area_id"]
+            isOneToOne: false
+            referencedRelation: "cat_focus_areas"
             referencedColumns: ["id"]
           },
           {
@@ -1034,6 +1131,37 @@ export type Database = {
             referencedColumns: ["order_id"]
           },
         ]
+      }
+      crm_billing_line_types: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          name: string
+          netvisor_product_code: string | null
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name: string
+          netvisor_product_code?: string | null
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          name?: string
+          netvisor_product_code?: string | null
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
       }
       crm_billing_ops: {
         Row: {
@@ -1909,6 +2037,7 @@ export type Database = {
           description: string
           id: string
           line_no: number
+          line_type_id: string | null
           order_id: string
           quantity: number
           unit_price: number
@@ -1919,6 +2048,7 @@ export type Database = {
           description: string
           id?: string
           line_no: number
+          line_type_id?: string | null
           order_id: string
           quantity: number
           unit_price: number
@@ -1928,11 +2058,19 @@ export type Database = {
           description?: string
           id?: string
           line_no?: number
+          line_type_id?: string | null
           order_id?: string
           quantity?: number
           unit_price?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "crm_order_lines_line_type_id_fkey"
+            columns: ["line_type_id"]
+            isOneToOne: false
+            referencedRelation: "crm_billing_line_types"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "crm_order_lines_order_id_fkey"
             columns: ["order_id"]
@@ -1967,6 +2105,7 @@ export type Database = {
           organization_id: string
           owner_id: string
           payment_terms: string
+          product_id: string | null
           service_key: string
           source_offer_version_id: string | null
           starts_on: string
@@ -2001,6 +2140,7 @@ export type Database = {
           organization_id: string
           owner_id: string
           payment_terms: string
+          product_id?: string | null
           service_key: string
           source_offer_version_id?: string | null
           starts_on: string
@@ -2034,6 +2174,7 @@ export type Database = {
           organization_id?: string
           owner_id?: string
           payment_terms?: string
+          product_id?: string | null
           service_key?: string
           source_offer_version_id?: string | null
           starts_on?: string
@@ -2080,6 +2221,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "crm_orders_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "cat_products"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "crm_orders_source_offer_version_id_fkey"
             columns: ["source_offer_version_id"]
             isOneToOne: false
@@ -2106,6 +2254,7 @@ export type Database = {
           registry_status: string | null
           registry_street: string | null
           registry_website: string | null
+          size_class: string
           updated_at: string
         }
         ComputedFields: never
@@ -2126,6 +2275,7 @@ export type Database = {
           registry_status?: string | null
           registry_street?: string | null
           registry_website?: string | null
+          size_class?: string
           updated_at?: string
         }
         Update: {
@@ -2145,6 +2295,7 @@ export type Database = {
           registry_status?: string | null
           registry_street?: string | null
           registry_website?: string | null
+          size_class?: string
           updated_at?: string
         }
         Relationships: []
@@ -5295,6 +5446,10 @@ export type Database = {
       cat_group_key: { Args: { _offering: string }; Returns: string }
       cat_group_status: { Args: { p_offering: string }; Returns: Json }
       cat_insert_party: { Args: { kind: string; p: Json }; Returns: string }
+      cat_list_save: {
+        Args: { p_fields: Json; p_id: string; p_list: string }
+        Returns: string
+      }
       cat_offer_from_waitlist: {
         Args: { p_offering_id: string }
         Returns: string
@@ -5310,16 +5465,23 @@ export type Database = {
         Returns: {
           archived_at: string | null
           archived_by: string | null
+          category_id: string | null
           copied_from_id: string | null
           created_at: string
           delivery_mode: string | null
+          delivery_type: string | null
           description: string
           duration_text: string | null
+          focus_area_id: string | null
           id: string
+          invoicer: string | null
           listing_kind: string
           name: string
+          netvisor_product_code: string | null
           price_text: string | null
           pricing_estimate: Json | null
+          product_code: string | null
+          production_model: string | null
           production_owner_id: string
           public_path: string | null
           published_at: string | null
@@ -5875,6 +6037,14 @@ export type Database = {
         Returns: undefined
       }
       crm_one_line: { Args: { t: string }; Returns: string }
+      crm_order_line_set_type: {
+        Args: { p_line: string; p_type: string }
+        Returns: undefined
+      }
+      crm_organization_set_size: {
+        Args: { p_id: string; p_size: string }
+        Returns: undefined
+      }
       crm_read_billing_plan: { Args: { p_order_id: string }; Returns: Json }
       crm_sales_work_delete: { Args: { p_lead: string }; Returns: undefined }
       crm_sales_work_update_basics: {
@@ -5915,6 +6085,10 @@ export type Database = {
           p_status: string
         }
         Returns: Json
+      }
+      crm_set_severa_number: {
+        Args: { p_lead: string; p_number: string }
+        Returns: undefined
       }
       crm_update_contact: {
         Args: { p: Json; p_contact_id: string; p_expected_updated_at: string }

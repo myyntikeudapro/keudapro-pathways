@@ -666,6 +666,13 @@
       "when": 1797858193948,
       "tag": "0094_project_numbers",
       "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1797860441376,
+      "tag": "0095_product_register_classification",
+      "breakpoints": true
     }
   ]
 }

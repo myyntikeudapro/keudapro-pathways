@@ -4,6 +4,8 @@ import { useToast } from '@/hooks/use-toast';
 import type { PriceVersion } from '@/lib/catalog';
 import type { TeamMember } from '@/lib/crm';
 import { productError, type Product } from '@/lib/productRegister';
+import { EMPTY_LISTS, type ProductLists, type ProductRef } from '@/lib/productClassification';
+import { readAll } from '@/lib/crm';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const catalogDb = supabase as any;
@@ -44,3 +46,20 @@ export function useTeam() {
 }
 /** Name of a staff member; while the directory is still loading it shows a placeholder instead of "unknown". */
 export const personLabel = (team: TeamMember[], id: string | null) => (!id ? '–' : !team.length ? '…' : team.find(u => u.id === id)?.email ?? 'Tuntematon käyttäjä');
+
+/** Maintained lists of the product register (categories, focus areas, billing line types); one query for every form and filter. */
+export function useProductLists(): ProductLists {
+  const q = useQuery({ queryKey: ['cat_lists'], staleTime: 5 * 60_000, queryFn: async (): Promise<ProductLists> => {
+    const r = await Promise.all(['cat_categories', 'cat_focus_areas', 'crm_billing_line_types'].map(n => catalogDb.from(n).select('*').order('sort_order').order('name').order('id')));
+    r.forEach((x: { error: unknown }) => { if (x.error) throw x.error; });
+    return { categories: r[0].data, focusAreas: r[1].data, lineTypes: r[2].data };
+  } });
+  return q.data ?? EMPTY_LISTS;
+}
+/** Invoicer and category of every product, for the sales filters and open-sales sums. */
+export function useProductRefs(enabled = true): Map<string, ProductRef> {
+  const q = useQuery({ queryKey: ['cat_product_refs'], enabled, staleTime: 60_000, queryFn: async () =>
+    new Map((await readAll<ProductRef>((from, to) => catalogDb.from('cat_products').select('id,invoicer,category_id').order('id').range(from, to))).map(p => [p.id, p])) });
+  return q.data ?? NO_REFS;
+}
+const NO_REFS = new Map<string, ProductRef>();

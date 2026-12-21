@@ -17,6 +17,10 @@ import { CustomerFrameworks } from './Frameworks';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CUSTOMER_STATES, leadHref, deliveryHref, serviceLabel, shortDate, type CustomerData, type CustomerRecord } from '@/lib/customerRegister';
 import { dateTime, money } from '@/lib/crm';
+import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { Choice } from './CrmWorkspace';
+import { SIZE_CLASSES } from '@/lib/productClassification';
 
 const offerLabels: Record<string, string> = { draft: 'Luonnos', sent: 'Lähetetty', accepted: 'Hyväksytty', declined: 'Hylätty', withdrawn: 'Peruttu' };
 const programmeLabels: Record<string, string> = { draft: 'Luonnos', approved: 'Hyväksytty', submitted: 'Vastaanottoa odottava', accepted: 'Vastaanotettu', returned: 'Palautettu' };
@@ -30,6 +34,16 @@ export function CustomerCard({ record: r, person, data, team, me, onSaved }: { r
   const billingData = useProductionData(true);
   const due = billingData.data ? orderBillingQueue({ ...billingData.data, orders: billingData.data.orders?.filter(o => r.orders.some(x => x.id === o.id)) }) : [];
   const [params, setParams] = useSearchParams();
+  const [sizeBusy, setSizeBusy] = useState(false);
+  const setSize = async (v: string) => {
+    if (sizeBusy || v === r.organization.size_class) return;
+    setSizeBusy(true);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { error } = await (supabase as any).rpc('crm_organization_set_size', { p_id: r.organization.id, p_size: v });
+    setSizeBusy(false);
+    if (error) { toast.error('Kokoluokan tallennus ei onnistunut. Yritä uudelleen.'); return; }
+    toast.success('Kokoluokka tallennettu.'); onSaved();
+  };
   const panes = ['yhteenveto', 'yhteyshenkilot', 'myynti', 'tilaukset', 'koulutukset', 'tiedostot', 'historia'];
   const fileLeads = r.leads.map(l => ({ id: l.id, label: `${l.name} · ${serviceLabel(l.service_key)}` }));
   const fileDeliveries = r.deliveries.map(d => ({ id: d.id, label: d.title }));
@@ -42,7 +56,7 @@ export function CustomerCard({ record: r, person, data, team, me, onSaved }: { r
   return <div className="space-y-3 sm:space-y-6">
     <Button asChild variant="ghost" className="px-0"><Link to={listHref}><ArrowLeft className="mr-2 h-4 w-4" />Asiakkaat</Link></Button>
     <div className="flex flex-wrap items-start justify-between gap-2 border-b pb-3 sm:gap-4 sm:pb-5">
-      <div className="min-w-0"><div className="flex items-start gap-3"><Building2 className="mt-1 h-7 w-7 shrink-0 text-primary" /><h2 className="break-words text-2xl text-keuda-navy-section">{r.organization.name}</h2></div><p className="mt-2 text-sm text-muted-foreground">Y-tunnus {r.organization.business_id || 'puuttuu'} · Asiakkuusvastaava {person(r.organization.owner_id)}</p><div className="mt-2"><RegistryInfo organization={r.organization} onSaved={onSaved} /></div></div>
+      <div className="min-w-0"><div className="flex items-start gap-3"><Building2 className="mt-1 h-7 w-7 shrink-0 text-primary" /><h2 className="break-words text-2xl text-keuda-navy-section">{r.organization.name}</h2></div><p className="mt-2 text-sm text-muted-foreground">Y-tunnus {r.organization.business_id || 'puuttuu'} · Asiakkuusvastaava {person(r.organization.owner_id)}</p><div className="mt-2"><RegistryInfo organization={r.organization} onSaved={onSaved} /></div><div className="mt-3 w-52"><Choice label="Kokoluokka" value={r.organization.size_class ?? 'ei_maaritelty'} onChange={v => void setSize(v)} options={SIZE_CLASSES} /></div></div>
       <div className="flex flex-wrap gap-2"><Badge variant={r.state === 'unknown' ? 'outline' : 'secondary'}>{CUSTOMER_STATES[r.state]}</Badge>{r.openOffers.length > 0 && <Badge variant="outline">{r.openOffers.length} avointa tarjousta</Badge>}{r.needsContact && <Badge variant="destructive">Yhteydenotto tarpeen</Badge>}</div>
     </div>
     <CustomerCardActions record={r} data={data} team={team} me={me} onSaved={onSaved} edit={edit} setEdit={setEdit} />

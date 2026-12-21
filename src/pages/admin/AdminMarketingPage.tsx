@@ -28,6 +28,8 @@ import { ILMASTOINTI_M1 } from '@/data/ilmastointiM1';
 import { SalesActionBar } from '@/components/admin/SalesActions';
 import { useConflictCounts } from '@/hooks/useConflictCounts';
 import { salesKpis, filterByOwner } from '@/lib/salesKpis';
+import { useProductLists, useProductRefs } from '@/components/admin/catalogData';
+import { filterLeadsByCategory, outsideLeadIds, outsideOffer, sortList } from '@/lib/productClassification';
 import { SALES_PATH, MARKETING_PATH, SETTINGS_PATH, SALES_TABS, MARKETING_TABS, SETTINGS_TABS, legacyMarketingRedirect, type WorkspaceArea } from '@/lib/workspaceRoutes';
 import { money } from '@/lib/crm';
 
@@ -124,7 +126,7 @@ function SalesKpis({ kpis, loading, onAttention }: { kpis: ReturnType<typeof sal
   const v = (s: string) => (loading ? '…' : s);
   const K = (props: Parameters<typeof Kpi>[0]) => <Kpi {...props} hint={loading ? 'Haetaan…' : props.hint} />;
   return <section aria-label="Myynnin tunnusluvut" className="mb-5 grid grid-cols-2 lg:grid-cols-4 gap-3">
-    <K icon={Layers} accent="bg-keuda-blue" title="Avoin myynti" value={v(money(kpis.open.value))} hint={`${nf.format(kpis.open.count)} myyntityötä${kpis.open.missingValues ? ` · ${kpis.open.missingValues} ilman arvoa` : ''}`} />
+    <K icon={Layers} accent="bg-keuda-blue" title="Avoin myynti" value={v(money(kpis.open.value))} hint={`${nf.format(kpis.open.count)} myyntityötä${kpis.open.missingValues ? ` · ${kpis.open.missingValues} ilman arvoa` : ''}${kpis.open.outside ? ` · ${kpis.open.outside} Keuda kuntayhtymän laskuttamaa ei summassa` : ''}`} />
     <K icon={BarChart3} accent="bg-keuda-amber" title="Ennuste tässä kuussa" value={v(money(kpis.forecast.weighted))} hint={`${kpis.forecast.count} avointa tarjousta · ${money(kpis.forecast.total)} painottamatta`} />
     <button type="button" onClick={onAttention} className="text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Huomiota vaativat: ${kpis.attention.total}. Avaa päivän työlista`}>
       <K icon={Clock} accent={kpis.attention.total ? 'bg-destructive' : 'bg-primary'} title="Huomiota vaativat" value={v(nf.format(kpis.attention.total))} hint={`${kpis.attention.overdueTasks} erääntynyttä tehtävää · ${kpis.attention.unassigned} ilman vastuuta · ${kpis.attention.conflicts} ristiriitaista${kpis.attention.awaitingHandoff ? ` · ${kpis.attention.awaitingHandoff} voitettua luovuttamatta tuotannolle` : ''}`} />
@@ -138,6 +140,7 @@ export default function AdminMarketingPage({ area = 'marketing' }: { area?: Work
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const pipelineOrders = usePipelineOrders();
+  const productLists = useProductLists(); const productRefs = useProductRefs(area === 'sales');
   const allowedTabs: readonly string[] = area === 'sales' ? SALES_TABS : area === 'settings' ? SETTINGS_TABS : MARKETING_TABS;
   const requestedTab = params.get('tab') ?? allowedTabs[0];
   const tab = allowedTabs.includes(requestedTab) ? requestedTab : allowedTabs[0];
@@ -224,7 +227,9 @@ export default function AdminMarketingPage({ area = 'marketing' }: { area?: Work
     };
   }, [events.data, leads.data, svc, service, since]);
 
-  const allServiceLeads = (leads.data ?? []).filter(l=>service==='all'||l.service_key===service||(!l.service_key&&svc.leadSource===l.source));
+  const category = area === 'sales' && productLists.categories.some(c => c.id === params.get('kategoria')) ? params.get('kategoria')! : 'all';
+  const allServiceLeads = filterLeadsByCategory((leads.data ?? []).filter(l=>service==='all'||l.service_key===service||(!l.service_key&&svc.leadSource===l.source)), category, offers.data ?? [], productRefs);
+  const outsideSales = outsideLeadIds(offers.data ?? [], productRefs);
   const mapped = campaigns.data ?? [];
   const matchesAd = (c:typeof mapped[number], r:AdRow) => c.platform===r.platform && (c.ad_campaign_id && r.campaign_id ? c.ad_campaign_id===r.campaign_id : c.ad_campaign_name===r.campaign);
   const adRows = (ads.data?.rows ?? []).filter(r=>service==='all'||mapped.some(c=>c.service_key===service&&matchesAd(c,r)));
@@ -253,7 +258,7 @@ export default function AdminMarketingPage({ area = 'marketing' }: { area?: Work
   if (legacy) return <Navigate to={legacy} replace />;
   if (area === 'settings' && !isAdmin) return <Navigate to={SALES_PATH} replace />;
   const salesLeads = filterByOwner(allServiceLeads, owner, user.id);
-  const kpis = salesKpis({ leads: salesLeads, offers: offers.data ?? [], tasks: tasks.data ?? [], conflictLeadIds: [...(conflicts.data?.entries() ?? [])].filter(([, n]) => n > 0).map(([id]) => id), orders: pipelineOrders.data });
+  const kpis = salesKpis({ leads: salesLeads, outsideLeadIds: outsideSales, offers: (offers.data ?? []).filter(o => !outsideOffer(o, productRefs)), tasks: tasks.data ?? [], conflictLeadIds: [...(conflicts.data?.entries() ?? [])].filter(([, n]) => n > 0).map(([id]) => id), orders: pipelineOrders.data });
   const openLead = (id: string, extra: Record<string, string> = {}) => { const n = new URLSearchParams(params); ['tehtava','tarjous','tilaus','kortti','korjaa','jono'].forEach(k => n.delete(k)); n.set('tab', 'leads'); n.set('asiakas', id); Object.entries(extra).forEach(([k, v]) => n.set(k, v)); setParams(n); };
 
   const refresh = () => { events.refetch(); leads.refetch(); ads.refetch(); tasks.refetch(); campaigns.refetch(); team.refetch(); offers.refetch(); qc.invalidateQueries({queryKey:['crm_notifications']}); };
@@ -283,7 +288,7 @@ export default function AdminMarketingPage({ area = 'marketing' }: { area?: Work
               {area==='sales'&&<SalesActionBar leads={allServiceLeads} team={team.data??[]} me={user.id} service={service} onSaved={saved} onOpenLead={openLead}/>}
             </div>
           </div>
-          {area!=='settings'&&<div className={`grid grid-cols-1 gap-2 items-end ${area==='sales'?'sm:grid-cols-[220px_minmax(0,1fr)_200px_auto]':'sm:grid-cols-[minmax(0,1fr)_220px_auto]'}`}>
+          {area!=='settings'&&<div className={`grid grid-cols-1 gap-2 items-end ${area==='sales'?'sm:grid-cols-2 lg:grid-cols-[200px_minmax(0,1fr)_minmax(0,1fr)_190px_auto]':'sm:grid-cols-[minmax(0,1fr)_220px_auto]'}`}>
             {area==='sales'&&<p className="sr-only">Suodattimet</p>}
             {area==='sales'&&<label className="min-w-0"><span className="block text-[11px] font-semibold uppercase tracking-wider text-keuda-hero-muted mb-1">Myyjä</span>
               <Select value={owner} onValueChange={(v) => { const n = new URLSearchParams(params); n.delete('oma'); if (v === 'all') n.delete('vastuu'); else n.set('vastuu', v); setParams(n, { replace: true }); }}>
@@ -297,6 +302,12 @@ export default function AdminMarketingPage({ area = 'marketing' }: { area?: Work
                 <SelectContent>{Object.entries(SERVICES).map(([k, v]) => <SelectItem key={k} value={k}>{v.label}</SelectItem>)}</SelectContent>
               </Select>
             </label>
+            {area==='sales'&&<label className="min-w-0"><span className="block text-[11px] font-semibold uppercase tracking-wider text-keuda-hero-muted mb-1">Kategoria</span>
+              <Select value={category} onValueChange={(v) => setParam("kategoria", v === "all" ? null : v)}>
+                <SelectTrigger aria-label="Valitse kategoria" className="h-11 bg-background text-foreground"><SelectValue /></SelectTrigger>
+                <SelectContent><SelectItem value="all">Kaikki kategoriat</SelectItem>{sortList(productLists.categories).filter(c => c.active || c.id === category).map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+              </Select>
+            </label>}
             <label><span className={area==='sales'?'block text-[11px] font-semibold uppercase tracking-wider text-keuda-hero-muted mb-1':'sr-only'}>Aikaväli</span>
               <Select value={String(days)} onValueChange={(v) => setParam("pv", v === "30" ? null : v)}>
                 <SelectTrigger aria-label="Valitse aikaväli" className="h-11 bg-background text-foreground"><CalendarDays className="h-4 w-4 mr-2 text-muted-foreground shrink-0" /><SelectValue /></SelectTrigger>
@@ -319,7 +330,7 @@ export default function AdminMarketingPage({ area = 'marketing' }: { area?: Work
           {(events.isError||leads.isError||tasks.isError||team.isError||campaigns.isError||offers.isError)&&<p role="alert" className="border border-destructive bg-background text-destructive p-3 rounded-lg mb-4 text-sm">Kaikkia tietoja ei saatu haettua. Puuttuvia tietoja ei voi tulkita nollatulokseksi. Kokeile Päivitä.</p>}
           <TabsContent value="daily"><DailyPanel leads={allServiceLeads} tasks={tasks.data??[]} team={team.data??[]} me={user.id} onOpen={id=>{const n=new URLSearchParams(params);n.set('tab','leads');n.set('asiakas',id);setParams(n);}}/></TabsContent>
           <TabsContent value="goals"><SalesGoalsPanel leads={leads.data??[]} team={team.data??[]} userId={user.id} service={service} unavailable={leads.isLoading||leads.isError||team.isError}/></TabsContent>
-          <TabsContent value="offers"><OffersPanel offers={(offers.data??[]).filter(o=>allServiceLeads.some(l=>l.id===o.lead_id))} leads={allServiceLeads} onSaved={saved}/></TabsContent>
+          <TabsContent value="offers"><OffersPanel offers={(offers.data??[]).filter(o=>allServiceLeads.some(l=>l.id===o.lead_id))} leads={allServiceLeads} onSaved={saved} outsideOffer={o=>outsideOffer(o,productRefs)}/></TabsContent>
           {area==='marketing'&&<div className="mb-4 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">Käynnit päivitetty: {events.dataUpdatedAt?fmt(new Date(events.dataUpdatedAt).toISOString()):'–'} · Mainoskulut: {ads.dataUpdatedAt?fmt(new Date(ads.dataUpdatedAt).toISOString()):'–'} · Suomen aika</p><Button size="sm" variant="outline" onClick={exportCsv}><Download className="mr-2 h-4 w-4" />Lataa yhteydenotot (CSV)</Button></div>}
 
           <TabsContent value="apurit" className="mt-0">{area==='marketing'&&<MarketingAgents serviceKey={service} figuresReady={events.isSuccess&&leads.isSuccess&&!ads.isLoading} figures={reviewFigures({serviceLabel:svc.label,days,sessions:s.sessions,views:s.views,leads:s.leadsTotal,newLeads:s.newLeads,won:s.won,funnel:s.funnel,channels:s.channelRows,paid:{available:metaOk&&googleOk,metaSpend,googleSpend,metaLeads,googleLeads}})}/>}</TabsContent>
@@ -380,7 +391,7 @@ export default function AdminMarketingPage({ area = 'marketing' }: { area?: Work
             </>}
           </TabsContent>
           <TabsContent value="tasks"><TasksPanel tasks={tasks.data??[]} leads={allServiceLeads} team={team.data??[]} me={{id:user.id,email:user.email??''}} onSaved={saved}/></TabsContent>
-          <TabsContent value="sales" className="space-y-6"><SalesPanel leads={allServiceLeads} since={since}/><section className="border-t pt-4"><SalesGoalsPanel editable={false} leads={leads.data??[]} team={team.data??[]} userId={user.id} service={service} unavailable={leads.isLoading||leads.isError||team.isError}/></section><section className="border-t pt-4 space-y-3"><h2 className="font-semibold">Markkinoinnin tuotto</h2><p className="text-xs text-muted-foreground">Mainoskulut ja kaupat valitulta ajalta. Tuotto perustuu vahvistettuun myyntiin ja tallennettuun kampanjakohdistukseen, ei klikkauksiin.</p>{adRows.map(r=>{const result=campaignReturn(allServiceLeads,since,r.platform,mapped.filter(c=>matchesAd(c,r)).map(c=>c.utm_campaign));return <div key={`${r.platform}-${r.campaign_id??r.campaign}`} className="border-b py-3"><h3 className="font-semibold text-sm break-words">{r.campaign}</h3><p className="text-sm">Kulut {eur(r.spend)} · {result.count} kauppaa · Myynti {eur(result.revenue)} · ROAS {r.spend>0&&!result.missing?(result.revenue/r.spend).toFixed(2):'–'}{result.missing?` · ${result.missing} kauppaa ilman arvoa`:''}</p></div>;})}<p className="text-sm text-muted-foreground">{allServiceLeads.filter(l=>l.status==='koulutukseen'&&l.sale_closed_at&&l.sale_closed_at>=since&&!adRows.some(r=>paidPlatform(l.utm_source,l.utm_medium)===r.platform&&mapped.some(c=>matchesAd(c,r)&&c.utm_campaign===l.utm_campaign))).length} kauppaa ilman vahvistettua mainoskampanjakohdistusta.</p>{(!metaOk||!googleOk)&&<p role="alert" className="text-destructive text-sm">Kaikkien mainosalustojen kulut eivät ole saatavilla.</p>}</section></TabsContent>
+          <TabsContent value="sales" className="space-y-6"><SalesPanel leads={allServiceLeads} since={since} outsideLeadIds={outsideSales}/><section className="border-t pt-4"><SalesGoalsPanel editable={false} leads={leads.data??[]} team={team.data??[]} userId={user.id} service={service} unavailable={leads.isLoading||leads.isError||team.isError}/></section><section className="border-t pt-4 space-y-3"><h2 className="font-semibold">Markkinoinnin tuotto</h2><p className="text-xs text-muted-foreground">Mainoskulut ja kaupat valitulta ajalta. Tuotto perustuu vahvistettuun myyntiin ja tallennettuun kampanjakohdistukseen, ei klikkauksiin.</p>{adRows.map(r=>{const result=campaignReturn(allServiceLeads,since,r.platform,mapped.filter(c=>matchesAd(c,r)).map(c=>c.utm_campaign));return <div key={`${r.platform}-${r.campaign_id??r.campaign}`} className="border-b py-3"><h3 className="font-semibold text-sm break-words">{r.campaign}</h3><p className="text-sm">Kulut {eur(r.spend)} · {result.count} kauppaa · Myynti {eur(result.revenue)} · ROAS {r.spend>0&&!result.missing?(result.revenue/r.spend).toFixed(2):'–'}{result.missing?` · ${result.missing} kauppaa ilman arvoa`:''}</p></div>;})}<p className="text-sm text-muted-foreground">{allServiceLeads.filter(l=>l.status==='koulutukseen'&&l.sale_closed_at&&l.sale_closed_at>=since&&!adRows.some(r=>paidPlatform(l.utm_source,l.utm_medium)===r.platform&&mapped.some(c=>matchesAd(c,r)&&c.utm_campaign===l.utm_campaign))).length} kauppaa ilman vahvistettua mainoskampanjakohdistusta.</p>{(!metaOk||!googleOk)&&<p role="alert" className="text-destructive text-sm">Kaikkien mainosalustojen kulut eivät ole saatavilla.</p>}</section></TabsContent>
           <TabsContent value="campaigns"><CampaignPanel campaigns={mapped} ads={ads.data?.rows??[]} service={service} onSaved={saved}/></TabsContent>
 
           <TabsContent value="users" className="mt-0"><UsersPanel /></TabsContent>

@@ -24,10 +24,10 @@ export function campaignUrl(path: string, source: string, medium: string, campai
   return url.toString();
 }
 export function taskOverdue(task: Pick<Task, 'due_at' | 'completed_at'>, now = Date.now()) { return !task.completed_at && new Date(task.due_at).getTime() < now; }
-export function salesSummary(leads: Lead[], since: string) {
+export function salesSummary(leads: Lead[], since: string, outsideLeadIds?: Set<string>) {
   const wins = leads.filter(l => l.status === 'koulutukseen' && l.sale_closed_at && l.sale_closed_at >= since);
   const valued = wins.filter(l => l.deal_value !== null);
-  return { wins: wins.length, revenue: valued.reduce((s, l) => s + Number(l.deal_value), 0), missingValues: wins.length - valued.length, openValue: leads.filter(l => !['koulutukseen', 'ei jatkoon'].includes(l.status)).reduce((s,l) => s + Number(l.deal_value ?? 0),0) };
+  return { wins: wins.length, revenue: valued.reduce((s, l) => s + Number(l.deal_value), 0), missingValues: wins.length - valued.length, openValue: leads.filter(l => !['koulutukseen', 'ei jatkoon'].includes(l.status) && !outsideLeadIds?.has(l.id)).reduce((s,l) => s + Number(l.deal_value ?? 0),0) };
 }
 export type FunnelEvent = { session_id: string; event: string; path: string | null; created_at: string };
 export function orderedFunnel(events: FunnelEvent[], steps: string[], paths: string[] | null) {

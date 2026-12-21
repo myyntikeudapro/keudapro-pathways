@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Hash, Pencil, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -16,7 +16,9 @@ export function SalesWorkActions({ lead, offerCount, onChanged, onDeleted }: { l
   const l = lead as Lead & { source?: string | null; company_programme_id?: string | null; phone?: string | null };
   const contactIsOrg = !!l.organization && l.name === l.organization;
   const initial = { organization: l.organization ?? '', name: contactIsOrg ? '' : l.name ?? '', email: l.email ?? '', phone: l.phone ?? '' };
-  const [mode, setMode] = useState<'edit' | 'remove' | null>(null);
+  const [mode, setMode] = useState<'edit' | 'remove' | 'severa' | null>(null);
+  const storedSevera = (l as { severa_number?: string | null }).severa_number ?? '';
+  const [severa, setSevera] = useState(storedSevera);
   const [f, setF] = useState(initial); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const orgLinked = !!l.organization_id; const contactLinked = !!l.contact_id;
   const fail = (message: string) => correctionError(message) ?? 'Toiminto epäonnistui. Päivitä näkymä ja yritä uudelleen.';
@@ -26,6 +28,14 @@ export function SalesWorkActions({ lead, offerCount, onChanged, onDeleted }: { l
     setBusy(false);
     if (e) return setError(fail(e.message));
     toast.success('Myyntityön tiedot korjattu'); setMode(null); onChanged();
+  };
+  const saveSevera = async () => {
+    setBusy(true); setError('');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { error: e } = await (supabase as any).rpc('crm_set_severa_number', { p_lead: l.id, p_number: severa });
+    setBusy(false);
+    if (e) return setError(fail(e.message));
+    toast.success(severa.trim() ? 'Severa-numero tallennettu' : 'Severa-numero poistettu'); setMode(null); onChanged();
   };
   const remove = async () => {
     setBusy(true);
@@ -37,8 +47,17 @@ export function SalesWorkActions({ lead, offerCount, onChanged, onDeleted }: { l
   return <>
     <RowActions label="myyntityö" actions={[
       { key: 'edit', label: 'Muokkaa asiakkaan tietoja', icon: Pencil, blocked: l.mt_personal ? 'Henkilökohtaista muutosturvatapausta ei muokata tästä.' : orgLinked && contactLinked ? 'Asiakas ja yhteyshenkilö on valittu asiakasrekisteristä. Muuta tietoja asiakaskortilla.' : null, onSelect: () => { setF(initial); setError(''); setMode('edit'); } },
+      { key: 'severa', label: storedSevera ? `Severa-numero: ${storedSevera}` : 'Lisää Severa-numero', icon: Hash, blocked: l.mt_personal ? 'Henkilökohtaista muutosturvatapausta ei muokata tästä.' : null, onSelect: () => { setSevera(storedSevera); setError(''); setMode('severa'); } },
       { key: 'remove', label: 'Poista myyntityö', icon: Trash2, destructive: true, blocked: salesWorkDeleteBlock(l, offerCount), onSelect: () => setMode('remove') },
     ]} />
+    <Dialog open={mode === 'severa'} onOpenChange={o => { if (!o) setMode(null); }}>
+      <DialogContent className="ws-dialog ws-area-sales sm:max-w-md">
+        <DialogHeader><DialogTitle>Severa-numero</DialogTitle><DialogDescription>Valinnainen tieto Severasta tuodulle projektille. Työtilan oma projektinumero ei muutu.</DialogDescription></DialogHeader>
+        <div className="space-y-1"><Label htmlFor="swe-severa">Severan projektinumero</Label><Input id="swe-severa" maxLength={30} value={severa} onChange={e => setSevera(e.target.value)} placeholder="Esim. 1535" /></div>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <DialogFooter><Button variant="ghost" onClick={() => setMode(null)}>Peruuta</Button><Button disabled={busy || severa.trim() === storedSevera} onClick={() => void saveSevera()}>Tallenna</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
     <Dialog open={mode === 'edit'} onOpenChange={o => { if (!o) setMode(null); }}>
       <DialogContent className="ws-dialog ws-area-sales sm:max-w-lg">
         <DialogHeader><DialogTitle>Muokkaa asiakkaan tietoja</DialogTitle><DialogDescription>Korjaa myyntityölle kirjoitetut tiedot. Asiakasrekisteristä valitut tiedot muutetaan asiakaskortilla.</DialogDescription></DialogHeader>

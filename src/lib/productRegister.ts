@@ -18,6 +18,8 @@ export type Product = {
   reviewed_at: string | null; reviewed_by: string | null; review_interval_months: number; review_note: string | null;
   archived_at: string | null; copied_from_id: string | null; published_at: string | null;
   sales_owner_id: string; production_owner_id: string; updated_at: string;
+  product_code?: string | null; category_id?: string | null; focus_area_id?: string | null; delivery_type?: string | null;
+  production_model?: string | null; invoicer?: string | null; netvisor_product_code?: string | null;
 };
 
 export type ReviewState = 'ajan_tasalla' | 'pian' | 'vanhentunut' | 'ei_tarkistettu';
@@ -60,7 +62,7 @@ export function productTotals(products: Product[], now: Date): ProductTotals {
   return { total: live.length, overdue: count('vanhentunut'), unreviewed: count('ei_tarkistettu'), soon: count('pian'), toReview: states.filter(needsReview).length, drafts: live.filter(isDraft).length };
 }
 
-export type ProductFilter = { q?: string; area?: string; state?: string; archived?: boolean };
+export type ProductFilter = { q?: string; area?: string; state?: string; archived?: boolean; category?: string; focus?: string };
 export const STATE_FILTERS: [string, string][] = [['kaikki', 'Kaikki tilat'], ['tarkistettavat', 'Vain tarkistettavat'], ['vanhentunut', REVIEW_LABEL.vanhentunut], ['pian', REVIEW_LABEL.pian], ['ei_tarkistettu', REVIEW_LABEL.ei_tarkistettu], ['ajan_tasalla', REVIEW_LABEL.ajan_tasalla], ['luonnokset', 'Luonnokset']];
 const ORDER: ReviewState[] = ['vanhentunut', 'ei_tarkistettu', 'pian', 'ajan_tasalla'];
 
@@ -70,6 +72,8 @@ export function filterProducts(products: Product[], f: ProductFilter, now: Date)
   return products
     .filter(p => (f.archived ? isArchived(p) : !isArchived(p)))
     .filter(p => !f.area || f.area === 'kaikki' || p.service_key === f.area)
+    .filter(p => !f.category || f.category === 'kaikki' || (f.category === 'puuttuu' ? !p.category_id : p.category_id === f.category))
+    .filter(p => !f.focus || f.focus === 'kaikki' || (f.focus === 'puuttuu' ? !p.focus_area_id : p.focus_area_id === f.focus))
     .filter(p => {
       const s = reviewState(p, now);
       if (!f.state || f.state === 'kaikki') return true;
@@ -77,7 +81,7 @@ export function filterProducts(products: Product[], f: ProductFilter, now: Date)
       if (f.state === 'luonnokset') return isDraft(p);
       return s === f.state;
     })
-    .filter(p => !q || [p.name, p.description, p.target_group, p.public_path].some(v => (v ?? '').toLowerCase().includes(q)))
+    .filter(p => !q || [p.name, p.description, p.target_group, p.public_path, p.product_code, p.netvisor_product_code].some(v => (v ?? '').toLowerCase().includes(q)))
     .sort((a, b) => ORDER.indexOf(reviewState(a, now)) - ORDER.indexOf(reviewState(b, now)) || a.name.localeCompare(b.name, 'fi'));
 }
 
@@ -99,11 +103,15 @@ export type ProductForm = {
   pricing: PricingForm;
   name: string; service_key: string; description: string; target_group: string; duration_text: string; delivery_mode: string;
   price_text: string; public_path: string; review_interval_months: string; sales_owner_id: string; production_owner_id: string;
+  /** Classification; an empty string means not chosen. */
+  category_id: string; focus_area_id: string; delivery_type: string; production_model: string; invoicer: string; netvisor_product_code: string;
 };
-export const emptyForm = (owner: string): ProductForm => ({ pricing: emptyPricing(), name: '', service_key: 'osaaminen', description: '', target_group: '', duration_text: '', delivery_mode: '', price_text: '', public_path: '', review_interval_months: '6', sales_owner_id: owner, production_owner_id: owner });
+const NO_CLASS = { category_id: '', focus_area_id: '', delivery_type: '', production_model: '', invoicer: '', netvisor_product_code: '' };
+export const emptyForm = (owner: string): ProductForm => ({ pricing: emptyPricing(), name: '', service_key: 'osaaminen', description: '', target_group: '', duration_text: '', delivery_mode: '', price_text: '', public_path: '', review_interval_months: '6', sales_owner_id: owner, production_owner_id: owner, ...NO_CLASS });
 export const formOf = (p: Product): ProductForm => ({
   pricing: pricingForm(p.pricing_estimate), name: p.name, service_key: p.service_key, description: p.description ?? '', target_group: p.target_group ?? '', duration_text: p.duration_text ?? '', delivery_mode: p.delivery_mode ?? '',
   price_text: p.price_text ?? '', public_path: p.public_path ?? '', review_interval_months: String(p.review_interval_months), sales_owner_id: p.sales_owner_id, production_owner_id: p.production_owner_id,
+  category_id: p.category_id ?? '', focus_area_id: p.focus_area_id ?? '', delivery_type: p.delivery_type ?? '', production_model: p.production_model ?? '', invoicer: p.invoicer ?? '', netvisor_product_code: p.netvisor_product_code ?? '',
 });
 const PATH = /^(\/\S*|https:\/\/\S+)$/;
 /** Client mirror of cat_product_apply: [field id, message] pairs for the first focus and the list. */
@@ -118,6 +126,7 @@ export function productErrors(f: ProductForm): [keyof ProductForm, string][] {
   (['duration_text', 'delivery_mode', 'price_text'] as const).forEach(k => { if (f[k].trim().length > 200) e.push([k, 'Kentän enimmäispituus on 200 merkkiä']); });
   const path = f.public_path.trim();
   if (path && (path.length > 300 || !PATH.test(path))) e.push(['public_path', 'Verkkosivun osoite alkaa merkillä / (esim. /osaaminen) tai https://']);
+  if (f.netvisor_product_code.trim().length > 50) e.push(['netvisor_product_code', 'Netvisorin tuotekoodi on enintään 50 merkkiä']);
   for (const issue of pricingErrors(f.pricing)) e.push(['pricing', issue.label]);
   return e;
 }
@@ -126,10 +135,14 @@ export const formFields = (f: ProductForm) => ({
   name: f.name.trim(), service_key: f.service_key, description: f.description.trim(), target_group: f.target_group.trim(), duration_text: f.duration_text.trim(),
   delivery_mode: f.delivery_mode.trim(), price_text: f.price_text.trim(), public_path: f.public_path.trim(), review_interval_months: Number(f.review_interval_months),
   sales_owner_id: f.sales_owner_id, production_owner_id: f.production_owner_id,
+  category_id: f.category_id || null, focus_area_id: f.focus_area_id || null, delivery_type: f.delivery_type || null, production_model: f.production_model || null,
+  invoicer: f.invoicer || null, netvisor_product_code: f.netvisor_product_code.trim() || null,
 });
 
 const ERRORS: [string, string][] = [
   ['CAT_PRODUCT_PRICING', 'Hinnan tai kannattavuusarvion arvo ei kelpaa. Tarkista summat, prosentit ja osallistujamäärät.'],
+  ['CAT_PRODUCT_NETVISOR_CODE', 'Julkaistulla tuotteella, jonka laskuttaja on KeudaPRO Oy, pitää olla Netvisorin tuotekoodi. Lisää koodi tuotteen tietoihin.'],
+  ['CAT_PRODUCT_CLASS', 'Luokittelun arvo ei kelpaa. Päivitä sivu ja valitse arvo listasta.'],
   ['CAT_PRODUCT_DENIED', 'Sinulla ei ole oikeutta muokata tuoteluetteloa.'],
   ['CAT_PRODUCT_RPC_REQUIRED', 'Tätä tietoa muutetaan vain tuoteluettelon toiminnoilla.'],
   ['CAT_PRODUCT_NOT_FOUND', 'Tuotetta ei löytynyt. Päivitä sivu.'],

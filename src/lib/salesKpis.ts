@@ -12,11 +12,12 @@ type KpiTask = Pick<Task, 'lead_id' | 'due_at' | 'completed_at'>;
  * Myyntisivun tunnusluvut. Kaikki luvut perustuvat kirjattuihin arvoihin: puuttuvat arvot kerrotaan,
  * eikä hyväksytty tarjous tai klikkaus muutu kaupaksi. Kuukausi on Helsingin kalenterikuukausi.
  */
-export function salesKpis({ leads, offers, tasks, conflictLeadIds = [], orders, now = new Date() }: { leads: KpiLead[]; offers: KpiOffer[]; tasks: KpiTask[]; conflictLeadIds?: string[]; /** Confirmed orders with handoff state; while unknown (not loaded) nothing is reported as waiting. */ orders?: PipelineOrder[]; now?: Date }) {
+export function salesKpis({ leads, offers, tasks, conflictLeadIds = [], orders, outsideLeadIds, now = new Date() }: { leads: KpiLead[]; offers: KpiOffer[]; tasks: KpiTask[]; conflictLeadIds?: string[]; /** Confirmed orders with handoff state; while unknown (not loaded) nothing is reported as waiting. */ orders?: PipelineOrder[]; /** Sales work whose offered product Keuda kuntayhtymä invoices: listed, but left out of the open-sales sum. */ outsideLeadIds?: Set<string>; now?: Date }) {
   const month = localMonth(now);
   const open = leads.filter(l => !CLOSED.includes(l.status));
   const openIds = new Set(open.map(l => l.id));
-  const valued = open.filter(l => l.deal_value !== null);
+  const counted = outsideLeadIds?.size ? open.filter(l => !outsideLeadIds.has(l.id)) : open;
+  const valued = counted.filter(l => l.deal_value !== null);
   const monthOffers = offers.filter(o => ['draft', 'sent'].includes(o.status) && openIds.has(o.lead_id) && !!o.expected_close && o.expected_close.slice(0, 7) === month);
   const overdueTasks = tasks.filter(t => openIds.has(t.lead_id) && taskOverdue(t, now.getTime())).length;
   const unassigned = open.filter(l => !l.owner_id).length;
@@ -26,7 +27,7 @@ export function salesKpis({ leads, offers, tasks, conflictLeadIds = [], orders, 
   const wins = leads.filter(l => l.status === 'koulutukseen' && l.sale_closed_at && localMonth(new Date(l.sale_closed_at)) === month);
   return {
     month,
-    open: { count: open.length, value: valued.reduce((s, l) => s + Number(l.deal_value), 0), missingValues: open.length - valued.length },
+    open: { count: open.length, value: valued.reduce((s, l) => s + Number(l.deal_value), 0), missingValues: counted.length - valued.length, outside: open.length - counted.length },
     forecast: { count: monthOffers.length, total: monthOffers.reduce((s, o) => s + Number(o.amount), 0), weighted: monthOffers.reduce((s, o) => s + Number(o.amount) * o.probability / 100, 0) },
     attention: { overdueTasks, unassigned, conflicts, awaitingHandoff, total: overdueTasks + unassigned + conflicts + awaitingHandoff },
     won: { count: wins.length, revenue: wins.reduce((s, l) => s + Number(l.deal_value ?? 0), 0), missingValues: wins.filter(l => l.deal_value === null).length },

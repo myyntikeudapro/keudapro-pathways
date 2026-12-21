@@ -16,7 +16,8 @@ import { ProductPricingFields } from './ProductPricingFields';
 import { pricingErrors } from '@/lib/productPricing';
 import { CatalogOfferings } from './CatalogOfferings';
 import { OfferHistoryList } from './OfferProduct';
-import { catalogDb as db, personLabel, type CatalogAct, type CatalogData } from './catalogData';
+import { catalogDb as db, personLabel, useProductLists, type CatalogAct, type CatalogData } from './catalogData';
+import { DELIVERY_TYPES, INVOICERS, NONE, PRODUCTION_MODELS, focusLabel, listOptions, publishGap, type FocusArea } from '@/lib/productClassification';
 import { PRODUCT_STATUS, catalogPath } from '@/lib/catalog';
 import { money, type TeamMember } from '@/lib/crm';
 import { DOCUMENT_ACCEPT, MAX_DOCUMENT_BYTES, documentKind, documentText } from '@/lib/documentText';
@@ -50,6 +51,10 @@ function ProductFields({ form, set, team, proposal, disabled }: { form: ProductF
     <Input id={fieldId(k)} value={form[k]} disabled={disabled} placeholder={placeholder} onChange={e => set({ [k]: e.target.value })} />
     {hint(k)}
   </div>;
+  const lists = useProductLists();
+  const pickOne = (k: 'category_id' | 'focus_area_id' | 'delivery_type' | 'production_model' | 'invoicer', label: string, options: [string, string][]) =>
+    <Choice id={fieldId(k)} label={label} value={form[k] || NONE} onChange={v => !disabled && set({ [k]: v === NONE ? '' : v })} options={options} />;
+  const fixed = (list: [string, string][]): [string, string][] => [[NONE, 'Ei valittu'], ...list];
   const owners = team.map(u => [u.id, u.email] as [string, string]);
   const ownerOptions = (id: string) => (owners.some(([v]) => v === id) ? owners : [[id, personLabel(team, id)] as [string, string], ...owners]);
   return <div className="grid gap-3 sm:grid-cols-2">
@@ -72,6 +77,19 @@ function ProductFields({ form, set, team, proposal, disabled }: { form: ProductF
     <Choice label="Myynnin vastuuhenkilö" value={form.sales_owner_id} onChange={v => !disabled && set({ sales_owner_id: v })} options={ownerOptions(form.sales_owner_id)} />
     <Choice label="Tuotannon vastuuhenkilö" value={form.production_owner_id} onChange={v => !disabled && set({ production_owner_id: v })} options={ownerOptions(form.production_owner_id)} />
     <Choice label="Tarkistusväli" value={form.review_interval_months} onChange={v => !disabled && set({ review_interval_months: v })} options={REVIEW_INTERVALS.some(([v]) => v === form.review_interval_months) ? REVIEW_INTERVALS : [[form.review_interval_months, `${form.review_interval_months} kk`], ...REVIEW_INTERVALS]} />
+    <fieldset className="grid gap-3 rounded-lg border p-3 sm:col-span-2 sm:grid-cols-2">
+      <legend className="px-1 text-sm font-semibold">Luokittelu ja laskutus</legend>
+      {pickOne('category_id', 'Kategoria', listOptions(lists.categories, form.category_id))}
+      {pickOne('focus_area_id', 'Kärki', listOptions<FocusArea>(lists.focusAreas, form.focus_area_id, focusLabel))}
+      {pickOne('delivery_type', 'Toteutustyyppi', fixed(DELIVERY_TYPES))}
+      {pickOne('production_model', 'Tuotantomalli', fixed(PRODUCTION_MODELS))}
+      {pickOne('invoicer', 'Laskuttaja', fixed(INVOICERS))}
+      <div className="space-y-1">
+        <Label htmlFor={fieldId('netvisor_product_code')}>Netvisorin tuotekoodi{form.invoicer === 'keudapro' ? ' (pakollinen julkaistaessa)' : ''}</Label>
+        <Input id={fieldId('netvisor_product_code')} maxLength={50} value={form.netvisor_product_code} disabled={disabled} placeholder="Sama koodi kuin Severassa" onChange={e => set({ netvisor_product_code: e.target.value })} />
+      </div>
+      <p className="text-xs text-muted-foreground sm:col-span-2">Kentät ovat valinnaisia. Netvisorin tuotekoodi vaaditaan vasta, kun KeudaPRO Oy:n laskuttama tuote julkaistaan.</p>
+    </fieldset>
     <div className="sm:col-span-2"><ProductPricingFields form={form.pricing} set={pricing => set({ pricing })} disabled={disabled} /></div>
   </div>;
 }
@@ -208,6 +226,7 @@ export function ProductCardDialog({ product, d, team, act, now, onClose, onRevie
       <DialogHeader>
         <DialogTitle className="break-words pr-6">{product.name}</DialogTitle>
         <DialogDescription asChild><div className="flex flex-wrap items-center gap-2 text-sm">
+          {product.product_code && <Badge variant="outline" className="font-mono">{product.product_code}</Badge>}
           <Badge variant="secondary">{areaLabel(product.service_key)}</Badge>
           <Badge variant="outline">{publicationLabel(product)}</Badge>
           <ReviewBadge product={product} now={now} />
@@ -251,9 +270,10 @@ export function ProductCardDialog({ product, d, team, act, now, onClose, onRevie
         <section aria-labelledby="tuote-julkaisu" className="space-y-2 rounded-lg border p-3">
           <h3 id="tuote-julkaisu" className="text-sm font-semibold">Julkaisu kurssisivulla</h3>
           {archived ? <p className="text-sm text-muted-foreground">Arkistoitu tuote ei näy kurssisivulla.</p> : <div className="grid items-end gap-2 sm:grid-cols-[12rem_1fr]">
-            <Choice label="Julkaisutila" value={product.status} onChange={v => act.mutate(() => db.from('cat_products').update({ status: v }).eq('id', product.id))} options={PRODUCT_STATUS.filter(([k]) => k !== 'arkistoitu')} />
+            <Choice label="Julkaisutila" value={product.status} onChange={v => { if (v === 'julkaistu' && publishGap(product)) { toast.error(publishGap(product)!); return; } act.mutate(() => db.from('cat_products').update({ status: v }).eq('id', product.id)); }} options={PRODUCT_STATUS.filter(([k]) => k !== 'arkistoitu')} />
             <a className="text-sm underline" href={`${catalogPath(product.slug)}${product.status === 'julkaistu' ? '' : '?esikatselu=1'}`} target="_blank" rel="noreferrer">{product.status === 'julkaistu' ? catalogPath(product.slug) : 'Esikatsele kurssisivua'}</a>
           </div>}
+          {!archived && product.status !== 'julkaistu' && publishGap(product) && <p className="text-xs text-amber-800">{publishGap(product)} Lisää koodi kohtaan Luokittelu ja laskutus ja tallenna.</p>}
           <p className="text-xs text-muted-foreground">Hintaversiot: {prices.map(v => `v${v.version_no} ${money(v.unit_price)}${v.locked_at ? ' (lukittu)' : ''}`).join(', ') || 'ei vielä – hinta syntyy ensimmäisestä koulutuskerrasta'}</p>
         </section>
         <section aria-labelledby="tuote-toteutukset" className="space-y-2 rounded-lg border p-3">
