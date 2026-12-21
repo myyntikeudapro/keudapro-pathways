@@ -11,7 +11,7 @@ export const STAGE_LABEL: Record<Stage, string> = {
   aikatauluttamatta: 'Aikatauluttamatta', valmistelu: 'Valmistelu', aloitusvalmis: 'Aloitusvalmis', kaynnissa: 'Käynnissä',
   toteumat: 'Toteumat kirjaamatta', laskutusvalmis: 'Toteumat valmiit', laskutettu: 'Merkitty laskutetuksi (käsin)', paattynyt: 'Toteumat kirjattu', peruttu: 'Peruttu',
 };
-export type BoardRow = { id: string; title: string; stage: Stage; tone: Tone; reason: string; next: string; tab: CardTab; firstStart: string | null; lastEnd: string | null; ownerId: string; taskOwnerIds: string[]; done: number; total: number };
+export type BoardRow = { id: string; title: string; stage: Stage; tone: Tone; reason: string; next: string; tab: CardTab; firstStart: string | null; lastEnd: string | null; ownerId: string; taskOwnerIds: string[]; done: number; total: number; projectNo?: number | null };
 
 export function boardRow(d: ProductionData, id: string, now: Date): BoardRow {
   const t = now.getTime();
@@ -24,7 +24,7 @@ export function boardRow(d: ProductionData, id: string, now: Date): BoardRow {
   const billing = d.billing.find(b => b.delivery_id === id);
   const lastEnd = sessions.at(-1)?.ends_at ?? null;
   const critical = tasks.filter(x => x.blocks_start);
-  const base = { id, title: del.title, firstStart: r.firstStart, lastEnd, ownerId: del.production_owner_id, taskOwnerIds: [...new Set(tasks.filter(x => !x.completed_at && x.owner_id).flatMap(x => x.owner_id ? [x.owner_id] : []))], done: critical.filter(x => x.completed_at).length, total: critical.length };
+  const base = { id, title: del.title, projectNo: d.projectNumbers?.[del.order_id] ?? null, firstStart: r.firstStart, lastEnd, ownerId: del.production_owner_id, taskOwnerIds: [...new Set(tasks.filter(x => !x.completed_at && x.owner_id).flatMap(x => x.owner_id ? [x.owner_id] : []))], done: critical.filter(x => x.completed_at).length, total: critical.length };
   const daysTo = r.firstStart ? (Date.parse(r.firstStart) - t) / DAY : Infinity;
   if (del.production_status === 'peruttu') return { ...base, stage: 'peruttu', tone: 'ok', reason: 'Peruttu', next: 'Ei toimenpiteitä', tab: 'yhteenveto' };
   if (!sessions.length) return { ...base, stage: 'aikatauluttamatta', tone: exc.length ? 'risk' : 'warn', reason: 'Koulutuskertoja ei ole aikataulutettu', next: 'Lisää koulutuskerrat ja varaa kouluttaja', tab: 'aikataulu' };

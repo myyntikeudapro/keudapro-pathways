@@ -21,7 +21,16 @@ export function useProductionData(enabled: boolean, includeArchived = false) {
         if (error) break; // readers without programme access (trainers) simply see bookings only
         for (const r of rows ?? []) if (r.responsible_trainer_id) named.push({ programme_id: r.id, trainer_id: r.responsible_trainer_id, name: r.programme?.trainers?.[0] ?? null });
       }
-      return { ...data, programmeTrainers: named };
+      // Project numbers live on the sales case; trainers cannot read cases and simply see none.
+      const leadOf = new Map((data.orders ?? []).flatMap(o => o.lead_id ? [[o.id, o.lead_id] as const] : []));
+      const leadIds = [...new Set(leadOf.values())]; const numberOf = new Map<string, number>();
+      for (let i = 0; i < leadIds.length; i += 100) {
+        const { data: rows, error } = await (supabase.from('booking_requests') as any).select('id,project_number').in('id', leadIds.slice(i, i + 100));
+        if (error) break;
+        for (const r of rows ?? []) if (r.project_number) numberOf.set(r.id, r.project_number);
+      }
+      const projectNumbers = Object.fromEntries([...leadOf].flatMap(([order, lead]) => numberOf.has(lead) ? [[order, numberOf.get(lead)!]] : []));
+      return { ...data, programmeTrainers: named, projectNumbers };
     },
   });
   return query;

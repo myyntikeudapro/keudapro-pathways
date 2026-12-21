@@ -5,6 +5,8 @@ export type Campaign = Tables<'marketing_campaigns'>;
 export type TeamMember = { id: string; email: string };
 export const CRM_SERVICES: Record<string, string> = { all: 'Koko sivusto', muutosturva: 'Muutosturva', aly: 'Äly', kasvu: 'Kasvu', hub: 'Hub', osaaminen: 'Osaaminen', muu: 'Muu' };
 export const CRM_STATUSES = ['uusi', 'yhteydessä', 'kartoitus tehty', 'koulutukseen', 'ei jatkoon'];
+/** Running project number as shown everywhere in the workspace and later in Netvisor, e.g. #2004. */
+export const projectNo = (n?: number | null) => (n ? `#${n}` : null);
 export const money = (n: number) => new Intl.NumberFormat('fi-FI', { style: 'currency', currency: 'EUR' }).format(n);
 export const dateTime = (s: string) => new Intl.DateTimeFormat('fi-FI', { timeZone: 'Europe/Helsinki', dateStyle: 'short', timeStyle: 'short' }).format(new Date(s));
 export const normalizeCampaign = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

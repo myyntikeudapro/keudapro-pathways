@@ -123,6 +123,7 @@ export type Database = {
           organization_id: string | null
           owner_id: string | null
           phone: string | null
+          project_number: number | null
           sale_closed_at: string | null
           service_key: string | null
           session_id: string | null
@@ -160,6 +161,7 @@ export type Database = {
           organization_id?: string | null
           owner_id?: string | null
           phone?: string | null
+          project_number?: number | null
           sale_closed_at?: string | null
           service_key?: string | null
           session_id?: string | null
@@ -196,6 +198,7 @@ export type Database = {
           organization_id?: string | null
           owner_id?: string | null
           phone?: string | null
+          project_number?: number | null
           sale_closed_at?: string | null
           service_key?: string | null
           session_id?: string | null

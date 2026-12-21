@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Badge } from '@/components/ui/badge';
 import { AlertTriangle, CircleDashed, FileText, Mail } from 'lucide-react';
-import { CRM_SERVICES, dateTime, money, type Lead, type TeamMember } from '@/lib/crm';
+import { CRM_SERVICES, dateTime, money, projectNo, type Lead, type TeamMember } from '@/lib/crm';
 import { fetchCardRaw, buildCardFacts } from '@/lib/salesCardData';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -52,6 +52,7 @@ export function SalesCardHeader({ lead, data, team }: { lead: Lead; data?: Sales
   if (!data) return <p role="status" className="rounded-lg border bg-muted/30 p-3 text-sm text-muted-foreground">Ladataan kortin perustietoja…</p>;
   return <section aria-label="Kortin perustiedot" className="rounded-lg border bg-muted/30 p-3 space-y-3">
     <dl className="grid gap-3 grid-cols-2 sm:grid-cols-3">
+      <Fact label="Projektinumero">{projectNo(lead.project_number) ?? 'Annetaan ensimmäisen tarjouksen yhteydessä'}</Fact>
       <Fact label="Organisaatio">{data?.org?.name ?? lead.organization ?? 'Ei liitetty'}</Fact>
       <Fact label="Yhteyshenkilö">{data?.contact?.name ?? lead.name}</Fact>
       <Fact label="Myyntivastaava">{owner}</Fact>

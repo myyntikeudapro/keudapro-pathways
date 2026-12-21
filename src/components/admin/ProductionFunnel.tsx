@@ -8,7 +8,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useCompanyHandoffs } from '@/hooks/useCompanyHandoffs';
 import { useFrameworks } from '@/hooks/useFrameworks';
 import { frameworkHref } from '@/lib/frameworks';
-import { readAll } from '@/lib/crm';
+import { projectNo, readAll } from '@/lib/crm';
 import { boardRows, isMine, type Tone } from '@/lib/productionBoard';
 import type { ProductionData } from '@/lib/productionCenter';
 import { archiveGaps, funnelColumns, openHandoff, type OpenHandoff } from '@/lib/productionFunnel';
@@ -34,9 +34,10 @@ export function ProductionFunnel({ data, now, mineId, team, email, onArchive, bu
   const frameworks = useFrameworks().data; const fwFilter = params.get('puite') ?? '';
   const frameworkOf = (orderId: string | null) => { const id = orderId ? (data.orders?.find(o => o.id === orderId) as { framework_id?: string | null } | undefined)?.framework_id : null; return id ? frameworks?.frameworks.find(f => f.id === id) ?? null : null; };
   const used = (frameworks?.frameworks ?? []).filter(f => frameworks?.orders.some(o => o.framework_id === f.id));
-  const match = (title: string, ownerId: string, client: string | null) => (!owner || ownerId === owner) && (!search || title.toLowerCase().includes(search) || !!client?.toLowerCase().includes(search));
-  const rows = boardRows(data, now, undefined, true).filter(r => (!mineId || isMine(r, mineId)) && match(r.title, r.ownerId, customer(orderOf(r.id))));
-  const open = (handoffs.data ?? []).map(openHandoff).filter((h): h is OpenHandoff => !!h && (!mineId || h.ownerId === mineId) && match(h.title, h.ownerId, customer(h.orderId)));
+  const numberOf = (orderId: string | null) => projectNo(orderId ? data.projectNumbers?.[orderId] : null);
+  const match = (title: string, ownerId: string, client: string | null, no: string | null = null) => (!owner || ownerId === owner) && (!search || title.toLowerCase().includes(search) || !!client?.toLowerCase().includes(search) || !!no?.includes(search));
+  const rows = boardRows(data, now, undefined, true).filter(r => (!mineId || isMine(r, mineId)) && match(r.title, r.ownerId, customer(orderOf(r.id)), numberOf(orderOf(r.id))));
+  const open = (handoffs.data ?? []).map(openHandoff).filter((h): h is OpenHandoff => !!h && (!mineId || h.ownerId === mineId) && match(h.title, h.ownerId, customer(h.orderId), numberOf(h.orderId)));
   const columns = funnelColumns(rows, open, orderOf).map(c => (fwFilter ? { ...c, cards: c.cards.filter(card => frameworkOf(card.orderId)?.id === fwFilter) } : c));
   return <section aria-label="Tuotannon suppilo" className="space-y-3">
     {used.length > 0 && <label className="flex flex-wrap items-center gap-2 text-sm">Puitesopimus <select aria-label="Puitesopimus" className="h-8 max-w-full rounded-md border bg-background px-2 text-sm" value={fwFilter} onChange={e => { const n = new URLSearchParams(params); e.target.value ? n.set('puite', e.target.value) : n.delete('puite'); setParams(n); }}><option value="">Kaikki koulutukset</option>{used.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>}
@@ -48,7 +49,7 @@ export function ProductionFunnel({ data, now, mineId, team, email, onArchive, bu
         {c.cards.length === 0 && <li className="py-6 text-center text-xs text-muted-foreground">Ei koulutuksia</li>}
         {c.cards.map(card => { const client = customer(card.orderId); const gaps = c.key === 'paattyneet' && card.deliveryId ? archiveGaps(data, card.deliveryId, now) : [];
           return <li key={card.key} data-ui="card" className="space-y-2 rounded-md border bg-background p-3">
-            <div className="flex items-start justify-between gap-1"><div className="min-w-0"><p className="break-words text-sm font-medium leading-snug">{card.title}</p>{client && client !== card.title && <p className="break-words text-xs text-primary">{client}</p>}{frameworkOf(card.orderId) && <p className="break-words text-xs text-muted-foreground">Puitesopimus: <Link className="underline" to={frameworkHref(frameworkOf(card.orderId)!.id)}>{frameworkOf(card.orderId)!.name}</Link></p>}</div>
+            <div className="flex items-start justify-between gap-1"><div className="min-w-0"><p className="break-words text-sm font-medium leading-snug">{numberOf(card.orderId) && <span className="mr-1.5 text-xs font-normal text-muted-foreground">{numberOf(card.orderId)}</span>}{card.title}</p>{client && client !== card.title && <p className="break-words text-xs text-primary">{client}</p>}{frameworkOf(card.orderId) && <p className="break-words text-xs text-muted-foreground">Puitesopimus: <Link className="underline" to={frameworkHref(frameworkOf(card.orderId)!.id)}>{frameworkOf(card.orderId)!.name}</Link></p>}</div>
               <RowActions label={card.title} className="-mr-1 -mt-1" actions={[{ key: 'open', label: 'Avaa', icon: ExternalLink, onSelect: () => navigate(card.href) }, ...(card.deliveryId ? [{ key: 'task', label: 'Lisää tehtävä', icon: Plus, onSelect: () => setTaskFor({ id: card.deliveryId as string, title: card.title }) }] : [])]} /></div>
             <p className={`flex items-start gap-1.5 text-xs font-medium ${TEXT[card.tone]}`}><span className={`mt-1 inline-block h-2 w-2 shrink-0 rounded-full ${DOT[card.tone]}`} aria-hidden /><span className="break-words"><span className="sr-only">{LABEL[card.tone]}: </span>{card.reason}</span></p>
             <p className="text-xs"><WorkspacePerson person={team.find(m => m.id === card.ownerId)} name={email(card.ownerId)} size="xs" /></p>

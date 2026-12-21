@@ -13,7 +13,7 @@ export type Actual = { id: string; session_id: string; held?: boolean };
 export type Billing = { delivery_id: string; billing_ready: boolean; payment_status: string };
 /** The responsible trainer named in a company programme. Registry-only trainers have no login, so they never get a session booking. */
 export type ProgrammeTrainer = { programme_id: string; trainer_id: string; name: string | null };
-export type ProductionData = { deliveries: Delivery[]; sessions: Session[]; bookings: Booking[]; tasks: Task[]; blockers: Blocker[]; quality: QualityIssue[]; actuals: Actual[]; billing: Billing[]; orders?: QueueOrder[]; billingPlans?: BillingPlan[]; billingInstallments?: BillingInstallment[]; programmeTrainers?: ProgrammeTrainer[] };
+export type ProductionData = { deliveries: Delivery[]; sessions: Session[]; bookings: Booking[]; tasks: Task[]; blockers: Blocker[]; quality: QualityIssue[]; actuals: Actual[]; billing: Billing[]; orders?: QueueOrder[]; billingPlans?: BillingPlan[]; billingInstallments?: BillingInstallment[]; programmeTrainers?: ProgrammeTrainer[]; /** Project number of each order's sales case, keyed by order id. */ projectNumbers?: Record<string, number> };
 
 export const EMPTY_PRODUCTION: ProductionData = { deliveries: [], sessions: [], bookings: [], tasks: [], blockers: [], quality: [], actuals: [], billing: [] };
 /** Archived trainings leave every work view; their rows stay in the database and on the customer card. */

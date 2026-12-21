@@ -31,7 +31,7 @@ import { Choice } from '@/components/admin/CrmWorkspace';
 import { ActualUndo, BlockerList, ParticipantList } from '@/components/admin/CorrectionTools';
 import { actualUndoBlock, correctionError } from '@/lib/correctionRules';
 import { SEO } from '@/components/seo/SEO';
-import { dateTime, readAll } from '@/lib/crm';
+import { dateTime, projectNo, readAll } from '@/lib/crm';
 import { EMPTY_PRODUCTION, EXCEPTION_LABEL, PRODUCTION_QUEUES, exceptions, productionQueue, readiness, responsibleCovers, withoutArchived, type Delivery } from '@/lib/productionCenter';
 import { AlertTriangle, ArrowLeft, CheckCircle2, ClipboardList, Activity, ArchiveRestore, Loader2, LogOut, RefreshCw, ChevronDown, Users, Layers, Pencil, Trash2, X, type LucideIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -197,7 +197,7 @@ function WorkList({ data, now, mineId, team, email, open, fixedView, archived = 
   const owner = params.get('vastuu') ?? '';
   const search = (params.get('haku') ?? '').trim().toLowerCase();
   const all = boardRows(data, now, mineId, showDone);
-  const rows = all.filter(r => (!onlyUnscheduled || r.stage === 'aikatauluttamatta') && (!owner || r.ownerId === owner) && (!search || r.title.toLowerCase().includes(search)));
+  const rows = all.filter(r => (!onlyUnscheduled || r.stage === 'aikatauluttamatta') && (!owner || r.ownerId === owner) && (!search || r.title.toLowerCase().includes(search) || !!projectNo(r.projectNo)?.includes(search)));
   const unscheduled = all.filter(r => r.stage === 'aikatauluttamatta').length;
   const owners = [...new Set(all.map(r => r.ownerId).filter(Boolean))];
   const set = (k: string, v: string | null) => { const n = new URLSearchParams(params); v ? n.set(k, v) : n.delete(k); setParams(n, { replace: k === 'haku' }); };
@@ -215,7 +215,7 @@ function WorkList({ data, now, mineId, team, email, open, fixedView, archived = 
       {!funnel && <label className="ml-auto flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-primary" checked={showDone} onChange={e => set('valmiit', e.target.checked ? '1' : null)} />Näytä toteumiltaan valmiit</label>}</div>
     {!funnel && rows.length === 0 && <p className="p-4 text-sm text-muted-foreground">Ei koulutuksia tällä rajauksella.</p>}
     {funnel ? <div className="p-3 sm:p-4"><ProductionFunnel data={data} now={now} mineId={mineId} team={team} email={email} onArchive={onArchive} busy={!!busy} /></div> : view === 'gantt' ? rows.length > 0 && <Gantt rows={rows} now={now} open={open} /> : view === 'lista' ? <ul className="divide-y">{rows.map(r => <li key={r.id}><button className="grid w-full gap-1 p-4 text-left hover:bg-ws-tint md:grid-cols-[minmax(0,2fr)_9rem_8rem_minmax(0,1fr)_minmax(0,2fr)] md:items-center md:gap-3" onClick={() => open(r.id)}>
-      <span className="flex min-w-0 items-center gap-2"><Light tone={r.tone} /><span className="min-w-0 break-words font-semibold text-keuda-blue">{r.title}</span></span>
+      <span className="flex min-w-0 items-center gap-2"><Light tone={r.tone} /><span className="min-w-0 break-words font-semibold text-keuda-blue">{r.projectNo && <span className="mr-1.5 text-xs font-normal text-muted-foreground">{projectNo(r.projectNo)}</span>}{r.title}</span></span>
       <span><Badge variant="outline">{STAGE_LABEL[r.stage]}</Badge></span>
       <span className="text-xs text-muted-foreground">{r.firstStart ? dateTime(r.firstStart) : 'Ei aikataulua'}</span>
       <span className="text-xs">{person(r.ownerId)}</span>
@@ -242,7 +242,7 @@ function Gantt({ rows, now, open }: { rows: BoardRow[]; now: Date; open: (id: st
     <div className="border-r">
       <div className="flex h-12 items-end justify-between border-b bg-ws-tint px-3 pb-1.5 text-xs font-semibold text-keuda-navy-section"><span>Koulutus</span><span>Kriittiset</span></div>
       {rows.map(r => <button key={r.id} onClick={() => open(r.id)} className="flex h-14 w-full items-center gap-2 border-b px-3 text-left hover:bg-ws-tint">
-        <Light tone={r.tone} /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-keuda-blue">{r.title}</span><span className="block truncate text-xs text-muted-foreground">{STAGE_LABEL[r.stage]} · {r.reason}</span></span>
+        <Light tone={r.tone} /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-keuda-blue">{r.projectNo && <span className="mr-1.5 text-xs font-normal text-muted-foreground">{projectNo(r.projectNo)}</span>}{r.title}</span><span className="block truncate text-xs text-muted-foreground">{STAGE_LABEL[r.stage]} · {r.reason}</span></span>
         <span className="flex shrink-0 items-center gap-1 text-xs tabular-nums text-muted-foreground"><ClipboardList className="h-3.5 w-3.5" />{r.done}/{r.total}</span></button>)}
     </div>
     <div className="overflow-x-auto"><div className="relative min-w-[44rem]">
@@ -301,7 +301,7 @@ function DeliveryDetail({ id, data, team, email, back }: { id: string; data: typ
     <Button variant="ghost" onClick={back}><ArrowLeft className="mr-2 h-4 w-4" />Kaikki toteutukset</Button>
     <NextStep step={productionNextStep(row, data.orders.find(o => o.id === d.order_id) ? `/admin/tuotanto?${new URLSearchParams({ toteutus: id, valilehti: 'toteumat' })}` : undefined)} owner={email(d.production_owner_id)} />
     <header className="rounded-xl border border-l-4 border-l-keuda-blue bg-card p-4 shadow-card sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-2"><h2 className="min-w-0 break-words text-xl font-bold text-keuda-navy-section sm:text-2xl">{d.title}</h2>
+      <div className="flex flex-wrap items-start justify-between gap-2"><h2 className="min-w-0 break-words text-xl font-bold text-keuda-navy-section sm:text-2xl">{data.projectNumbers?.[d.order_id] && <span className="mr-2 text-base font-medium text-muted-foreground">{projectNo(data.projectNumbers[d.order_id])}</span>}{d.title}</h2>
         {!d.archived_at && <TrainingNameEdit key={d.title} delivery={d} pending={act.isPending} onSave={title => act.mutate(() => db.from('prod_deliveries').update({ title }).eq('id', id))} />}</div>
       {d.archived_at && <Badge variant="outline" className="mt-1">Arkistoitu {dateTime(d.archived_at)}</Badge>}
       <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-3 text-sm">
