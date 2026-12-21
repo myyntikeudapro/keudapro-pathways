@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Archive, ArchiveRestore, CheckCircle2, Copy, ExternalLink, FileUp, ListChecks, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, CheckCircle2, Copy, Download, ExternalLink, FileUp, ListChecks, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,6 +14,7 @@ import { pricingSummary } from '@/lib/productPricing';
 import { ProductAddDialog, ProductCardDialog, ReviewBadge, ReviewDialog } from './ProductDialogs';
 import { catalogDb as db, personLabel, useProductLists, useTeam, type CatalogAct, type CatalogData } from './catalogData';
 import { ProductCsvDialog, ProductListsDialog } from './ProductTools';
+import { ProductExportDialog } from './ProductExportDialog';
 import { useAuth } from '@/hooks/useAuth';
 import { INVOICERS, choiceLabel, focusLabel, sortList } from '@/lib/productClassification';
 import {
@@ -29,7 +30,7 @@ export function ProductRegister({ d, act, me }: { d: CatalogData; act: CatalogAc
   const qc = useQueryClient();
   const [now] = useState(() => new Date());
   const lists = useProductLists(); const { isAdmin } = useAuth();
-  const [tool, setTool] = useState<'csv' | 'lists' | null>(null);
+  const [tool, setTool] = useState<'csv' | 'lists' | 'export' | null>(null);
   const [adding, setAdding] = useState(false);
   const [reviewing, setReviewing] = useState<Product | null>(null);
   const [confirm, setConfirm] = useState<{ kind: 'delete' | 'archive'; product: Product } | null>(null);
@@ -44,6 +45,13 @@ export function ProductRegister({ d, act, me }: { d: CatalogData; act: CatalogAc
   const categoryName = (id?: string | null) => lists.categories.find(c => c.id === id)?.name;
   const focusOf = (id?: string | null) => lists.focusAreas.find(x => x.id === id);
   const rows = filterProducts(d.products, filter, now);
+  const exportCriteria = [filter.archived ? 'Vain arkistoidut tuotteet' : 'Käytössä olevat tuotteet (ei arkistoituja)',
+    filter.q.trim() ? `Haku: ${filter.q}` : '',
+    filter.area !== 'kaikki' ? `Palvelualue: ${areaLabel(filter.area)}` : '',
+    filter.category !== 'kaikki' ? `Kategoria: ${categoryFilters.find(([id]) => id === filter.category)?.[1] ?? filter.category}` : '',
+    filter.focus !== 'kaikki' ? `Kärki: ${focusFilters.find(([id]) => id === filter.focus)?.[1] ?? filter.focus}` : '',
+    filter.state !== 'kaikki' ? `Tila: ${STATE_FILTERS.find(([id]) => id === filter.state)?.[1] ?? filter.state}` : '',
+  ].filter(Boolean).join(' · ');
   const totals = productTotals(d.products, now);
   const archivedCount = d.products.filter(isArchived).length;
   const open = d.products.find(p => p.id === params.get('tuote')) ?? null;
@@ -89,6 +97,7 @@ export function ProductRegister({ d, act, me }: { d: CatalogData; act: CatalogAc
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 p-4">
         <CardTitle className="text-base">{filter.archived ? 'Arkistoidut tuotteet' : 'Tuotteet'}</CardTitle>
         <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setTool('export')}><Download className="mr-2 h-4 w-4" />Vie listaus</Button>
           {isAdmin && <Button variant="outline" onClick={() => setTool('lists')}><ListChecks className="mr-2 h-4 w-4" />Listat</Button>}
           <Button variant="outline" onClick={() => setTool('csv')}><FileUp className="mr-2 h-4 w-4" />Tuo CSV</Button>
           <Button onClick={() => setAdding(true)}><Plus className="mr-2 h-4 w-4" />Lisää tuote</Button>
@@ -140,6 +149,7 @@ export function ProductRegister({ d, act, me }: { d: CatalogData; act: CatalogAc
 
     <ProductAddDialog open={adding} onOpenChange={setAdding} team={team} me={me} onCreated={id => { void qc.invalidateQueries({ queryKey: ['cat_admin'] }); set({ tuote: id, arkisto: null, tila: null, palvelu: null, haku: null, kategoria: null, karki: null }); }} />
     {tool === 'csv' && <ProductCsvDialog open onOpenChange={o => { if (!o) setTool(null); }} lists={lists} existingNames={d.products.map(p => p.name)} existingCodes={d.products.flatMap(p => (p.product_code ? [p.product_code] : []))} />}
+    {tool === 'export' && <ProductExportDialog onClose={() => setTool(null)} filter={filter} criteria={exportCriteria} count={rows.length} total={d.products.length} />}
     {tool === 'lists' && <ProductListsDialog open onOpenChange={o => { if (!o) setTool(null); }} lists={lists} />}
     <ReviewDialog product={reviewing} onClose={() => setReviewing(null)} act={act} />
     {open && <ProductCardDialog product={open} d={d} team={team} act={act} now={now} onClose={() => set({ tuote: null })} onReview={() => setReviewing(open)} />}

@@ -216,3 +216,7 @@
 - [ ] Vaihe 3: erän muunnos laskuluonnokseksi ja esikatselu; odottaa taloushallinnon päätöstä tuotekoodista, verokoodista (ALV 0 %) ja maksuehdosta
 - [ ] Vaihe 4: yksi keksitty erä testiyritykseen ja takaisinluku; vaatii erillisen luvan
 - [ ] Vaihe 5: maksutiedon luku Netvisorista; vaihe 6: oikea Netvisor vasta erillisellä hyväksynnällä
+
+## Tuoteluettelon tiedostovienti (21.12.2026)
+- [x] Kaikki tai nykyiset suodattimet, PDF/Excel/CSV ja erillinen lataus
+- [x] 9 sääntötestiä; selaimesta rajattu CSV (1 tuote), Excel ja PDF (25 tuotetta), tiedostosisällöt ja PDF:n kaikki 5 sivua sekä puhelinnäkymä tarkistettu. Ei tuotetietojen muutoksia.
