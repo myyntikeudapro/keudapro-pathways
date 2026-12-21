@@ -231,5 +231,9 @@
 
 ## Asiakasrekisterin tuonti Severasta (21.12.2026)
 - [x] Vaihe A: aineistot ja nykyinen rekisteri tarkistettu, yhteenveto ja suositus annettu; mitään ei tuotu eikä muutettu
-- [ ] Vaihe B: käyttäjä hyväksyi 21.12.2026; rakennetaan luonnoksessa "Asiakasrekisterin tuontityökalu (vaihe B)" keksityllä aineistolla — kesken, ei hyväksytä päähankkeeseen ilman käyttäjän lupaa
+- [x] Vaihe B (21.12.2026, kehitysluonnos, oma testitietokanta): tuontinäkymä Asiakkaat-sivulla pääkäyttäjälle (esikatselu ryhmittäin, rivikohtainen hyväksy/muuta/ohita, hyväksyntä erissä), asiakkaan yksiköt Severa-numeroineen asiakaskortilla, tuontierät ja rivipäätökset tallessa, haku yksikön nimellä ja Severa-numerolla
+- [x] Vaihe B testattu vain keksityllä aineistolla (36 riviä, TESTI-nimet): 18 sääntötestiä, 7 palvelinkoetta rooleittain, selainkoe (esikatselu, muutos, ohitus, erä, sama tiedosto uudelleen ilman kaksoiskappaleita, yksiköt kortilla, 390 px). Oikeita tiedostoja ei avattu, mitään ei julkaistu
+- [ ] Luonnokseen vielä vietävä käyttäjän 21.12.2026 päätökset: vastaavaksi Heikki Kallunki niille, joiden Severa-vastaavalla ei ole Työtilan käyttäjää (nyt jää tyhjäksi ja rivi merkitään), ja Severan osoitteiden tallennus yksiköille oletuksena päälle (nyt oletuksena pois)
+- [ ] Luonnoksen hyväksyminen ja julkaisu: vain käyttäjän erillisellä luvalla
+- [ ] Sähköpostilistojen kontaktivaranto: ei rakennettu, odottaa päätöstä markkinointiperusteen ja kieltojen käsittelystä
 - [ ] Vaihe C: varsinainen tuonti — odottaa erillistä hyväksyntää; päätetty 21.12.2026: Heidi Leskisen ja Teemu Pohjosen asiakkaiden vastaavaksi Heikki Kallunki, yksikkömalli hyväksytty, Severan osoitteet tallennetaan yksiköille, usean kortin Y-tunnuksilla ehdotetaan lyhintä nimeä; luonnokseen vielä vietävä Heikki Kallunki -korvaus ja osoitteiden oletus päälle; avoinna 15 tarkistettavaa Y-tunnusta

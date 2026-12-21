@@ -687,6 +687,13 @@
       "when": 1797863772601,
       "tag": "0097_product_creation_paused",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1797886844374,
+      "tag": "0098_customer_units_and_import",
+      "breakpoints": true
     }
   ]
 }
