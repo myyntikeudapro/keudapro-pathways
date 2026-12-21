@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Choice } from '@/components/admin/CrmWorkspace';
 import { cohortSourceKey, cohortSourceStatus, sourceAdministrativeEnd, sourceDate, type SourceCohort } from '@/lib/cohortSchedule';
 import { readAll } from '@/lib/crm';
+import { PRODUCT_CREATION_PAUSED_TEXT } from '@/lib/productRegister';
 import { ScheduleDetails } from '@/components/catalog/ScheduleDetails';
 import { useToast } from '@/hooks/use-toast';
 
@@ -30,7 +31,7 @@ export function CohortSchedulePanel() {
     // Local datetime fields are explicitly Helsinki times, converted by PostgreSQL below.
     const { data,error } = await supabase.rpc('cat_create_source_group', { p_source: JSON.parse(JSON.stringify(selected)), p_config: { ...config, reg_opens_at: `${config.reg_opens_at} Europe/Helsinki`, reg_closes_at: `${config.reg_closes_at} Europe/Helsinki`, administrative_ends_at: sourceAdministrativeEnd(selected) ? `${sourceAdministrativeEnd(selected)} Europe/Helsinki` : null } });
     if (error) throw error; return data;
-  }, onSuccess: async () => { await Promise.all([qc.invalidateQueries({queryKey:['cohort_offerings']}),qc.invalidateQueries({queryKey:['cat_admin']}),qc.invalidateQueries({queryKey:['production_groups']})]); toast({title:'Aloitusryhmä tallennettu luonnoksena'}); }, onError: (e: Error) => toast({title:'Ryhmää ei voitu tallentaa',description:e.message,variant:'destructive'}) });
+  }, onSuccess: async () => { await Promise.all([qc.invalidateQueries({queryKey:['cohort_offerings']}),qc.invalidateQueries({queryKey:['cat_admin']}),qc.invalidateQueries({queryKey:['production_groups']})]); toast({title:'Aloitusryhmä tallennettu luonnoksena'}); }, onError: (e: Error) => toast({title:'Ryhmää ei voitu tallentaa',description:e.message.includes('CAT_PRODUCT_CREATE_PAUSED')?PRODUCT_CREATION_PAUSED_TEXT:e.message,variant:'destructive'}) });
   return <section aria-label="AI-ohjelmien aloitusryhmät" className="space-y-5 border-t pt-6">
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold text-keuda-blue">AI-ohjelmien aloitusryhmät</h2><Badge variant="outline">24 ryhmää · 190 opetuskertaa</Badge></div>
     <div className="grid gap-4 sm:grid-cols-2"><Choice label="Koulutusohjelma" value={program} options={['AI Coordinator','AI Manager','AI Director'].map(p=>[p,p])} onChange={p=>{setProgram(p);setKey('');setDraft(null);}} />

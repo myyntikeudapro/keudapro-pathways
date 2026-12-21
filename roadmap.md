@@ -224,3 +224,7 @@
 ## Tuoteluettelon siivous (21.12.2026)
 - [x] Käyttäjän vahvistama rajaus: poistettu 25 riippuvuudetonta verkkosivutuotetta ja perustettu seitsemän tarjousnimistä tuoteluonnosta (627–633); ei hinta-, Severa- tai tarjouskytkentöjä
 - [x] Tietokannassa ja kirjautuneessa selaimessa seitsemän tuotetta, viennissä määrä 7; projektien, tarjousten ja tilausten sisältötiivisteet muuttumattomat
+
+## Tuotteiden luonti pysäytetty (21.12.2026)
+- [x] Tietokanta hylkää uudet tuotteet ja uudet numerot kaikista kohdista (lisäys, CSV, kopio, tarjouksen aihio, Äly-ohjelmien aloitusryhmä); näkymien lisäystoiminnot pois käytöstä
+- [ ] Odottaa käyttäjältä: vahvistettu täsmäytyslista. Sen jälkeen tuonti olemassa olevilla Severa-koodeilla, enintään kuusi uutta numeroa, väliaikaisten numeroiden korvaus ja pysäytyksen purku

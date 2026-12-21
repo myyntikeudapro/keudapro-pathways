@@ -33,7 +33,7 @@ export const productCodeError = (value: string | null | undefined) => {
   const v = (value ?? '').trim();
   if (!v) return null;
   return /^\d{1,3}$/.test(v) && Number(v) >= 1 && Number(v) < FIRST_NEW_PRODUCT_CODE ? null
-    : `Tuotekoodiksi voi kirjata vain Severassa jo olevan koodin 1–${FIRST_NEW_PRODUCT_CODE - 1}. Jätä tyhjäksi, niin tuote saa seuraavan vapaan numeron.`;
+    : `Tuotekoodiksi voi kirjata vain Severassa jo olevan koodin 1–${FIRST_NEW_PRODUCT_CODE - 1}.`;
 };
 
 // ---- open sales: only what KeudaPRO Oy invoices ----

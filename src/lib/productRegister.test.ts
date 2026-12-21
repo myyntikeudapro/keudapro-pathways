@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { archiveBlock, deleteBlock, filterProducts, normalizeProductProposal, productErrors, productTotals, emptyForm, reviewDue, reviewState, type Product } from './productRegister';
+import { PRODUCT_CREATION_PAUSED, productError, archiveBlock, deleteBlock, filterProducts, normalizeProductProposal, productErrors, productTotals, emptyForm, reviewDue, reviewState, type Product } from './productRegister';
 
 const base: Product = {
   id: '1', slug: 'a', name: 'Aseptiikka', service_key: 'osaaminen', description: '', status: 'luonnos', listing_kind: 'site_page', public_path: '/osaaminen',
@@ -86,5 +86,13 @@ describe('AI proposal is only a proposal', () => {
     expect(out.price_text).toEqual({ value: '1 200 €', quote: null, confidence: 'epavarma' });
     expect(out.service_key.value).toBeNull();
     expect(out.description.value).toBeNull();
+  });
+});
+
+describe('product creation is paused until the matching list is confirmed', () => {
+  it('is switched off and explains the refusals in plain words', () => {
+    expect(PRODUCT_CREATION_PAUSED).toBe(true);
+    expect(productError('P0001: CAT_PRODUCT_CREATE_PAUSED')).toContain('pysäytetty');
+    expect(productError('CAT_PRODUCT_NUMBER_PAUSED')).toContain('Uusia tuotenumeroita ei anneta');
   });
 });

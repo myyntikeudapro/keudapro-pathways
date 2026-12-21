@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { money, readAll } from '@/lib/crm';
-import { fiDate, productHref } from '@/lib/productRegister';
+import { fiDate, productHref, PRODUCT_CREATION_PAUSED, PRODUCT_CREATION_PAUSED_TEXT } from '@/lib/productRegister';
 import { salesTaskHref } from '@/lib/workspaceNextStep';
 import { historyNet, historySummary, offerOutcome, offerProductError, productMatches, type OfferHistoryRow, type ProductOption } from '@/lib/offerProduct';
 
@@ -88,11 +88,12 @@ export function OfferProduct({ offer, onSaved }: { offer: { id: string; lead_id:
             <span className="min-w-0 break-words">{p.name}</span><span className="shrink-0 text-xs text-muted-foreground">{p.listing_kind === 'site_page' ? 'Verkkosivulla' : p.status === 'julkaistu' ? 'Julkaistu' : 'Luonnos'}</span></button></li>)}</ul>
         : <p className="text-sm text-muted-foreground">Ei osumia tuoteluettelossa.</p>)}
       <div className="flex flex-wrap gap-2">
-        {!offer.product_id && <Button size="sm" variant="outline" disabled={busy} onClick={() => call('crm_offer_create_product_draft', { p_offer: offer.id, p_name: query.trim().length >= 2 && !matches.length ? query.trim() : offer.title }, 'Tuoteaihio perustettu tuoteluetteloon luonnoksena')}>
+        {!offer.product_id && !PRODUCT_CREATION_PAUSED && <Button size="sm" variant="outline" disabled={busy} onClick={() => call('crm_offer_create_product_draft', { p_offer: offer.id, p_name: query.trim().length >= 2 && !matches.length ? query.trim() : offer.title }, 'Tuoteaihio perustettu tuoteluetteloon luonnoksena')}>
           <Plus className="mr-1.5 h-4 w-4" />Perusta tuoteaihio tästä tarjouksesta</Button>}
         <Button size="sm" variant="ghost" onClick={() => { setPicking(false); setQuery(''); }}>Peruuta</Button>
       </div>
-      {!offer.product_id && <p className="text-xs text-muted-foreground">Aihio saa tarjouksen nimen, kuvauksen, kohderyhmän, keston ja toteutustavan. Se on luonnos: ei näy verkkosivuilla eikä saa hintaa.</p>}
+      {!offer.product_id && PRODUCT_CREATION_PAUSED && <p className="text-xs text-muted-foreground">{PRODUCT_CREATION_PAUSED_TEXT}</p>}
+      {!offer.product_id && !PRODUCT_CREATION_PAUSED && <p className="text-xs text-muted-foreground">Aihio saa tarjouksen nimen, kuvauksen, kohderyhmän, keston ja toteutustavan. Se on luonnos: ei näy verkkosivuilla eikä saa hintaa.</p>}
     </div>}
     {offer.product_id && <details><summary className="cursor-pointer text-sm font-medium">Tarjottu aiemmin</summary>
       <div className="pt-2"><OfferHistoryList productId={offer.product_id} exceptOfferId={offer.id} onCopy={copy} busy={busy} /></div></details>}

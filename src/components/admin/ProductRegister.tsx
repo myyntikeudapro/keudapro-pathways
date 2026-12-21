@@ -19,6 +19,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { INVOICERS, choiceLabel, focusLabel, sortList } from '@/lib/productClassification';
 import {
   PRODUCT_AREAS, STATE_FILTERS, archiveBlock, areaLabel, deleteBlock, fiDate, filterProducts, isArchived, productTotals, productUse, publicationLabel, type Product,
+  PRODUCT_CREATION_PAUSED, PRODUCT_CREATION_PAUSED_TEXT,
 } from '@/lib/productRegister';
 
 const AREA_FILTERS: [string, string][] = [['kaikki', 'Kaikki palvelualueet'], ...PRODUCT_AREAS];
@@ -75,7 +76,7 @@ export function ProductRegister({ d, act, me }: { d: CatalogData; act: CatalogAc
     return [
       { key: 'open', label: 'Avaa ja muokkaa', icon: Pencil, onSelect: () => set({ tuote: p.id }) },
       { key: 'review', label: 'Merkitse tarkistetuksi', icon: CheckCircle2, onSelect: () => setReviewing(p) },
-      { key: 'copy', label: 'Kopioi uudeksi luonnokseksi', icon: Copy, onSelect: () => copy(p) },
+      ...(PRODUCT_CREATION_PAUSED ? [] : [{ key: 'copy', label: 'Kopioi uudeksi luonnokseksi', icon: Copy, onSelect: () => copy(p) }]),
       { key: 'archive', label: 'Arkistoi', icon: Archive, onSelect: () => setConfirm({ kind: 'archive', product: p }), blocked: archiveBlock(p, use) },
       { key: 'delete', label: 'Poista luonnos', icon: Trash2, onSelect: () => setConfirm({ kind: 'delete', product: p }), blocked: deleteBlock(p, use), destructive: true },
     ];
@@ -99,11 +100,12 @@ export function ProductRegister({ d, act, me }: { d: CatalogData; act: CatalogAc
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setTool('export')}><Download className="mr-2 h-4 w-4" />Vie listaus</Button>
           {isAdmin && <Button variant="outline" onClick={() => setTool('lists')}><ListChecks className="mr-2 h-4 w-4" />Listat</Button>}
-          <Button variant="outline" onClick={() => setTool('csv')}><FileUp className="mr-2 h-4 w-4" />Tuo CSV</Button>
-          <Button onClick={() => setAdding(true)}><Plus className="mr-2 h-4 w-4" />Lisää tuote</Button>
+          <Button variant="outline" disabled={PRODUCT_CREATION_PAUSED} onClick={() => setTool('csv')}><FileUp className="mr-2 h-4 w-4" />Tuo CSV</Button>
+          <Button disabled={PRODUCT_CREATION_PAUSED} onClick={() => setAdding(true)}><Plus className="mr-2 h-4 w-4" />Lisää tuote</Button>
         </div>
       </CardHeader>
       <CardContent className="space-y-3 p-4 pt-0">
+        {PRODUCT_CREATION_PAUSED && <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{PRODUCT_CREATION_PAUSED_TEXT} Nykyiset numerot 602 alkaen ovat väliaikaisia.</p>}
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_11rem_13rem_13rem_11rem]">
           <div className="space-y-1"><label htmlFor="tuote-haku" className="text-xs font-medium text-muted-foreground">Haku</label>
             <div className="relative"><Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden /><Input id="tuote-haku" className="pl-8" value={filter.q} onChange={e => set({ haku: e.target.value })} placeholder="Nimi, tuotekoodi, kuvaus tai sivun osoite" /></div></div>
@@ -117,7 +119,7 @@ export function ProductRegister({ d, act, me }: { d: CatalogData; act: CatalogAc
           <p>{filter.archived ? 'Arkistossa ei ole tuotteita.' : filtered ? 'Yksikään tuote ei vastaa hakua tai suodattimia.' : 'Tuoteluettelossa ei ole vielä tuotteita.'}</p>
           <div className="mt-3 flex flex-wrap justify-center gap-2">
             {filtered && <Button variant="outline" size="sm" onClick={() => set({ haku: null, palvelu: null, tila: null, kategoria: null, karki: null })}>Tyhjennä suodattimet</Button>}
-            {!filter.archived && <Button size="sm" onClick={() => setAdding(true)}><Plus className="mr-2 h-4 w-4" />Lisää tuote</Button>}
+            {!filter.archived && <Button size="sm" disabled={PRODUCT_CREATION_PAUSED} onClick={() => setAdding(true)}><Plus className="mr-2 h-4 w-4" />Lisää tuote</Button>}
           </div>
         </div> : <ul className="divide-y" aria-label="Tuotteet">{rows.map(p => <li key={p.id} className="flex items-start gap-2 py-3">
           <div className="min-w-0 flex-1 space-y-1">

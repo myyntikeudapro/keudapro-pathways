@@ -45,5 +45,6 @@ const ERRORS: [string, string][] = [
   ['CRM_OFFER_PRODUCT_ARCHIVED', 'Tuote on arkistossa. Palauta se tuoteluettelossa tai valitse toinen.'],
   ['CRM_OFFER_NOT_FOUND', 'Tarjousta ei löytynyt. Päivitä näkymä.'],
   ['CAT_PRODUCT_NAME', 'Tuotteen nimen pituus on 2–200 merkkiä.'],
+  ['CAT_PRODUCT_CREATE_PAUSED', 'Uusien tuotteiden perustaminen on pysäytetty, kunnes Severan tuotekoodien täsmäytyslista on vahvistettu. Liitä tarjous olemassa olevaan tuotteeseen.'],
 ];
 export const offerProductError = (message: string) => ERRORS.find(([code]) => message.includes(code))?.[1] ?? 'Tuotteen tallennus ei onnistunut. Päivitä näkymä ja yritä uudelleen.';

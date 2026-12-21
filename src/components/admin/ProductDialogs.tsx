@@ -86,7 +86,7 @@ function ProductFields({ form, set, team, proposal, disabled }: { form: ProductF
       {pickOne('invoicer', 'Laskuttaja', fixed(INVOICERS))}
       <div className="space-y-1">
         <Label htmlFor={fieldId('netvisor_product_code')}>Tuotekoodi Severassa (1–601)</Label>
-        <Input id={fieldId('netvisor_product_code')} inputMode="numeric" maxLength={3} value={form.netvisor_product_code} disabled={disabled} placeholder="Tyhjä = uusi numero 602 alkaen" onChange={e => set({ netvisor_product_code: e.target.value })} />
+        <Input id={fieldId('netvisor_product_code')} inputMode="numeric" maxLength={3} value={form.netvisor_product_code} disabled={disabled} placeholder="Severa-koodi" onChange={e => set({ netvisor_product_code: e.target.value })} />
       </div>
       <p className="text-xs text-muted-foreground sm:col-span-2">Kentät ovat valinnaisia. Tuotteella on yksi tuotekoodi, jota käytetään myös Netvisorissa: kirjaa Severassa jo oleva koodi tai jätä kenttä tyhjäksi, niin tuote saa seuraavan vapaan numeron.</p>
     </fieldset>
