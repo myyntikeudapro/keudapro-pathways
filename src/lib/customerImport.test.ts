@@ -115,3 +115,27 @@ describe('Muutokset ja toistoturvallisuus', () => {
     expect(unitDeleteBlock({ source_customer_no: '12', import_batch_id: 'b' })).toBeTruthy(); expect(unitDeleteBlock({ source_customer_no: null, import_batch_id: null })).toBeNull();
   });
 });
+
+describe('Omistajan päätökset 21.12.2026', () => {
+  const hk = [...staff, { user_id: 'u-hk', display_name: 'Heikki Kallunki', email: 'hk@example.com' }];
+  it('replaces Heidi Leskinen and Teemu Pohjonen with Heikki Kallunki', () => {
+    expect(matchOwner('Heidi Leskinen', hk)).toEqual({ id: 'u-hk', status: 'loytyi', replacedBy: 'Heikki Kallunki' });
+    expect(matchOwner(' teemu  pohjonen', hk).id).toBe('u-hk');
+    expect(matchOwner('Heidi Leskinen', staff)).toEqual({ id: null, status: 'ei_kayttajaa' });
+    const p = one({ owner: 'Teemu Pohjonen' }, { ...ctx, staff: hk });
+    expect(p.ownerId).toBe('u-hk'); expect(p.notes.join(' ')).toContain('korvataan: Heikki Kallunki');
+  });
+  it('proposes dropping an extra leading zero but only hints at a missing check digit', () => {
+    expect(checkBusinessId('09900001-8')).toMatchObject({ status: 'normalisoitava', value: A });
+    expect(checkBusinessId('9900001')).toMatchObject({ status: 'virheellinen', value: null });
+    expect(checkBusinessId('9900001').note).toContain(A);
+  });
+  it('puts rows with a missing or unprovable business ID in Epäselvät and never imports them as such', () => {
+    for (const business_id of ['', '9900001-3', '9900001', '7725258666']) {
+      const p = one({ business_id });
+      expect(p.flags).toContain('epaselva'); expect(toDecision(p, true)).toBeNull();
+    }
+    expect(one({ business_id: '9900001–8' }).flags).not.toContain('epaselva');
+    expect(one({}).flags).not.toContain('epaselva');
+  });
+});

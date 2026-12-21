@@ -32,8 +32,11 @@ export function checkBusinessId(raw: unknown): BidCheck {
   if (/^\d{7}-\d$/.test(t)) return normalizeBusinessId(t) ? { status: 'ok', value: t, note: '' } : { status: 'virheellinen', value: null, note: 'Y-tunnuksen tarkistusnumero ei täsmää' };
   let s = t.replace(/[\u2010-\u2015\u2212]/g, '-').replace(/\s/g, '').replace(/^FI/i, '');
   if (/^\d{8}$/.test(s)) s = `${s.slice(0, 7)}-${s[7]}`;
+  else if (/^0\d{7}-?\d$/.test(s)) s = `${s.slice(1, 8)}-${s.slice(-1)}`;
   const fixed = /^\d{7}-\d$/.test(s) ? normalizeBusinessId(s) : null;
   if (fixed) return { status: 'normalisoitava', value: fixed, note: `Y-tunnus ”${t}” on eri muodossa. Ehdotus: ${fixed}` };
+  // A missing check digit can always be computed, so it proves nothing: shown as a hint, never as a proposal.
+  if (/^\d{7}$/.test(s)) { const hint = [...'0123456789'].map(d => normalizeBusinessId(`${s}-${d}`)).find(Boolean); return { status: 'virheellinen', value: null, note: hint ? `Y-tunnuksesta ”${t}” puuttuu tarkistusnumero. Jos numerot ovat oikein, tunnus olisi ${hint}. Varmista se ja kirjaa kohdasta Muuta.` : `Y-tunnus ”${t}” on liian lyhyt` }; }
   const digits = s.replace(/\D/g, '').length;
   return { status: 'virheellinen', value: null, note: digits < 8 ? `Y-tunnus ”${t}” on liian lyhyt` : digits > 8 ? `Y-tunnus ”${t}” on liian pitkä` : `Y-tunnuksen ”${t}” muoto tai tarkistusnumero ei kelpaa` };
 }
@@ -94,23 +97,28 @@ export async function readImportFile(file: File): Promise<{ fileName: string; ha
   return { fileName: file.name, hash, ...parseTable(table) };
 }
 
-export type OwnerMatch = { id: string | null; status: 'tyhja' | 'loytyi' | 'ei_kayttajaa' | 'moniselitteinen' };
+/** The owner's decision: customers of these former Severa owners go to the named workspace user. Keys are lower-case names. */
+export const OWNER_REPLACEMENTS: Record<string, string> = { 'heidi leskinen': 'Heikki Kallunki', 'teemu pohjonen': 'Heikki Kallunki' };
+export type OwnerMatch = { id: string | null; status: 'tyhja' | 'loytyi' | 'ei_kayttajaa' | 'moniselitteinen'; replacedBy?: string };
 /** An owner is set only when the name equals exactly one role-checked workspace user's name. */
 export function matchOwner(name: unknown, staff: Staff[]): OwnerMatch {
   const n = key(String(name ?? ''));
   if (!n) return { id: null, status: 'tyhja' };
-  const hits = staff.filter(s => s.display_name && key(s.display_name) === n);
-  return hits.length === 1 ? { id: hits[0].user_id, status: 'loytyi' } : { id: null, status: hits.length ? 'moniselitteinen' : 'ei_kayttajaa' };
+  const to = OWNER_REPLACEMENTS[n];
+  const wanted = to ? key(to) : n;
+  const hits = staff.filter(s => s.display_name && key(s.display_name) === wanted);
+  if (hits.length !== 1) return { id: null, status: hits.length ? 'moniselitteinen' : 'ei_kayttajaa' };
+  return to ? { id: hits[0].user_id, status: 'loytyi', replacedBy: to } : { id: hits[0].user_id, status: 'loytyi' };
 }
 
 /** Severa's own technical cards are never customers. */
 export const isInternalCard = (name: unknown) => { const n = key(String(name ?? '')); return /^keuda\b/.test(n) && /(avoimet koulutukset|projektipohja)/.test(n); };
 
-export type Flag = 'uusi_asiakas' | 'olemassa_oleva' | 'monta_korttia' | 'ytunnus' | 'paallekkaisyys' | 'sisainen' | 'vastaava_puuttuu' | 'ei_voi_tuoda' | 'jo_tuotu';
+export type Flag = 'uusi_asiakas' | 'olemassa_oleva' | 'monta_korttia' | 'ytunnus' | 'paallekkaisyys' | 'sisainen' | 'vastaava_puuttuu' | 'epaselva' | 'ei_voi_tuoda' | 'jo_tuotu';
 export const FLAG_LABELS: Record<Flag, string> = {
   uusi_asiakas: 'Uudet perustettavat asiakkaat', olemassa_oleva: 'Olemassa oleviin asiakkaisiin lisättävät', monta_korttia: 'Saman Y-tunnuksen useat kortit',
   ytunnus: 'Tarkistettavat Y-tunnukset', paallekkaisyys: 'Mahdolliset päällekkäisyydet', sisainen: 'Sisäiset ja tekniset kortit',
-  vastaava_puuttuu: 'Vastaava ilman Työtilan käyttäjää', ei_voi_tuoda: 'Ei voi tuoda turvallisesti', jo_tuotu: 'Jo tuotu',
+  vastaava_puuttuu: 'Vastaava ilman Työtilan käyttäjää', epaselva: 'Epäselvät', ei_voi_tuoda: 'Ei voi tuoda turvallisesti', jo_tuotu: 'Jo tuotu',
 };
 export type RowStatus = 'valmis' | 'tarkista' | 'estetty' | 'sisainen' | 'ohitettu' | 'tuotu';
 export type PreviewRow = {
@@ -168,6 +176,8 @@ export function buildPreview(rows: ImportRow[], ctx: ImportContext, edits: Recor
       if (proposedOrg) flags.push('olemassa_oleva'); else if (b.groupBid) flags.push('uusi_asiakas');
       if (group.length > 1) { flags.push('monta_korttia'); notes.push(`Samalla Y-tunnuksella on ${group.length} korttia. Jokainen tallentuu saman asiakkaan omana yksikkönään.`); }
       if (!explicit && b.bid.status !== 'ok') { flags.push('ytunnus'); if (b.bid.note) notes.push(b.bid.note); }
+      if (!explicit && (b.bid.status === 'virheellinen' || b.bid.status === 'puuttuu')) { flags.push('epaselva'); notes.push('Epäselvä: Y-tunnusta ei voitu varmistaa. Rivi odottaa tässä ryhmässä, kunnes kirjaat Y-tunnuksen tai valitset kohdeasiakkaan kohdasta Muuta.'); }
+      if (b.owner.replacedBy && e.ownerId === undefined) notes.push(`Severan vastaava ”${cleanText(r.raw.owner)}” korvataan: ${b.owner.replacedBy}.`);
       if (!b.customerNo) notes.push('Severa-asiakasnumero puuttuu.');
       else if (!/^[0-9A-Za-z-]{1,40}$/.test(b.customerNo)) notes.push('Severa-asiakasnumerossa on merkkejä, joita ei voi tallentaa.');
       if (!b.name) notes.push('Asiakkaan nimi puuttuu.');

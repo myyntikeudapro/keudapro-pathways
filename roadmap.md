@@ -236,4 +236,5 @@
 - [ ] Luonnokseen vielä vietävä käyttäjän 21.12.2026 päätökset: vastaavaksi Heikki Kallunki niille, joiden Severa-vastaavalla ei ole Työtilan käyttäjää (nyt jää tyhjäksi ja rivi merkitään), ja Severan osoitteiden tallennus yksiköille oletuksena päälle (nyt oletuksena pois)
 - [ ] Luonnoksen hyväksyminen ja julkaisu: vain käyttäjän erillisellä luvalla
 - [ ] Sähköpostilistojen kontaktivaranto: ei rakennettu, odottaa päätöstä markkinointiperusteen ja kieltojen käsittelystä
-- [ ] Vaihe C: varsinainen tuonti — odottaa erillistä hyväksyntää; päätetty 21.12.2026: Heidi Leskisen ja Teemu Pohjosen asiakkaiden vastaavaksi Heikki Kallunki, yksikkömalli hyväksytty, Severan osoitteet tallennetaan yksiköille, usean kortin Y-tunnuksilla ehdotetaan lyhintä nimeä; luonnokseen vielä vietävä Heikki Kallunki -korvaus ja osoitteiden oletus päälle; avoinna 15 tarkistettavaa Y-tunnusta
+- [x] Tuontityökalu hyväksytty luonnoksesta päähankkeeseen 21.12.2026; lisätty Epäselvät-ryhmä, Heikki Kallunki -korvaus ja osoitteiden tallennus oletuksena
+- [ ] Vaihe C: tuonti hyväksytty 21.12.2026; käyttäjä ajaa sen itse näkymästä 25 rivin erissä; Epäselvät-rivit odottavat käyttäjän tarkistusta

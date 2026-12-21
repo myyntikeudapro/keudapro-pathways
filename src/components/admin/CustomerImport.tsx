@@ -38,7 +38,7 @@ export function CustomerImport({ data, onSaved }: { data: CustomerData; onSaved:
   const [filter, setFilter] = useState<Flag | 'kaikki' | 'valmis'>('kaikki');
   const [limit, setLimit] = useState(PAGE);
   const [confirm, setConfirm] = useState(false); const [editing, setEditing] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false); const [withAddress, setWithAddress] = useState(false);
+  const [busy, setBusy] = useState(false); const [withAddress, setWithAddress] = useState(true);
   const [done, setDone] = useState<null | { customers: number; units: number; errors: number; already: number }>(null);
   const staff = useQuery({ queryKey: ['customer_import_staff'], queryFn: loadImportStaff });
   const batches = useQuery<Batch[]>({ queryKey: ['customer_import_batches'], queryFn: async () => {
