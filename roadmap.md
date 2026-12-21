@@ -231,5 +231,5 @@
 
 ## Asiakasrekisterin tuonti Severasta (21.12.2026)
 - [x] Vaihe A: aineistot ja nykyinen rekisteri tarkistettu, yhteenveto ja suositus annettu; mitään ei tuotu eikä muutettu
-- [ ] Vaihe B: tuontityökalu (esikatselu, yksiköt, Severa-numerot, erät) synteettisellä aineistolla erillisessä testitietokannassa — odottaa käyttäjän hyväksyntää
+- [ ] Vaihe B: käyttäjä hyväksyi 21.12.2026; rakennetaan luonnoksessa "Asiakasrekisterin tuontityökalu (vaihe B)" keksityllä aineistolla — kesken, ei hyväksytä päähankkeeseen ilman käyttäjän lupaa
 - [ ] Vaihe C: varsinainen tuonti — odottaa erillistä hyväksyntää; avoinna asiakasvastaavat Heidi Leskinen ja Teemu Pohjonen sekä 15 tarkistettavaa Y-tunnusta
