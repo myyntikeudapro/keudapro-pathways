@@ -260,3 +260,8 @@
 - [ ] Odottaa käyttäjää: ovatko Severan 1537 ja 1497 samoja töitä kuin #2003 ja #2006 (tuomatta); 1539 tuotiin liittämättä, päätös yhteydestä #2000:een auki.
 - [ ] Odottaa käyttäjää: Riihimäen kaupunki (1507, 1402) ja PKMO ry (1288) tarvitsevat asiakkaan rekisteriin ennen projektien tuontia.
 - [ ] Odottaa käyttäjää: tilan, päivien, sopimusarvon ja laskutuksen täydennys Severa-viennistä tai käsin; julkaisu.
+
+## Asiakkuusjohtaja (22.12.2026)
+- [x] Vaihe 1: vain luku -kartoitus nykyisistä asiakas-, myynti-, tehtävä-, yhteydenpito- ja tekoälytoiminnoista; mitään ei muutettu
+- [ ] Vaihe 2 (kehitysluonnos, oma testitietokanta, vain keksitty aineisto): Asiakkuusjohtaja-välilehti, asiakaskortin osio, sääntöpohjaiset havainnot, tekoälytiivistelmä ja ehdotusten hyväksy/hylkää
+- [ ] Luonnoksen hyväksyminen sovellukseen ja julkaisu: vain käyttäjän erillisellä luvalla
