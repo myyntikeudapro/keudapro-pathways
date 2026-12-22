@@ -1,3 +1,4 @@
+import { ListExport } from './ListExport';
 import { trainerRegistryQuery } from '@/lib/trainerRegistry';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import { StepButton } from './StepButton';
@@ -148,7 +149,7 @@ export function CompanyHandoffsPanel({ userId, team = [] }: { userId: string; te
   // A finished handoff leaves this list: the training carries on in the funnel (Valmistelussa → Toteutuksessa).
   const lists = splitHandoffs((q.data ?? []) as any[]);
   return <section className="space-y-3 rounded-lg border bg-background p-4">
-    <h2 className="text-lg font-semibold text-keuda-blue">Yrityskoulutusten luovutukset</h2>
+    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-semibold text-keuda-blue">Yrityskoulutusten luovutukset</h2>{q.isSuccess && q.data.length > 0 && <ListExport title="Luovutukset" headers={['Koulutus', 'Tila', 'Tuotantovastuu']} criteria={`Avoimet ja valmiit luovutukset: ${q.data.length} riviä.`} rows={() => [...lists.open.map(i => [i, 'Avoin'] as const), ...lists.done.map(i => [i, i.row.cancelled_at ? 'Peruttu' : 'Luovutus valmis'] as const)].map(([i, state]) => [i.delivery?.title ?? i.snap?.programme?.customer ?? 'Yrityskoulutus', state, team.find(m => m.id === i.row.production_owner_id)?.email ?? ''])} />}</div>
     {q.isPending && <p role="status" className="text-sm">Ladataan luovutuksia…</p>}
     {q.isError && <p role="alert" className="text-sm text-destructive">Luovutuksia ei voitu lukea. Mitään ei näytetä vastaanotettuna.</p>}
     {!selectedId && q.isSuccess && lists.open.length === 0 && <p className="text-sm text-muted-foreground">Ei avoimia luovutuksia. Valmiit luovutukset jatkuvat koulutuksen omassa näkymässä.</p>}

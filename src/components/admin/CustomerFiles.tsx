@@ -1,3 +1,4 @@
+import { ListExport } from './ListExport';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -77,7 +78,7 @@ export function CustomerFiles({ scope, leads = [], deliveries = [], defaultGroup
   const scoped = !!(scope.leadId || scope.deliveryId);
   const ownSources = scope.deliveryId ? [] : scope.leadId ? sources.filter(s => s.lead_id === scope.leadId) : sources;
   const total = own.length + ownSources.length;
-  const addButton = <Button size="sm" onClick={() => setAdding(true)} disabled={!!readOnlyReason} title={readOnlyReason ?? undefined}><Plus className="mr-2 h-4 w-4" />Lisää tiedosto</Button>;
+  const addButton = <span className="flex flex-wrap gap-2">{total > 0 && <ListExport title="Tiedostoluettelo" headers={['Tiedosto', 'Ryhmä', 'Koko', 'Lisätty', 'Lisääjä', 'Myyntityö', 'Koulutus']} criteria={`Luettelo tiedostojen tiedoista: ${total} riviä. Itse tiedostot ladataan riviltä.`} rows={() => [...own.map(f => [f.name, groupLabel(f.category), fileSize(f.file_size), dateTime(f.created_at), person ? person(f.created_by) : '', leadName(f.lead_id) ?? '', deliveryName(f.delivery_id) ?? '']), ...ownSources.map(s => [s.original_name || 'Tuotu tarjous.pdf', 'Tuotu lähdeaineisto', '', '', '', leadName(s.lead_id) ?? '', ''])]} />}<Button size="sm" onClick={() => setAdding(true)} disabled={!!readOnlyReason} title={readOnlyReason ?? undefined}><Plus className="mr-2 h-4 w-4" />Lisää tiedosto</Button></span>;
 
   const row = (f: CustomerFile) => <li key={f.id} className="flex items-start gap-3 py-3">
     <FileText className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />

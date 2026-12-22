@@ -1,3 +1,4 @@
+import { ListExport } from './ListExport';
 import { useState } from 'react';
 import { Archive, ArchiveRestore, Loader2, Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -27,7 +28,7 @@ export function CustomerUnits({ organizationId, units, team, me, person, onSaved
   return <section className="space-y-4">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0"><h3 className="text-lg">Yksiköt</h3><p className="mt-1 text-sm text-muted-foreground">Asiakkaan toimialat ja toimipisteet. Jokaisella yksiköllä voi olla oma Severa-numero ja oma vastaava.</p></div>
-      <Button variant="secondary" size="sm" className="font-semibold" onClick={() => setForm({ unit: null })}><Plus className="mr-2 h-4 w-4" />Lisää yksikkö</Button>
+      <div className="flex flex-wrap gap-2">{units.length > 0 && <ListExport title="Yksiköt" headers={['Yksikkö', 'Severa-asiakasnumero', 'Vastaava', 'Tila']} criteria={`Asiakkaan yksiköt: ${units.length} riviä, myös arkistoidut.`} rows={() => units.map(u => [u.name, u.source_customer_no ?? '', u.owner_id ? person(u.owner_id) : '', u.archived_at ? 'Arkistoitu' : 'Käytössä'])} />}<Button variant="secondary" size="sm" className="font-semibold" onClick={() => setForm({ unit: null })}><Plus className="mr-2 h-4 w-4" />Lisää yksikkö</Button></div>
     </div>
     {list.length ? <ul className="divide-y border-y">{list.map(u => <li key={u.id} className={`flex items-start justify-between gap-3 py-4 ${u.archived_at ? 'opacity-70' : ''}`}>
       <div className="min-w-0 space-y-1">
