@@ -1,3 +1,4 @@
+import { ListExport } from './ListExport';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useOperationsData } from '@/hooks/useOperationsData';
@@ -18,7 +19,7 @@ export function OperationsQueue({ userId }: { userId: string }) {
     <h2 className="text-xl font-semibold text-keuda-blue">{QUEUES[key] ?? 'Työjono'}</h2>
     <p className="text-sm text-muted-foreground">{filter.mine ? 'Omat vastuut' : 'Koko tiimi'} · Tilanne {dateTime(filter.until)}{['fresh','wins','revenue','missingValue','cycle'].includes(key) ? ` · Alkaen ${dateTime(filter.since)}` : ''}</p>
     {query.pending ? <Loader2 className="h-5 w-5 animate-spin" aria-label="Ladataan työjonoa"/> : query.error ? <p role="alert" className="text-destructive">Työjonon tietoja ei voitu hakea.</p> : <>
-      <p className="text-sm font-medium">{rows.length} kohdetta</p>
+      <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium">{rows.length} kohdetta</p><ListExport title={QUEUES[key] ?? 'Työjono'} headers={['Nimi', 'Organisaatio', 'Projektinumero', 'Asia', 'Päivä', 'Arvo € (alv 0 %)']} criteria={`${filter.mine ? 'Omat vastuut' : 'Koko tiimi'} · tilanne ${dateTime(filter.until)}.`} rows={() => rows.map(r => [r.lead.name, r.lead.organization ?? '', r.lead.project_number ? `#${r.lead.project_number}` : '', r.title, dateTime(r.date), r.amount === undefined ? '' : r.amount === null ? 'Arvo puuttuu' : r.amount.toLocaleString('fi-FI', { minimumFractionDigits: 2 })])} /></div>
       {rows.length === 0 && <p className="py-6 text-muted-foreground">Ei kohteita tässä työjonossa.</p>}
       <div className="space-y-2">{rows.map(r => <Button key={r.id} asChild variant="outline" className="h-auto w-full justify-start whitespace-normal bg-background p-4 text-left"><Link to={leadCardHref(r.lead.id)} aria-label={`Avaa yhteydenotto: ${r.lead.name}${r.lead.organization ? `, ${r.lead.organization}` : ''}`}><span className="flex w-full flex-col gap-3 sm:flex-row sm:items-center"><span className="min-w-0 flex-1 space-y-1"><span className="block font-semibold break-words">{r.lead.name}</span>{r.lead.organization && <span className="block text-sm text-primary break-words">{r.lead.organization}</span>}<span className="block text-sm font-normal text-muted-foreground">{r.title} · {dateTime(r.date)}{r.amount !== undefined ? ` · ${r.amount === null ? 'Arvo puuttuu' : money(r.amount)}` : ''}</span></span><span className="inline-flex shrink-0 items-center text-sm">Avaa yhteydenotto<ArrowUpRight className="ml-2 h-4 w-4"/></span></span></Link></Button>)}</div>
     </>}

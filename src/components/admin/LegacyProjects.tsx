@@ -1,3 +1,4 @@
+import { ListExport } from './ListExport';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ClipboardCheck, Link2, Link2Off, Loader2, Save } from 'lucide-react';
@@ -32,6 +33,7 @@ export function LegacyProjects({ record: r, data, person, onSaved }: { record: C
   const value = (p: LegacyProject, f: EnrichField) => f === 'status' ? STATUS_LABELS[p.status ?? ''] : f === 'billing_state' ? BILLING_LABELS[p.billing_state ?? ''] : f === 'contract_value' ? p.contract_value == null ? null : `${money(Number(p.contract_value))} (alv 0 %)` : p[f] ? shortDate(p[f]) : null;
   return <section className="space-y-5">
     <div className="min-w-0"><h3 className="text-lg">Severa-historia</h3><p className="mt-1 max-w-3xl text-sm text-muted-foreground">Severasta tuodut projektit yksiköittäin. Ne ovat asiakkuushistoriaa: niistä ei synny myyntitöitä, tilauksia eikä laskutusta, eivätkä ne näy myynnin luvuissa. Tila, päivät, sopimusarvo ja laskutus näkyvät vasta, kun ne on vahvistettu.</p></div>
+    {groups.length > 0 && <ListExport title={`Severa-historia ${r.organization.name}`} headers={['Severa-projektinumero', 'Projekti', 'Yksikkö', 'Severa-asiakasnumero', 'Tila', 'Projektipäällikkö Severassa', 'Alkoi', 'Päättyi', 'Sopimusarvo', 'Laskutus', 'Työtilan projekti']} criteria={`Asiakkaan ${r.organization.name} Severasta tuodut projektit. Vahvistamattomat tiedot ovat tyhjiä.`} rows={() => groups.flatMap(u => u.projects.map(p => [p.source_project_no, p.name, u.name, u.no ?? '', projectStateLabel(p), sourceText(p, 'project_manager'), value(p, 'started_on') ?? '', value(p, 'ended_on') ?? '', value(p, 'contract_value') ?? '', value(p, 'billing_state') ?? '', p.lead_id ? customerProjectLabel(r, p.lead_id) : '']))} />}
     {groups.length === 0 ? <p className="py-8 text-sm text-muted-foreground">Ei Severasta tuotuja projekteja.</p> : groups.map(u => <div key={u.id ?? 'none'} className="space-y-1">
       <h4 className="text-base">{u.name}{u.no && <span className="text-sm font-normal text-muted-foreground"> · Severa-asiakasnumero {u.no}</span>} <span className="text-sm font-normal text-muted-foreground">({u.projects.length})</span></h4>
       <ul className="divide-y border-y">{u.projects.map(p => { const lead = p.lead_id ? r.leads.find(l => l.id === p.lead_id) : null; return <li key={p.id} data-testid={`legacy-project-${p.source_project_no}`} className="flex items-start justify-between gap-3 py-4">

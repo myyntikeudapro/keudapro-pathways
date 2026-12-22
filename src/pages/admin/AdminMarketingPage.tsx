@@ -1,3 +1,4 @@
+import { ListExport } from '@/components/admin/ListExport';
 import { usePipelineOrders } from '@/hooks/usePipelineOrders';
 import { WorkspaceNav } from '@/components/admin/WorkspaceNav';
 import { useMemo, useState, type ReactNode } from "react";
@@ -12,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { MarketingAgents } from '@/components/admin/MarketingAgents';
 import { reviewFigures } from '@/lib/marketingReview';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Download, Loader2, RefreshCw, Layers, CalendarDays, BarChart3, Inbox, Users, Eye, Target, Clock, GraduationCap } from "lucide-react";
+import { Loader2, RefreshCw, Layers, CalendarDays, BarChart3, Inbox, Users, Eye, Target, Clock, GraduationCap } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { SEO } from "@/components/seo/SEO";
@@ -264,15 +265,8 @@ export default function AdminMarketingPage({ area = 'marketing' }: { area?: Work
   const refresh = () => { events.refetch(); leads.refetch(); ads.refetch(); tasks.refetch(); campaigns.refetch(); team.refetch(); offers.refetch(); qc.invalidateQueries({queryKey:['crm_notifications']}); };
   const busy = events.isFetching || leads.isFetching || ads.isFetching;
 
-  const exportCsv = () => {
-    const rows = [["Saapui", "Nimi", "Sähköposti", "Puhelin", "Lähde", "Kanava", "Kampanja", "Tila", "Käsittelijä", "Muistiinpanot"], ...allServiceLeads.map((l) => [fmt(l.created_at), l.name, l.email, l.phone ?? "", l.source ?? l.meeting_format, l.utm_source ?? "", l.utm_campaign ?? "", l.status, l.handled_by ?? "", l.notes ?? ""])];
-    const csv = "\uFEFF" + rows.map((r) => r.map((c) => `"${( /^[=+@-]/.test(String(c)) ? "'" + String(c) : String(c)).replace(/"/g, '""')}"`).join(";")).join("\n");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-    a.download = `yhteydenotot-${service}-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };
+  const leadExportHeaders = ["Saapui", "Nimi", "Sähköposti", "Puhelin", "Lähde", "Kanava", "Kampanja", "Tila", "Käsittelijä", "Muistiinpanot"];
+  const leadExportRows = () => allServiceLeads.map((l) => [fmt(l.created_at), l.name, l.email, l.phone ?? "", l.source ?? l.meeting_format, l.utm_source ?? "", l.utm_campaign ?? "", l.status, l.handled_by ?? "", l.notes ?? ""]);
 
   return (
     <div className={`ws-page overflow-x-hidden ws-with-nav ${area==='sales'?'ws-area-sales':area==='settings'?'ws-area-content':'ws-area-marketing'}`}><WorkspaceNav />
@@ -331,7 +325,7 @@ export default function AdminMarketingPage({ area = 'marketing' }: { area?: Work
           <TabsContent value="daily"><DailyPanel leads={allServiceLeads} tasks={tasks.data??[]} team={team.data??[]} me={user.id} onOpen={id=>{const n=new URLSearchParams(params);n.set('tab','leads');n.set('asiakas',id);setParams(n);}}/></TabsContent>
           <TabsContent value="goals"><SalesGoalsPanel leads={leads.data??[]} team={team.data??[]} userId={user.id} service={service} unavailable={leads.isLoading||leads.isError||team.isError}/></TabsContent>
           <TabsContent value="offers"><OffersPanel offers={(offers.data??[]).filter(o=>allServiceLeads.some(l=>l.id===o.lead_id))} leads={allServiceLeads} onSaved={saved} outsideOffer={o=>outsideOffer(o,productRefs)}/></TabsContent>
-          {area==='marketing'&&<div className="mb-4 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">Käynnit päivitetty: {events.dataUpdatedAt?fmt(new Date(events.dataUpdatedAt).toISOString()):'–'} · Mainoskulut: {ads.dataUpdatedAt?fmt(new Date(ads.dataUpdatedAt).toISOString()):'–'} · Suomen aika</p><Button size="sm" variant="outline" onClick={exportCsv}><Download className="mr-2 h-4 w-4" />Lataa yhteydenotot (CSV)</Button></div>}
+          {area==='marketing'&&<div className="mb-4 flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">Käynnit päivitetty: {events.dataUpdatedAt?fmt(new Date(events.dataUpdatedAt).toISOString()):'–'} · Mainoskulut: {ads.dataUpdatedAt?fmt(new Date(ads.dataUpdatedAt).toISOString()):'–'} · Suomen aika</p><ListExport title="Yhteydenotot" headers={leadExportHeaders} criteria={`Palvelu: ${svc.label}. ${allServiceLeads.length} yhteydenottoa.`} rows={leadExportRows} /></div>}
 
           <TabsContent value="apurit" className="mt-0">{area==='marketing'&&<MarketingAgents serviceKey={service} figuresReady={events.isSuccess&&leads.isSuccess&&!ads.isLoading} figures={reviewFigures({serviceLabel:svc.label,days,sessions:s.sessions,views:s.views,leads:s.leadsTotal,newLeads:s.newLeads,won:s.won,funnel:s.funnel,channels:s.channelRows,paid:{available:metaOk&&googleOk,metaSpend,googleSpend,metaLeads,googleLeads}})}/>}</TabsContent>
           <TabsContent value="overview" className="space-y-4 mt-0">
@@ -367,7 +361,7 @@ export default function AdminMarketingPage({ area = 'marketing' }: { area?: Work
                     ))}
                   </div>
                   {campaignRows.length === 0 ? <p className="text-sm text-muted-foreground">{metaOk&&googleOk?`Ei mainoskuluja tällä aikavälillä${service !== "all" ? " tähän palveluun yhdistetyissä kampanjoissa" : ""}.`:"Kaikkien mainosalustojen tietoja ei ole saatavilla. Kokonaiskuluja ei voida vahvistaa."}</p> :
-                    <div className="overflow-x-auto -mx-1"><table className="w-full text-sm min-w-[560px]"><thead><tr className="text-left text-xs uppercase tracking-wide text-muted-foreground border-b"><th className="py-2 px-1 font-medium">Kampanja</th><th className="py-2 px-1 font-medium">Kanava</th><th className="py-2 px-1 font-medium text-right">Kulut</th><th className="py-2 px-1 font-medium text-right">Klikit</th><th className="py-2 px-1 font-medium text-right">Yhteydenotot</th><th className="py-2 px-1 font-medium text-right">€ / yht.</th></tr></thead>
+                    <div className="overflow-x-auto -mx-1"><div className="mb-2 flex justify-end px-1"><ListExport title="Mainoskampanjat" headers={['Kampanja','Kanava','Kulut €','Klikit','Yhteydenotot','€ / yhteydenotto']} criteria={`Palvelu: ${svc.label}. Viimeiset ${days} päivää.`} rows={() => campaignRows.map(r => [r.campaign, r.platform === 'meta' ? 'Meta' : 'Google', r.spend.toLocaleString('fi-FI', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), r.clicks, r.leads, r.leads ? (r.spend / r.leads).toLocaleString('fi-FI', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''])} /></div><table className="w-full text-sm min-w-[560px]"><thead><tr className="text-left text-xs uppercase tracking-wide text-muted-foreground border-b"><th className="py-2 px-1 font-medium">Kampanja</th><th className="py-2 px-1 font-medium">Kanava</th><th className="py-2 px-1 font-medium text-right">Kulut</th><th className="py-2 px-1 font-medium text-right">Klikit</th><th className="py-2 px-1 font-medium text-right">Yhteydenotot</th><th className="py-2 px-1 font-medium text-right">€ / yht.</th></tr></thead>
                       <tbody>{campaignRows.map((r) => <tr key={r.platform + r.campaign} className="border-b last:border-0"><td className="py-2 px-1 max-w-[220px] truncate">{r.campaign}</td><td className="py-2 px-1">{r.platform === "meta" ? "Meta" : "Google"}</td><td className="py-2 px-1 text-right tabular-nums">{eur(r.spend)}</td><td className="py-2 px-1 text-right tabular-nums">{nf.format(r.clicks)}</td><td className="py-2 px-1 text-right tabular-nums">{r.leads}</td><td className="py-2 px-1 text-right tabular-nums font-semibold">{cpl(r.spend, r.leads)}</td></tr>)}</tbody></table></div>}
                   <p className="text-xs text-muted-foreground">{unknownCampaigns} mainosalustan kampanjaa ilman palvelukohdistusta. Kohdistus tehdään Kampanjalinkit-välilehdellä. Hinta per yhteydenotto perustuu vain maksetun liikenteen tunnistettuihin yhteydenottoihin, ei orgaaniseen Google-liikenteeseen. Ulkoisen koulutuksen klikkaus ei ole vahvistettu kauppa.</p>
                 </div>}
@@ -451,7 +445,7 @@ function UsersPanel() {
         </CardContent>
       </Card>
       <Card>
-        <CardHeader><CardTitle className="text-base">Käyttäjät</CardTitle></CardHeader>
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0"><CardTitle className="text-base">Käyttäjät</CardTitle><ListExport title="Käyttäjät" headers={['Sähköposti','Rooli','Viimeksi kirjautunut']} rows={() => (users.data ?? []).map((u) => [u.email, u.role === "admin" ? "Pääkäyttäjä" : u.role === "trainer" ? "Kouluttaja" : "Myynti", u.last_sign_in_at ? fmt(u.last_sign_in_at) : "ei kirjautunut"])} /></CardHeader>
         <CardContent className="space-y-2">
           {users.isLoading ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /> : (users.data ?? []).map((u) => (
             <div key={u.id} className="flex justify-between gap-2 text-sm border-b pb-2"><span className="truncate">{u.email}</span><span className="text-muted-foreground shrink-0">{u.role === "admin" ? "Pääkäyttäjä" : u.role === "trainer" ? "Kouluttaja" : "Myynti"} · {u.last_sign_in_at ? fmt(u.last_sign_in_at) : "ei kirjautunut"}</span></div>

@@ -1,3 +1,6 @@
+import { scopeText } from '@/lib/listExport';
+import { CONTACT_EXPORT_HEADERS, contactExportRows } from '@/lib/customerExports';
+import { ListExport } from './ListExport';
 import { LeadNextStep } from './CaseNextStep';
 import { NextStep } from './NextStep';
 import { chooseRelated } from '@/lib/workspaceNextStep';
@@ -23,7 +26,7 @@ export function ContactList({ records, organizations }: { records: ContactRecord
   const filtered = filterContacts(records, filters);
   const page = paginate(filtered, Number(params.get('sivu') ?? 1));
   return <section aria-label="Yhteyshenkilöt" className="space-y-4">
-    <div><h2 className="text-xl text-keuda-navy-section">Yhteyshenkilöt</h2><p className="mt-1 text-sm text-muted-foreground">{records.length.toLocaleString('fi-FI')} yhteyshenkilöä · {filtered.length.toLocaleString('fi-FI')} tällä rajauksella · Markkinointikäytön peruste tarkistetaan erikseen</p></div>
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl text-keuda-navy-section">Yhteyshenkilöt</h2><p className="mt-1 text-sm text-muted-foreground">{records.length.toLocaleString('fi-FI')} yhteyshenkilöä · {filtered.length.toLocaleString('fi-FI')} tällä rajauksella · Markkinointikäytön peruste tarkistetaan erikseen</p></div><ListExport size="default" title="Yhteyshenkilöt" headers={CONTACT_EXPORT_HEADERS} criteria={`${scopeText(filtered.length, records.length, 'yhteyshenkilöä')} Kaikki sivut ovat mukana. Listaus ei ole markkinointilupa: markkinointikäytön peruste tarkistetaan erikseen.`} rows={() => contactExportRows(filtered)} /></div>
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><div className="relative self-end"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input aria-label="Hae yhteyshenkilöä" placeholder="Nimi, nimike, yritys tai sähköposti" className="pl-9" value={filters.search} onChange={e => set('hhaku', e.target.value)} /></div>
       <Choice label="Organisaatio" value={filters.organization} onChange={v => set('horg', v)} options={[['all', 'Kaikki organisaatiot'], ...[...organizations].sort((a, b) => a.name.localeCompare(b.name, 'fi')).map(o => [o.id, o.name] as [string, string])]} />
       <Choice label="Kiinnostusalue" value={filters.interest} onChange={v => set('hkiin', v)} options={[['all', 'Kaikki kiinnostusalueet'], ...Object.entries(CONTACT_INTERESTS)]} />

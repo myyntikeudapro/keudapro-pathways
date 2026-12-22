@@ -1,3 +1,4 @@
+import { ListExport } from '@/components/admin/ListExport';
 import { useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -20,7 +21,7 @@ import { ApprovalsView, CapacityView } from '@/components/admin/ExpertApprovals'
 import { reqQueries } from '@/lib/expertRequirementsData';
 import { PartnersView } from '@/components/admin/ExpertOrganizations';
 import { orgQueries } from '@/lib/expertOrganizationsData';
-import { deleteBlock, EMPTY_FILTERS, expertError, fiDate, inQueue, matchesFilters, MODES, MODE_LABEL, profileGaps, profileStale, retentionDate, retentionDue, groupIndustries, industryGroupMap, INDUSTRY_GROUPS, REVIEW_LABEL, type Expert, type ExpertFilters, type ReviewState } from '@/lib/expertNetwork';
+import { collaboration, COLLABORATION_LABEL, deleteBlock, EMPTY_FILTERS, expertError, fiDate, inQueue, matchesFilters, MODES, MODE_LABEL, profileGaps, profileStale, retentionDate, retentionDue, groupIndustries, industryGroupMap, INDUSTRY_GROUPS, REVIEW_LABEL, type Expert, type ExpertFilters, type ReviewState } from '@/lib/expertNetwork';
 
 const db = supabase as any;
 export const EXPERTS_PATH = '/admin/asiantuntijat';
@@ -108,7 +109,7 @@ function Directory({ all, line, skillList, industryList, ctx }: { all: Expert[];
       <Input aria-label="Alue" placeholder="Alue" value={f.region} onChange={e => set('alue', e.target.value)} />
       <select aria-label="Saatavuus" className={field} value={f.availability} onChange={e => set('saatavuus', e.target.value)}><option value="">Kaikki saatavuudet</option><option value="käytettävissä">Käytettävissä nyt</option><option value="estynyt">Ei käytettävissä nyt</option><option value="ei ilmoitettu">Saatavuutta ei ilmoitettu</option><option value="avoin">Kiinnostunut uusista tehtävistä</option></select>
     </div>
-    <p role="status" className="text-sm text-muted-foreground">{rows.length} / {all.length} asiantuntijaa</p>
+    <div className="flex flex-wrap items-center justify-between gap-2"><p role="status" className="text-sm text-muted-foreground">{rows.length} / {all.length} asiantuntijaa</p><ListExport title="Asiantuntijat" headers={['Nimi', 'Organisaatio', 'Tyyppi', 'Alue', 'Toteutustavat', 'Kielet', 'Osaamisalat', 'Toimialat', 'Erityisosaaminen', 'Yhteistyön tila', 'Sähköposti', 'Puhelin']} criteria={`Haun ja rajauksen asiantuntijat: ${rows.length} / ${all.length}.`} rows={() => rows.map(e => [e.name, e.organization ?? '', e.kind, e.region, e.delivery_modes.map(m => MODE_LABEL[m]).join(', '), e.languages.join(', '), ctx.skills.filter(s => s.expert_id === e.id).map(s => ctx.skillNames[s.skill_id]).filter(Boolean).join(', '), (e.industry_tags ?? []).join(', '), e.specialties ?? '', COLLABORATION_LABEL[collaboration(e)], e.email ?? '', e.phone ?? ''])} /></div>
     {!rows.length ? <p className="border-y py-8 text-muted-foreground">{all.length ? 'Hakua vastaavia asiantuntijoita ei löytynyt. Kokeile väljempää hakua tai valitse Kaikki tilat.' : 'Asiantuntijaverkostossa ei ole vielä henkilöitä. Aloita painikkeesta Lisää asiantuntija.'}</p> : <ul className="divide-y border-y">{rows.map(e => line(e))}</ul>}
   </>;
 }

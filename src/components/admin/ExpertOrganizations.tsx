@@ -1,3 +1,4 @@
+import { ListExport } from './ListExport';
 import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -50,7 +51,7 @@ export function PartnersView({ experts }: { experts: Expert[] }) {
       <Button onClick={() => setAdding(true)}><Plus className="mr-2 h-4 w-4" />Lisää kumppaniorganisaatio</Button></div>
     <div className="grid gap-3 sm:grid-cols-3"><Input aria-label="Hae kumppaniorganisaatiota" placeholder="Hae nimellä, tunnuksella tai palvelulla" className="sm:col-span-2" value={params.get('kumppanihaku') ?? ''} onChange={e => set({ kumppanihaku: e.target.value })} />
       <select aria-label="Organisaation rooli" className={field} value={relation} onChange={e => set({ suhde: e.target.value })}><option value="">Kaikki roolit</option>{RELATIONS.map(r => <option key={r} value={r}>{RELATION_LABEL[r]}</option>)}<option value="asiakas">Myös asiakas</option><option value="oma">KeudaPROn omat toimijat</option></select></div>
-    <p role="status" className="text-sm text-muted-foreground">{rows.length} / {data.partners.length} organisaatiota</p>
+    <div className="flex flex-wrap items-center justify-between gap-2"><p role="status" className="text-sm text-muted-foreground">{rows.length} / {data.partners.length} organisaatiota</p><ListExport title="Kumppaniorganisaatiot" headers={['Organisaatio', 'Y-tunnus tai rekisteritunnus', 'Roolit', 'Tila', 'Palvelut', 'Voimassa alkaen', 'Voimassa asti', 'Asiantuntijoita']} criteria={`Haun ja rajauksen organisaatiot: ${rows.length} / ${data.partners.length}.`} rows={() => rows.map(({ p, o }) => [o.name, o.business_id ?? o.foreign_registration_id ?? '', organizationRoles(p, data.customers.includes(o.id)).join(', '), partnerStanding(p, today).label, p.service_areas.join(', '), p.valid_from ?? '', p.valid_to ?? '', data.affiliations.filter(a => a.organization_id === o.id && periodState(a, today) === 'voimassa').length])} /></div>
     {!rows.length ? <p className="border-y py-8 text-muted-foreground">{data.partners.length ? 'Hakua vastaavia organisaatioita ei löytynyt.' : 'Kumppaniorganisaatioita ei ole vielä. Aloita painikkeesta Lisää kumppaniorganisaatio.'}</p> : <ul className="divide-y border-y">{rows.map(({ p, o }) => { const standing = partnerStanding(p, today); const people = data.affiliations.filter(a => a.organization_id === o.id && periodState(a, today) === 'voimassa');
       return <li key={o.id} className="flex flex-wrap items-start justify-between gap-3 py-4">
         <div className="min-w-0 flex-1 space-y-1.5"><Button variant="link" className="h-auto max-w-full whitespace-normal p-0 text-left text-base" onClick={() => set({ organisaatio: o.id })}>{o.name}</Button>
