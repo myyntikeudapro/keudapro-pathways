@@ -44,7 +44,7 @@ const kanbanTitle = (l:Lead, offers:Offer[]) => offers.filter(o=>o.lead_id===l.i
 export function CrmLeads({ leads, tasks, team, me, onSaved, offers=[], openId }: { leads:Lead[]; tasks:Task[]; team:TeamMember[]; me:TeamMember; onSaved:()=>void; offers?:Offer[]; openId?:string }) {
   const [params,setParams]=useSearchParams();
   const search=params.get('haku')??''; const owner=params.get('vastuu')??(params.get('oma')==='1'?'mine':'all'); const status=params.get('tila')??'all'; const selected = leads.find(l => l.id === openId) ?? null;
-  const setSelected = (l: Lead | null) => { const n = new URLSearchParams(params); if (l) n.set('asiakas', l.id); else { n.delete('asiakas'); n.delete('tehtava'); n.delete('tarjous'); n.delete('tilaus'); n.delete('kortti'); n.delete('korjaa'); } setParams(n); };
+  const setSelected = (l: Lead | null) => { const n = new URLSearchParams(params); if (l) n.set('asiakas', l.id); else { n.delete('asiakas'); n.delete('tehtava'); n.delete('tarjous'); n.delete('tilaus'); n.delete('kortti'); n.delete('korjaa'); } ['ehdotus_tehtava','ehdotus_maaraaika','ehdotus_vastuu'].forEach(k=>n.delete(k)); setParams(n); };
   const setFilter=(key:string,value:string)=>{const n=new URLSearchParams(params);n.set(key,value);if(key==='vastuu')n.delete('oma');setParams(n,{replace:true});};
   const setSearch=(v:string)=>setFilter('haku',v); const setOwner=(v:string)=>setFilter('vastuu',v); const setStatus=(v:string)=>setFilter('tila',v); const view=params.get('nakyma')==='lista'?'lista':'kanban';
 
