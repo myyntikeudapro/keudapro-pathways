@@ -736,6 +736,20 @@
       "when": 1797949369268,
       "tag": "0104_customer_tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1797950897686,
+      "tag": "0105_severa_contact_import",
+      "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1797951446380,
+      "tag": "0106_customer_import_batch_kind_check",
+      "breakpoints": true
     }
   ]
 }

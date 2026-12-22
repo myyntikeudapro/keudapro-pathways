@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { NoEmailContacts } from './NoEmailContacts';
 import { useNavigate } from 'react-router-dom';
 import { Building2, ChevronDown, ClipboardList, Loader2, Paperclip, Pencil, Plus, Sparkles, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
@@ -101,7 +102,8 @@ function CustomerSalesWorkForm({ data, team, me, organizationId, proposedTitle, 
       {proposedTitle && <p role="status" className="rounded-md border border-l-4 border-l-keuda-blue bg-ws-tint p-2 text-sm sm:col-span-2">Asiakkuusjohtajan ehdotus: nimi on esitäytetty. Tarkista tiedot; mitään ei tallenneta ennen kuin tallennat itse.</p>}
       <div className="sm:col-span-2">{fixed ? <p className="text-sm">Asiakas: <strong>{fixed.name}</strong></p> : <Choice label="Asiakas" value={org} onChange={v => { setOrg(v); setContact('none'); }} options={[...data.organizations].sort((a, b) => a.name.localeCompare(b.name, 'fi')).map(o => [o.id, o.name] as [string, string])} />}</div>
       <div className="sm:col-span-2 space-y-1"><Label htmlFor="csw-title">Myyntityön nimi</Label><Input id="csw-title" maxLength={200} placeholder="Esim. Aseptiikka hoitotyössä, tilauskoulutus" value={title} onChange={e => setTitle(e.target.value)} /></div>
-      <Choice label="Yhteyshenkilö" value={contact} onChange={setContact} options={[['none', contacts.length ? 'Ei valittu' : 'Asiakkaalla ei yhteyshenkilöitä'], ...contacts.map(c => [c.id, `${c.name} (${c.email})`] as [string, string])]} />
+      <Choice label="Yhteyshenkilö" value={contact} onChange={setContact} options={[['none', contacts.length ? 'Ei valittu' : 'Asiakkaalla ei yhteyshenkilöitä'], ...contacts.filter(c => c.email?.trim()).map(c => [c.id, `${c.name} (${c.email})`] as [string, string])]} />
+      <div className="sm:col-span-2"><NoEmailContacts contacts={contacts} /></div>
       <Choice label="Palvelu" value={svc} onChange={setSvc} options={Object.entries(CRM_SERVICES).filter(([k]) => k !== 'all')} />
       <div className="space-y-1"><Label htmlFor="csw-value">Arvioitu arvo € (alv 0 %)</Label><Input id="csw-value" inputMode="decimal" value={value} onChange={e => setValue(e.target.value)} /></div>
       <Choice label="Vastuuhenkilö" value={owner} onChange={setOwner} options={owners} />

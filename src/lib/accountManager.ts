@@ -143,7 +143,7 @@ export function customerFindings(r: CustomerRecord, frameworks: Framework[], his
     if (hasGap(r, 'contact')) add({ ...base, key: `data-contact:${o.id}`, statement: 'Asiakkaalla ei ole yhteyshenkilöä', reason: 'Lisää yhteyshenkilö, jotta tarjoukset ja tilaukset voidaan osoittaa oikealle henkilölle.', proposal: { kind: 'card', label: 'Lisää yhteyshenkilö', fix: 'contact' } });
     if (hasGap(r, 'size')) add({ ...base, key: `data-size:${o.id}`, statement: 'Asiakkaan kokoluokka puuttuu', reason: 'Valitse kokoluokka asiakaskortin yläosasta.', proposal: { kind: 'card', label: 'Valitse kokoluokka', fix: 'size' } });
   }
-  for (const c of r.contacts) if (!(c.email ?? '').includes('@'))
+  for (const c of r.contacts) if (c.organization_id === o.id && !(c.email ?? '').includes('@'))
     add({ ...base, key: `data-contact-email:${c.id}`, source: `Yhteyshenkilö · ${c.name}`, sourceDate: c.updated_at, statement: `Yhteyshenkilöllä ${c.name} ei ole sähköpostiosoitetta`, reason: 'Lisää sähköposti henkilökortilla.', proposal: { kind: 'link', label: 'Avaa henkilökortti', href: `/admin/asiakkaat/henkilot/${encodeURIComponent(c.id)}` } });
 
   // Possible follow-up topics: stored facts only, never a claim of need or intent.

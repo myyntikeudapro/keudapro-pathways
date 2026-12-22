@@ -1,5 +1,5 @@
 import type { CustomerData } from './customerRegister';
-import { unlinkedLeads } from './customerRegister';
+import { unlinkedLeads, organizationsWithContact } from './customerRegister';
 
 /** Rule-based register checks. They only point at records to review; nothing is merged or changed from here. */
 export type QualityKind = 'org_duplicate' | 'contact_duplicate' | 'org_no_business_id' | 'org_no_contact' | 'org_no_owner' | 'contact_no_reach' | 'unlinked_leads';
@@ -24,7 +24,7 @@ export function dataQuality(data: CustomerData): QualityIssue[] {
     out.push({ key: `contact_dup:${k}`, kind: 'contact_duplicate', title: list.map(c => c.name).join(' · '), detail: 'Sama sähköpostiosoite usealla henkilöllä. Henkilöitä ei yhdistetä automaattisesti.', links: list.map(c => ({ label: `${c.name} – ${orgName.get(c.organization_id) ?? 'organisaatio puuttuu'}`, href: contactHref(c.id) })) });
   const unlinked = unlinkedLeads(data.leads).length;
   if (unlinked) out.push({ key: 'unlinked', kind: 'unlinked_leads', title: `${unlinked} yhteydenottoa ilman asiakasta`, detail: 'Liitä yhteydenotto asiakkaaseen, jotta historia näkyy asiakaskortilla.', links: [{ label: 'Avaa liitettävät yhteydenotot', href: '/admin/asiakkaat?jono=liittamattomat' }] });
-  const withContact = new Set(data.contacts.map(c => c.organization_id));
+  const withContact = organizationsWithContact(data);
   for (const o of data.organizations) {
     const link = [{ label: 'Avaa asiakaskortti', href: orgHref(o.id) }];
     if (!o.business_id?.trim()) out.push({ key: `no_bid:${o.id}`, kind: 'org_no_business_id', title: o.name, detail: 'Ilman Y-tunnusta virallisia yritystietoja ei voi hakea eikä tilausta vahvistaa.', links: link });

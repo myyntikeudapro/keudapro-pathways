@@ -65,7 +65,8 @@ async function customerSources(db: SupabaseClient, orgId: string): Promise<Sourc
   if (error) throw new Error("READ_FAILED");
   if (!org) return null;
   const [contacts, units, frameworks, legacy, orgOrders, direct] = await Promise.all([
-    db.from("crm_contacts").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
+    Promise.all([db.from("crm_contacts").select("id").eq("organization_id", orgId).limit(2000), db.from("crm_contact_affiliations").select("contact_id").eq("organization_id", orgId).limit(2000), db.from("crm_contact_units").select("contact_id").eq("organization_id", orgId).limit(2000)])
+      .then(([own, aff, unit]) => ({ error: own.error ?? aff.error ?? unit.error, count: new Set([...(own.data ?? []).map((c: { id: string }) => c.id), ...(aff.data ?? []).map((c: { contact_id: string }) => c.contact_id), ...(unit.data ?? []).map((c: { contact_id: string }) => c.contact_id)]).size })),
     db.from("crm_org_units").select("id", { count: "exact", head: true }).eq("organization_id", orgId).is("archived_at", null),
     db.from("crm_frameworks").select("id,name,status,valid_from,valid_to").eq("organization_id", orgId).order("id").limit(20),
     db.from("crm_legacy_projects").select("id,source_project_no,name,contains_person_name,status,started_on,ended_on,verified").eq("organization_id", orgId).in("path", ["active_or_future", "history"]).order("source_project_no").limit(60),

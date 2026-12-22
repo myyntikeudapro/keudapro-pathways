@@ -81,7 +81,7 @@ const ERRORS: Record<string, string> = {
   FRAMEWORK_NOT_ACTIVE: 'Puitesopimus ei ole voimassa.', FRAMEWORK_NOT_DRAFT: 'Vain luonnoksen, josta ei ole tilattu, voi poistaa.',
   FRAMEWORK_OFFER_NOT_APPROVED: 'Tarjouksella ei ole asiakkaan hyväksymää versiota.', FRAMEWORK_PRICES_CHANGED: 'Hinnasto vaihtui valitulle päivälle. Tarkista rivit ja tallenna uudelleen.',
   FRAMEWORK_OUTSIDE_VALIDITY: 'Päivät ovat puitesopimuksen voimassaolon ulkopuolella. Kirjoita perustelu.', FRAMEWORK_CAP_EXCEEDED: 'Tilaus ylittää puitesopimuksen katon. Kirjoita perustelu.',
-  FRAMEWORK_ORDER_TITLE: 'Anna koulutukselle nimi.', ORDER_DATES_INVALID: 'Tarkista koulutuksen päivät.', CONTACT_NOT_LINKED: 'Valitse tilaajan yhteyshenkilö.',
+  FRAMEWORK_ORDER_TITLE: 'Anna koulutukselle nimi.', ORDER_DATES_INVALID: 'Tarkista koulutuksen päivät.', CONTACT_EMAIL_REQUIRED: 'Tilaajan yhteyshenkilöltä puuttuu sähköposti. Tarjous ja tilaus vaativat sen: lisää osoite henkilökortilla tai valitse toinen yhteyshenkilö.', CONTACT_NOT_LINKED: 'Valitse tilaajan yhteyshenkilö.',
   ORDER_APPROVAL_REQUIRED: 'Kirjaa asiakkaan tilausvahvistuksen tapa ja viite.', ORDER_LINES_REQUIRED: 'Valitse vähintään yksi hinnaston rivi.', ORDER_LINE_INVALID: 'Tarkista rivien määrät.',
   AMOUNT_REQUIRED: 'Tilauksen arvon on oltava yli 0 €.', BUYER_BUSINESS_ID_REQUIRED: 'Asiakkaalta puuttuu Y-tunnus.', INVALID_ACCOUNT_OWNER: 'Myynnin vastuuhenkilöllä ei ole työtilan oikeuksia.',
 };

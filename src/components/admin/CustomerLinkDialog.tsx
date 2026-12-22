@@ -1,3 +1,4 @@
+import { NoEmailContacts } from './NoEmailContacts';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, Check, Loader2, Search, UserPlus } from 'lucide-react';
@@ -41,7 +42,7 @@ function LinkFlow({ lead, onClose, onLinked }: { lead: LinkableLead; onClose: ()
   const bid = newOrg ? normalizeBusinessId(newOrg.businessId) : null;
   const orgReady = !!org || (!!newOrg && !!bid && !!newOrg.name.trim());
   const contactReady = contactMode === 'pending' || (contactMode === 'existing' && !!contactId) || (contactMode === 'new' && !!nc.name.trim() && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(nc.email.trim()));
-  const sameEmail = contactMode === 'new' ? contacts.data?.find(c => c.email.toLowerCase() === nc.email.trim().toLowerCase()) : undefined;
+  const sameEmail = contactMode === 'new' ? contacts.data?.find(c => (c.email ?? '').toLowerCase() === nc.email.trim().toLowerCase()) : undefined;
   const choice = (key: string): LinkChoice => ({
     leadId: lead.id, expectedOrganizationId: lead.organization_id, expectedContactId: lead.contact_id, opKey: key,
     organization: org ? { id: org.id } : { name: newOrg!.name, businessId: bid! },
@@ -90,7 +91,8 @@ function LinkFlow({ lead, onClose, onLinked }: { lead: LinkableLead; onClose: ()
       {orgReady && <section className="space-y-2">
         <p className="text-sm font-medium">2. Yhteyshenkilö</p>
         {org && contacts.isPending && <p role="status" className="text-xs text-muted-foreground">Ladataan yhteyshenkilöitä…</p>}
-        {org && contacts.data?.map(c => <label key={c.id} className="flex items-center gap-2 text-sm"><input type="radio" name="cl-contact" checked={contactMode === 'existing' && contactId === c.id} onChange={() => { setContactMode('existing'); setContactId(c.id); }} />{c.name} <span className="text-xs text-muted-foreground">{c.email}</span></label>)}
+        {org && <NoEmailContacts contacts={contacts.data ?? []} />}
+        {org && contacts.data?.filter(c => c.email?.trim()).map(c => <label key={c.id} className="flex items-center gap-2 text-sm"><input type="radio" name="cl-contact" checked={contactMode === 'existing' && contactId === c.id} onChange={() => { setContactMode('existing'); setContactId(c.id); }} />{c.name} <span className="text-xs text-muted-foreground">{c.email}</span></label>)}
         <label className="flex items-center gap-2 text-sm"><input type="radio" name="cl-contact" checked={contactMode === 'new'} onChange={() => setContactMode('new')} /><UserPlus className="h-4 w-4" />Lisää uusi yhteyshenkilö</label>
         {contactMode === 'new' && <div className="grid gap-2 pl-6 sm:grid-cols-3">
           <div><label htmlFor="cl-cname" className="text-xs text-muted-foreground">Nimi</label><Input id="cl-cname" value={nc.name} onChange={e => setNc({ ...nc, name: e.target.value })} /></div>

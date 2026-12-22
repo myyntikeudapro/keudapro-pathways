@@ -11,12 +11,12 @@ import { CONTACT_ROLES } from '@/lib/contactRegister';
 import { EMPTY_CONTACT, contactFormErrors, createContact, existingId, registerErrorText, type ContactForm } from '@/lib/customerActions';
 
 /** Shared contact fields; roles are organisation-scoped and never a marketing consent. */
-export function ContactFields({ value: c, onChange, prefix }: { value: ContactForm; onChange: (c: ContactForm) => void; prefix: string }) {
+export function ContactFields({ value: c, onChange, prefix, requireEmail = false }: { value: ContactForm; onChange: (c: ContactForm) => void; prefix: string; requireEmail?: boolean }) {
   const set = (k: keyof ContactForm, v: unknown) => onChange({ ...c, [k]: v });
   return <div className="space-y-3">
     <div className="grid gap-3 sm:grid-cols-2">
       <div className="space-y-1"><Label htmlFor={`${prefix}-name`}>Nimi</Label><Input id={`${prefix}-name`} maxLength={160} value={c.name} onChange={e => set('name', e.target.value)} /></div>
-      <div className="space-y-1"><Label htmlFor={`${prefix}-email`}>Sähköposti</Label><Input id={`${prefix}-email`} type="email" maxLength={254} value={c.email} onChange={e => set('email', e.target.value)} /></div>
+      <div className="space-y-1"><Label htmlFor={`${prefix}-email`}>Sähköposti{requireEmail ? '' : ' (valinnainen)'}</Label><Input id={`${prefix}-email`} type="email" maxLength={254} value={c.email} onChange={e => set('email', e.target.value)} /></div>
       <div className="space-y-1"><Label htmlFor={`${prefix}-phone`}>Puhelin</Label><Input id={`${prefix}-phone`} maxLength={40} value={c.phone} onChange={e => set('phone', e.target.value)} /></div>
       <div className="space-y-1"><Label htmlFor={`${prefix}-title`}>Tehtävänimike</Label><Input id={`${prefix}-title`} maxLength={160} value={c.job_title} onChange={e => set('job_title', e.target.value)} /></div>
     </div>
@@ -51,6 +51,7 @@ function ContactCreateForm({ organizations, organizationId, onCreated, onOpenExi
     <div className="space-y-4">
       {fixed ? <p className="text-sm">Asiakas: <strong>{fixed.name}</strong></p> : <Choice label="Asiakas" value={org} onChange={setOrg} options={[...organizations].sort((a, b) => a.name.localeCompare(b.name, 'fi')).map(o => [o.id, o.name] as [string, string])} />}
       <ContactFields value={c} onChange={setC} prefix="cc" />
+      {c.name.trim() && !c.email.trim() && <p className="text-xs text-muted-foreground">Ilman sähköpostia henkilöä ei voi valita tarjouksen tai tilauksen yhteyshenkilöksi. Osoitteen voi lisätä myöhemmin henkilökortilla.</p>}
       {missing.length > 0 && <p className="text-xs text-muted-foreground">Puuttuu: {missing.join(', ')}</p>}
       {error && <p role="alert" className="text-sm text-destructive">{error} {existing && <Button variant="link" className="h-auto p-0" onClick={() => onOpenExisting(existing)}>Avaa olemassa oleva henkilö</Button>}</p>}
     </div>

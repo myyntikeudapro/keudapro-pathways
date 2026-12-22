@@ -124,7 +124,7 @@ const COMPANY_ERRORS: Record<string, string> = {
   ORDER_SERVICE_SAVE_FAILED: 'Palvelun tallennus asiakaskortille epäonnistui, joten tilausta ei vahvistettu.',
   INVALID_ACCOUNT_OWNER: 'Asiakkaalta puuttuu vastuumyyjä tai hänen käyttöoikeutensa ei kelpaa. Valitse vastuuhenkilö Yhteenveto-välilehdellä.',
   BUYER_NOT_LINKED: 'Ostajaa ei ole valittu. Valitse asiakas (Y-tunnus) ennen vahvistusta.',
-  CONTACT_NOT_LINKED: 'Tilaajan yhteyshenkilö puuttuu. Valitse yhteyshenkilö asiakasvalinnassa.',
+  CONTACT_EMAIL_REQUIRED: 'Tilaajan yhteyshenkilöltä puuttuu sähköposti. Tarjous ja tilaus vaativat sen: lisää osoite henkilökortilla tai valitse toinen yhteyshenkilö.', CONTACT_NOT_LINKED: 'Tilaajan yhteyshenkilö puuttuu. Valitse yhteyshenkilö asiakasvalinnassa.',
   CONTACT_ORGANIZATION_MISMATCH: 'Yhteyshenkilö ei kuulu valittuun asiakkaaseen. Tarkista asiakasvalinta.',
   OFFER_NOT_ACCEPTED: 'Tarjousta ei ole merkitty asiakkaan hyväksymäksi.',
   OFFER_BUYER_CHANGED: 'Hyväksytty tarjous on tehty eri asiakkaalle tai yhteyshenkilölle kuin kortilla nyt on. Tarkista asiakasvalinta.',

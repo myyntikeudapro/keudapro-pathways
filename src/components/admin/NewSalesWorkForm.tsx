@@ -1,3 +1,4 @@
+import { NoEmailContacts } from './NoEmailContacts';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Building2, Loader2, Plus, Search, UserPlus } from 'lucide-react';
@@ -66,7 +67,7 @@ export function NewSalesWorkForm({ team, me, service, onCreated }: { team: TeamM
     if (!customer) missing.push('asiakas (hae Y-tunnuksella tai nimellä)');
     else if (customer.kind === 'new' && (!customer.name.trim() || !newBid)) missing.push('uuden asiakkaan nimi ja kelvollinen Y-tunnus');
     if (customer && contactMode === 'existing' && !contactId) missing.push('yhteyshenkilö');
-    if (customer && contactMode === 'new') missing.push(...contactFormErrors(c));
+    if (customer && contactMode === 'new') missing.push(...contactFormErrors(c, false, true));
   }
   const amount = value.trim() ? Number(value.replace(/\s/g, '').replace(',', '.')) : null;
   if (amount !== null && (!Number.isFinite(amount) || amount < 0)) missing.push('kelvollinen arvo');
@@ -141,7 +142,8 @@ export function NewSalesWorkForm({ team, me, service, onCreated }: { team: TeamM
       {!noBid && customer && <section className="space-y-2" aria-labelledby="sw-step2">
         <h3 id="sw-step2" className="text-sm font-semibold">2. Yhteyshenkilö</h3>
         {customer.kind === 'existing' && (contacts.isPending ? <p role="status" className="text-xs text-muted-foreground">Ladataan yhteyshenkilöitä…</p>
-          : contacts.data?.map(p => <label key={p.id} className="flex items-center gap-2 text-sm"><input type="radio" name="sw-contact-mode" checked={contactMode === 'existing' && contactId === p.id} onChange={() => { setContactMode('existing'); setContactId(p.id); }} />{p.name} <span className="text-xs text-muted-foreground">{p.email}</span></label>))}
+          : contacts.data?.filter(p => p.email?.trim()).map(p => <label key={p.id} className="flex items-center gap-2 text-sm"><input type="radio" name="sw-contact-mode" checked={contactMode === 'existing' && contactId === p.id} onChange={() => { setContactMode('existing'); setContactId(p.id); }} />{p.name} <span className="text-xs text-muted-foreground">{p.email}</span></label>))}
+        {customer.kind === 'existing' && <NoEmailContacts contacts={contacts.data ?? []} />}
         <label className="flex items-center gap-2 text-sm"><input type="radio" name="sw-contact-mode" checked={contactMode === 'new'} onChange={() => setContactMode('new')} /><UserPlus className="h-4 w-4" />Uusi yhteyshenkilö</label>
         {contactMode === 'new' && <div className="grid gap-3 pl-6 sm:grid-cols-2">
           <div className="space-y-1"><Label htmlFor="sw-c-name">Nimi</Label><Input id="sw-c-name" maxLength={160} value={c.name} onChange={e => setC({ ...c, name: e.target.value })} /></div>

@@ -54,7 +54,7 @@ export function SalesCardHeader({ lead, data, team }: { lead: Lead; data?: Sales
     <dl className="grid gap-3 grid-cols-2 sm:grid-cols-3">
       <Fact label="Projektinumero">{projectNo(lead.project_number) ?? 'Annetaan ensimmäisen tarjouksen yhteydessä'}</Fact>
       <Fact label="Organisaatio">{data?.org?.name ?? lead.organization ?? 'Ei liitetty'}</Fact>
-      <Fact label="Yhteyshenkilö">{data?.contact?.name ?? lead.name}</Fact>
+      <Fact label="Yhteyshenkilö">{data?.contact?.name ?? lead.name}{data?.contact && !data.contact.email && <span className="block text-xs font-normal text-destructive">Sähköposti puuttuu, joten tarjousta tai tilausta ei voi tehdä tälle henkilölle. <a className="underline" href={`/admin/asiakkaat/henkilot/${encodeURIComponent(data.contact.id)}`} target="_blank" rel="noopener noreferrer">Lisää sähköposti henkilökortilla</a></span>}</Fact>
       <Fact label="Myyntivastaava">{owner}</Fact>
       <Fact label="Koulutus">{data?.offer?.title ?? 'Ei tarjousta'}</Fact>
       <Fact label="Toteutustapa">{deliveryOf(data?.version?.content) ?? 'Ei kirjattu'}</Fact>

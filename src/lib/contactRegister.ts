@@ -25,6 +25,17 @@ export const MISSING = 'Ei tallennettu';
 export const MARKETING_STATUS = 'Ei varmennettu peruste';
 export const contactHref = (id: string) => `/admin/asiakkaat/henkilot/${encodeURIComponent(id)}`;
 
+export const NO_EMAIL = 'Ei sähköpostia';
+/** Where a person belongs: own organisation first, then every customer linked by an affiliation or a unit link, and the units with their source. */
+export function contactLinks(data: Pick<CustomerData, 'organizations' | 'affiliations' | 'contactUnits' | 'units'>, contact: Pick<CustomerContact, 'id' | 'organization_id'>) {
+  const unitLinks = (data.contactUnits ?? []).filter(l => l.contact_id === contact.id);
+  const ids = [...new Set([contact.organization_id, ...(data.affiliations ?? []).filter(a => a.contact_id === contact.id).map(a => a.organization_id), ...unitLinks.map(l => l.organization_id)])];
+  const organizations = ids.map(id => ({ id, name: data.organizations.find(o => o.id === id)?.name ?? 'Organisaatio ei saatavilla', primary: id === contact.organization_id }));
+  const units = unitLinks.map(l => ({ id: l.unit_id, organizationId: l.organization_id, name: (data.units ?? []).find(u => u.id === l.unit_id)?.name ?? 'Yksikkö', source: l.source_system, customerNo: l.source_customer_no, importedAt: l.import_batch_id ? l.created_at : null, conflict: l.conflict }));
+  return { organizations, units, source: units.some(u => u.source === 'Severa') ? 'Severa' : null };
+}
+export type ContactLinks = ReturnType<typeof contactLinks>;
+
 /** Links only through explicit contact_id / order_id keys; names and emails never establish membership. */
 export function contactRecord(data: CustomerData, contact: CustomerContact) {
   const organization = data.organizations.find(o => o.id === contact.organization_id) ?? null;
@@ -42,7 +53,8 @@ export function contactRecord(data: CustomerData, contact: CustomerContact) {
   /** Mirrors the database guard: contract-linked people keep their name and email. */
   const historyLocked = data.orders.some(o => o.contact_id === contact.id) || data.versions.some(v => v.contact_id === contact.id && v.approved_at);
   const sameName = data.contacts.filter(c => c.id !== contact.id && norm(c.name) === norm(contact.name)).length;
-  return { contact, organization, affiliation, roles, interests, jobTitle: affiliation?.job_title?.trim() || null,
+  const links = contactLinks(data, contact);
+  return { contact, organization, affiliation, links, hasEmail: Boolean(contact.email?.trim()), roles, interests, jobTitle: affiliation?.job_title?.trim() || null,
     isKeyPerson: Boolean(affiliation?.is_key_person), verify: verifyState(contact.contact_verified_at), historyLocked, leads, versions, offers, orders, deliveries, sameName,
     phone: contact.phone?.trim() || MISSING, email: contact.email?.trim() || MISSING,
     organizationName: organization?.name ?? 'Organisaatio ei saatavilla' };
@@ -53,10 +65,10 @@ const norm = (s: string | null | undefined) => (s ?? '').trim().toLocaleLowerCas
 export type ContactFilters = { search: string; organization: string; interest?: string; key?: boolean; verify?: string };
 export function filterContacts(records: ContactRecord[], f: ContactFilters) {
   const q = norm(f.search);
-  return records.filter(r => (f.organization === 'all' || r.contact.organization_id === f.organization)
+  return records.filter(r => (f.organization === 'all' || r.links.organizations.some(o => o.id === f.organization))
     && (!f.interest || f.interest === 'all' || r.interests.includes(f.interest))
     && (!f.key || r.isKeyPerson) && (!f.verify || f.verify === 'all' || r.verify === f.verify)
-    && `${r.contact.name} ${r.organizationName} ${r.contact.email} ${r.jobTitle ?? ''}`.toLocaleLowerCase('fi').includes(q))
+    && `${r.contact.name} ${r.links.organizations.map(o => o.name).join(' ')} ${r.contact.email ?? ''} ${r.jobTitle ?? ''}`.toLocaleLowerCase('fi').includes(q))
     .sort((a, b) => a.contact.name.localeCompare(b.contact.name, 'fi') || a.organizationName.localeCompare(b.organizationName, 'fi') || a.contact.id.localeCompare(b.contact.id));
 }
 export function paginate<T>(items: T[], page: number, size = CONTACT_PAGE_SIZE) {

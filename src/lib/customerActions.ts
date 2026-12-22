@@ -21,11 +21,12 @@ export function organizationFormErrors(f: Pick<OrganizationForm, 'name' | 'busin
 }
 
 /** An empty optional first contact is fine; a started one must be complete. */
-export function contactFormErrors(c: ContactForm, optional = false): string[] {
+/** The email is optional for a register contact (name and phone are enough) but required where the person becomes an offer or order contact. */
+export function contactFormErrors(c: ContactForm, optional = false, requireEmail = false): string[] {
   if (optional && !c.name.trim() && !c.email.trim()) return [];
   const e: string[] = [];
   if (!c.name.trim()) e.push('yhteyshenkilön nimi');
-  if (!EMAIL.test(c.email.trim())) e.push('yhteyshenkilön sähköposti');
+  if (c.email.trim() ? !EMAIL.test(c.email.trim()) : requireEmail) e.push('yhteyshenkilön sähköposti');
   if (c.phone.trim().length > 40) e.push('puhelinnumero on liian pitkä');
   if (c.job_title.trim().length > 160) e.push('nimike on liian pitkä');
   return e;
@@ -60,7 +61,7 @@ const MESSAGES: Record<string, string> = {
   DEFAULT_ACCOUNT_OWNER_UNAVAILABLE: 'Heikki Kallunkia ei voida asettaa asiakkuusvastaavaksi. Pyydä pääkäyttäjää tarkistamaan hänen käyttöoikeutensa.',
   INVALID_ACCOUNT_OWNER: 'Asiakkuusvastaavalla on oltava myynnin käyttöoikeus.',
   CONTACT_NAME_REQUIRED: 'Yhteyshenkilön nimi puuttuu.',
-  CONTACT_EMAIL_REQUIRED: 'Yhteyshenkilölle tarvitaan kelvollinen sähköposti.',
+  CONTACT_EMAIL_REQUIRED: 'Yhteyshenkilön sähköposti puuttuu tai ei kelpaa. Tarjous ja tilaus vaativat sen: lisää osoite henkilökortilla.',
   CONTACT_ORGANIZATION_MISMATCH: 'Yhteyshenkilö ei kuulu valittuun asiakkaaseen.',
   FIELD_TOO_LONG: 'Jokin kenttä on liian pitkä.',
   TITLE_REQUIRED: 'Anna myyntityölle nimi.', VALUE_INVALID: 'Tarkista arvioitu arvo.', SERVICE_INVALID: 'Valitse palvelu listalta.',

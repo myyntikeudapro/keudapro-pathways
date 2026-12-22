@@ -17,10 +17,11 @@ export const orgExportRows = (records: CustomerRecord[], person: Person) => reco
   attentionItems(r).map(i => i.why).join(' | '), r.units.map(u => u.name).join(' | '), r.units.map(u => u.source_customer_no).filter(Boolean).join(', '), r.contacts.length,
 ]);
 
-export const CONTACT_EXPORT_HEADERS = ['Nimi', 'Organisaatio', 'Tehtävänimike', 'Asiakkuusroolit', 'Sähköposti', 'Puhelin', 'Kiinnostusalueet', 'Avainhenkilö', 'Yhteystietojen tarkistus', 'Markkinointikäyttö', 'Yhteydenottoja', 'Tarjouksia', 'Tilauksia'];
+export const CONTACT_EXPORT_HEADERS = ['Nimi', 'Organisaatio', 'Tehtävänimike', 'Asiakkuusroolit', 'Sähköposti', 'Puhelin', 'Kiinnostusalueet', 'Avainhenkilö', 'Yhteystietojen tarkistus', 'Markkinointikäyttö', 'Yhteydenottoja', 'Tarjouksia', 'Tilauksia', 'Muut asiakkaat', 'Yksiköt', 'Lähde'];
 export const contactExportRows = (records: ContactRecord[]) => records.map(r => [
   r.contact.name, r.organizationName, r.jobTitle ?? '', r.roles.map(k => CONTACT_ROLES[k]).join(', '), known(r.email), known(r.phone), r.interests.map(k => CONTACT_INTERESTS[k]).join(', '),
   r.isKeyPerson ? 'Kyllä' : '', VERIFY_STATES[r.verify], MARKETING_STATUS, r.leads.length, r.offers.length, r.orders.length,
+  r.links.organizations.filter(o => !o.primary).map(o => o.name).join(' | '), r.links.units.map(u => u.name).join(' | '), r.links.source ?? '',
 ]);
 
 export const UNLINKED_EXPORT_HEADERS = ['Nimi', 'Ilmoitettu organisaatio', 'Projektinumero', 'Saapunut', 'Palvelu', 'Myyntivastuu', 'Myyntivaihe', 'Sähköposti'];

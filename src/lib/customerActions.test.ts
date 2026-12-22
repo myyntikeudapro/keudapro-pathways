@@ -14,7 +14,8 @@ describe('contact form', () => {
   it('requires a valid email', () => expect(contactFormErrors({ ...ok, email: 'emilia' })).toContain('yhteyshenkilön sähköposti'));
   it('requires a name', () => expect(contactFormErrors({ ...ok, name: '' })).toContain('yhteyshenkilön nimi'));
   it('an untouched optional first contact is skipped', () => expect(contactFormErrors(EMPTY_CONTACT, true)).toEqual([]));
-  it('a started optional first contact must be complete', () => expect(contactFormErrors({ ...EMPTY_CONTACT, name: 'Emilia' }, true)).toContain('yhteyshenkilön sähköposti'));
+  it('a contact may be saved with a name only', () => expect(contactFormErrors({ ...EMPTY_CONTACT, name: 'Emilia' }, true)).toEqual([]));
+  it('an offer contact still needs an email', () => expect(contactFormErrors({ ...EMPTY_CONTACT, name: 'Emilia' }, false, true)).toContain('yhteyshenkilön sähköposti'));
 });
 
 describe('history lock on customer name and business ID', () => {

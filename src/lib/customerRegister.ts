@@ -23,6 +23,8 @@ export type CustomerData = {
   /** Tasks that belong directly to the customer (crm_customer_tasks), not to a sales case. */
   customerTasks?: CustomerTask[];
   affiliations?: ContactAffiliation[];
+  /** A person's unit-level links with their source (Severa customer number, import batch); one person may sit under several customers and units. */
+  contactUnits?: Tables<'crm_contact_units'>[];
   /** Units (Severa cards, departments) under a customer; one business ID stays one customer. */
   units?: Tables<'crm_org_units'>[];
   /** Severa projects kept as customer history (crm_legacy_projects); never sales cases, orders or billing. */
@@ -30,7 +32,7 @@ export type CustomerData = {
   /** Framework agreements, read for the Asiakkuusjohtaja end-date checks; written only through crm_framework_* functions. */
   frameworks?: Pick<Tables<'crm_frameworks'>, 'id' | 'organization_id' | 'name' | 'status' | 'valid_from' | 'valid_to'>[];
 };
-export const EMPTY_CUSTOMERS: CustomerData = { organizations: [], contacts: [], leads: [], offers: [], versions: [], orders: [], deliveries: [], programmes: [], handoffs: [], tasks: [], interactions: [], affiliations: [], units: [], legacyProjects: [] };
+export const EMPTY_CUSTOMERS: CustomerData = { organizations: [], contacts: [], leads: [], offers: [], versions: [], orders: [], deliveries: [], programmes: [], handoffs: [], tasks: [], interactions: [], affiliations: [], contactUnits: [], units: [], legacyProjects: [] };
 export const CUSTOMER_STATES = { prospect: 'Prospekti', active: 'Asiakas – avoin toimitus', previous: 'Aiemmin ostanut', unknown: 'Tilanne ei arvioitavissa' } as const;
 export type CustomerState = keyof typeof CUSTOMER_STATES;
 /** Unlinked contacts remain a work queue, never synthetic organization records. */
@@ -42,6 +44,14 @@ export const deliveryHref = (id: string) => `/admin/tuotanto?toteutus=${encodeUR
 export const openLead = (status: string) => !['koulutukseen', 'ei jatkoon'].includes(status);
 const openOffer = (status: string) => ['draft', 'sent', 'accepted'].includes(status);
 const closedDelivery = (status: string) => ['päättynyt', 'peruttu'].includes(status);
+
+/** A customer's contact persons: those whose own organisation it is and those linked to it by an affiliation or a unit link. Never by name or email. */
+export function organizationContacts(data: Pick<CustomerData, 'contacts' | 'affiliations' | 'contactUnits'>, organizationId: string) {
+  const linked = new Set([...(data.affiliations ?? []).filter(a => a.organization_id === organizationId).map(a => a.contact_id), ...(data.contactUnits ?? []).filter(l => l.organization_id === organizationId).map(l => l.contact_id)]);
+  return data.contacts.filter(c => c.organization_id === organizationId || linked.has(c.id));
+}
+/** Organisations that have at least one contact person, own or linked. */
+export const organizationsWithContact = (data: Pick<CustomerData, 'contacts' | 'affiliations' | 'contactUnits'>) => new Set([...data.contacts.map(c => c.organization_id), ...(data.affiliations ?? []).map(a => a.organization_id), ...(data.contactUnits ?? []).map(l => l.organization_id)]);
 
 /** Only identifiers link history; names and email addresses never establish membership. */
 export function customerRecord(data: CustomerData, organization: Organization, now = Date.now()) {
@@ -78,7 +88,7 @@ export function customerRecord(data: CustomerData, organization: Organization, n
   const overdue = pendingTasks.filter(t => Date.parse(t.due_at) < now);
   const noNext = leads.filter(l => openLead(l.status) && !pendingTasks.some(t => t.lead_id === l.id));
   const services = [...new Set([...leads.map(l => l.service_key), ...orders.map(o => o.service_key), ...versions.map(v => v.service_key)].filter((s): s is string => Boolean(s)))];
-  return { organization, units: (data.units ?? []).filter(u => u.organization_id === organization.id), legacyProjects: (data.legacyProjects ?? []).filter(p => p.organization_id === organization.id && ['active_or_future', 'history'].includes(p.path)), contacts: data.contacts.filter(c => c.organization_id === organization.id), leads, offers, openOffers, versions, orders, deliveries, programmes, tasks,
+  return { organization, units: (data.units ?? []).filter(u => u.organization_id === organization.id), legacyProjects: (data.legacyProjects ?? []).filter(p => p.organization_id === organization.id && ['active_or_future', 'history'].includes(p.path)), contacts: organizationContacts(data, organization.id), leads, offers, openOffers, versions, orders, deliveries, programmes, tasks,
     handoffs: data.handoffs.filter(h => orderIds.has(h.order_id)),
     interactions: data.interactions.filter(i => leadIds.has(i.lead_id)).sort((a, b) => b.occurred_at.localeCompare(a.occurred_at)),
     indirectLeads: indirect, conflictLeads: conflicts, contactMismatchLeads: contactMismatch,
@@ -104,5 +114,5 @@ export function filterCustomers(records: CustomerRecord[], f: CustomerFilters) {
   const search = f.search.trim().toLocaleLowerCase('fi');
   return records.filter(r => (f.owner === 'all' || (f.owner === 'none' ? !r.organization.owner_id : r.organization.owner_id === f.owner))
     && (f.service === 'all' || r.services.includes(f.service)) && (f.state === 'all' || r.state === f.state) && (!f.attention || r.needsContact)
-    && `${r.organization.name} ${r.organization.business_id ?? ''} ${r.contacts.map(c => `${c.name} ${c.email}`).join(' ')} ${r.units.map(u => `${u.name} ${u.source_customer_no ?? ''}`).join(' ')} ${r.leads.map(l => customerProjectLabel(r, l.id)).join(' ')} ${r.legacyProjects.map(p => `${p.source_project_no} ${p.name}`).join(' ')}`.toLocaleLowerCase('fi').includes(search));
+    && `${r.organization.name} ${r.organization.business_id ?? ''} ${r.contacts.map(c => `${c.name} ${c.email ?? ''}`).join(' ')} ${r.units.map(u => `${u.name} ${u.source_customer_no ?? ''}`).join(' ')} ${r.leads.map(l => customerProjectLabel(r, l.id)).join(' ')} ${r.legacyProjects.map(p => `${p.source_project_no} ${p.name}`).join(' ')}`.toLocaleLowerCase('fi').includes(search));
 }

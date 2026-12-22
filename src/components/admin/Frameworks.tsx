@@ -1,3 +1,4 @@
+import { NoEmailContacts } from './NoEmailContacts';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -262,8 +263,9 @@ function NewOrder({ f, prices, summary, today, onClose, refresh }: { f: Framewor
       <Field label="Ensimmäinen koulutuspäivä" id="fwo-from"><Input id="fwo-from" type="date" value={from} onChange={e => setFrom(e.target.value)} /></Field>
       <Field label="Viimeinen koulutuspäivä" id="fwo-to" hint="Tyhjä = sama päivä"><Input id="fwo-to" type="date" min={from} value={to} onChange={e => setTo(e.target.value)} /></Field>
       {contacts.isError ? <p role="alert" className="text-sm text-destructive">Yhteyshenkilöitä ei voitu hakea.</p> : (contacts.data?.length ?? 0) > 0 || contacts.isPending
-        ? <Choice label="Tilaajan yhteyshenkilö" value={contact} onChange={setContact} options={(contacts.data ?? []).map(c => [c.id, c.email ? `${c.name} · ${c.email}` : c.name])} />
+        ? <Choice label="Tilaajan yhteyshenkilö" value={contact} onChange={setContact} options={(contacts.data ?? []).filter(c => c.email?.trim()).map(c => [c.id, `${c.name} · ${c.email}`])} />
         : <p className="text-sm text-muted-foreground">Asiakkaalla ei ole yhteyshenkilöä. <Link className="underline" to={`/admin/asiakkaat/${f.organization_id}`}>Lisää yhteyshenkilö asiakaskortilla</Link>.</p>}
+      <div className="sm:col-span-3"><NoEmailContacts contacts={contacts.data ?? []} /></div>
     </div>
     <div className="rounded-md border"><p className="border-b bg-muted/40 px-3 py-1.5 text-xs font-medium">Hinnasto {version ?? '–'} – anna tilattavat määrät</p>
       <ul className="divide-y">{rows.map(p => <li key={p.line_no} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm"><label htmlFor={`fwo-q-${p.line_no}`} className="mr-auto min-w-0 break-words">{p.description} <span className="text-muted-foreground">· {money(p.unit_price)} / {p.unit}</span></label>

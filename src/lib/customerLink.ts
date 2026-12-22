@@ -58,7 +58,7 @@ const MESSAGES: Record<string, string> = {
   INVALID_BUSINESS_ID: 'Y-tunnus ei ole kelvollinen (muoto 1234567-8 ja tarkistusnumero).',
   OP_KEY_REUSED: 'Valinta muuttui kesken tallennuksen. Aloita vahvistus uudelleen.',
   PERSONAL_CASE: 'Henkilökohtaista muutosturvatapausta ei liitetä yritysrekisteriin.',
-  CONTACT_EMAIL_REQUIRED: 'Uudelle yhteyshenkilölle tarvitaan kelvollinen sähköposti. Voit jättää henkilön myös keskeneräiseksi.',
+  CONTACT_EMAIL_REQUIRED: 'Yhteyshenkilön sähköposti puuttuu tai ei kelpaa. Tarjous ja tilaus vaativat sen: lisää osoite henkilökortilla tai valitse toinen yhteyshenkilö.',
   CONTACT_NAME_REQUIRED: 'Uuden yhteyshenkilön nimi puuttuu.',
   ORGANIZATION_NAME_REQUIRED: 'Uuden organisaation nimi puuttuu.',
   BUYER_NOT_LINKED: 'Liitä yhteydenotto ensin organisaatioon (Valitse asiakas).',
