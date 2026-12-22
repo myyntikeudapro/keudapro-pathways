@@ -117,4 +117,16 @@ describe('Vahvistuslomake', () => {
     expect(verifyGaps({ status: '', startedOn: '2026-02-01', endedOn: '2026-01-01', contractValue: 'paljon', billingState: '', path: '' })).toHaveLength(2);
     expect(verifyGaps({ status: 'completed', startedOn: '2026-01-01', endedOn: '2026-02-01', contractValue: '4 000,00', billingState: 'billed', path: '' })).toEqual([]);
   });
+  it('skips the totals row and computes Kehitys from the helper columns when the formula has no result', () => {
+    const r = parseProjectTable([
+      ['Projektinumero', 'Projektin nimi', 'Asiakas', 'Asiakasnumero', 'Kehitys - Dividend', 'Kehitys - Divisor', 'Kehitys', 'Deadline'],
+      ['1539', 'TESTI projekti', 'TESTI asiakas', '2100', '81.3333333', '1', '=IF(F2=0,"",E2/F2)', '2027-01-04'],
+      ['1540', 'TESTI toinen', 'TESTI asiakas', '2100', '10', '0', '', ''],
+      ['', '', '', '', '500', '2', '250', ''],
+    ]);
+    expect(r.error).toBeNull();
+    expect(r.rows.map(x => x.raw.project_no)).toEqual(['1539', '1540']);
+    expect(r.rows[0].raw.development).toBe('81.33');
+    expect(r.rows[1].raw.development).toBe('');
+  });
 });

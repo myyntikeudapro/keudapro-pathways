@@ -55,10 +55,17 @@ export function parseProjectTable(table: unknown[][]): { rows: ProjectFileRow[];
   if (col.name !== undefined && col.customer_no !== undefined) kinds.push('projects');
   if (!kinds.length) return { rows: [], kinds, error: 'Projektien tuontiin tarvitaan sarakkeet Projektin nimi ja Asiakasnumero, täydennykseen vähintään yksi sarakkeista Tila, Alkupäivä, Päättymispäivä, Sopimusarvo tai Laskutuksen tila.' };
   const rows: ProjectFileRow[] = [];
+  // Severa exports Kehitys as a formula over two helper columns; when the cell has no stored result, the same division is done here.
+  const head = (table[0] ?? []).map(key); const dividend = head.indexOf('kehitys - dividend'); const divisor = head.indexOf('kehitys - divisor');
+  const num = (v: unknown) => { const t = cleanText(v).replace(',', '.'); return t && Number.isFinite(Number(t)) ? Number(t) : null; };
   table.slice(1).forEach((line, i) => {
     const raw = { ...EMPTY_RAW };
     (Object.keys(col) as (keyof ProjectRaw)[]).forEach(f => { raw[f] = String(line?.[col[f] as number] ?? ''); });
-    if (Object.values(raw).some(v => cleanText(v))) rows.push({ rowNo: i + 2, raw });
+    // A row without a project number and name is a totals or filler row, never a project.
+    if (!cleanText(raw.project_no) && !cleanText(raw.name)) return;
+    const dev = cleanText(raw.development);
+    if (!dev || dev.startsWith('=')) { const a = num(line?.[dividend]), d = num(line?.[divisor]); raw.development = a != null && d ? String(Math.round((a / d) * 100) / 100) : ''; }
+    rows.push({ rowNo: i + 2, raw });
   });
   if (!rows.length) return { rows, kinds, error: 'Tiedostossa ei ole yhtään projektiriviä.' };
   if (rows.length > 5000) return { rows: [], kinds, error: 'Tiedostossa on yli 5 000 riviä. Jaa se pienempiin osiin.' };
