@@ -1,4 +1,5 @@
 import { ListExport } from '@/components/admin/ListExport';
+import { useOpenCustomerTasks } from '@/hooks/useCustomerTasks';
 import { usePipelineOrders } from '@/hooks/usePipelineOrders';
 import { WorkspaceNav } from '@/components/admin/WorkspaceNav';
 import { useMemo, useState, type ReactNode } from "react";
@@ -176,6 +177,7 @@ export default function AdminMarketingPage({ area = 'marketing' }: { area?: Work
   });
 
   const team = useQuery({queryKey:['crm_team'], enabled:!!user&&isEditor, queryFn:async()=>{const {data,error}=await supabase.functions.invoke('admin-users',{body:{action:'team'}});if(error)throw error;return data.users as TeamMember[];}});
+  const customerTasks = useOpenCustomerTasks(!!user&&isEditor&&area==='sales');
   const tasks = useQuery({queryKey:['crm_tasks'],enabled:!!user&&isEditor,queryFn:()=>readAll((from,to)=>supabase.from('crm_tasks').select('*').order('due_at').order('id').range(from,to))});
   const campaigns = useQuery({queryKey:['crm_campaigns'],enabled:!!user&&isEditor,queryFn:()=>readAll((from,to)=>supabase.from('marketing_campaigns').select('*').order('created_at',{ascending:false}).order('id').range(from,to))});
   const offers = useQuery({queryKey:['crm_offers'],enabled:!!user&&isEditor,queryFn:()=>readAll((from,to)=>supabase.from('crm_offers').select('*').order('created_at',{ascending:false}).order('id').range(from,to))});
@@ -259,7 +261,7 @@ export default function AdminMarketingPage({ area = 'marketing' }: { area?: Work
   if (legacy) return <Navigate to={legacy} replace />;
   if (area === 'settings' && !isAdmin) return <Navigate to={SALES_PATH} replace />;
   const salesLeads = filterByOwner(allServiceLeads, owner, user.id);
-  const kpis = salesKpis({ leads: salesLeads, outsideLeadIds: outsideSales, offers: (offers.data ?? []).filter(o => !outsideOffer(o, productRefs)), tasks: tasks.data ?? [], conflictLeadIds: [...(conflicts.data?.entries() ?? [])].filter(([, n]) => n > 0).map(([id]) => id), orders: pipelineOrders.data });
+  const kpis = salesKpis({ leads: salesLeads, outsideLeadIds: outsideSales, offers: (offers.data ?? []).filter(o => !outsideOffer(o, productRefs)), tasks: tasks.data ?? [], customerTasks: service === 'all' && category === 'all' ? filterByOwner(customerTasks.data?.tasks ?? [], owner, user.id) : [], conflictLeadIds: [...(conflicts.data?.entries() ?? [])].filter(([, n]) => n > 0).map(([id]) => id), orders: pipelineOrders.data });
   const openLead = (id: string, extra: Record<string, string> = {}) => { const n = new URLSearchParams(params); ['tehtava','tarjous','tilaus','kortti','korjaa','jono'].forEach(k => n.delete(k)); n.set('tab', 'leads'); n.set('asiakas', id); Object.entries(extra).forEach(([k, v]) => n.set(k, v)); setParams(n); };
 
   const refresh = () => { events.refetch(); leads.refetch(); ads.refetch(); tasks.refetch(); campaigns.refetch(); team.refetch(); offers.refetch(); qc.invalidateQueries({queryKey:['crm_notifications']}); };

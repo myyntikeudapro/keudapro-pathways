@@ -3,8 +3,8 @@ import {corsHeaders} from 'npm:@supabase/supabase-js@2/cors';
 import {z} from 'npm:zod@3';
 import {sendMail} from '../_shared/gmail.ts';
 import {readAdSpend} from '../_shared/adSpend.ts';
-import {staleLeads,previousWeek,helsinkiDay,inWindow,mappedReturn} from '../_shared/crmEmailRules.ts';
-import type {EmailLead} from '../_shared/crmEmailRules.ts';
+import {staleLeads,previousWeek,helsinkiDay,inWindow,mappedReturn,overdueCustomerTasks,customerTaskWeek} from '../_shared/crmEmailRules.ts';
+import type {EmailLead,EmailCustomerTask} from '../_shared/crmEmailRules.ts';
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...corsHeaders,'Content-Type':'application/json'}});
 const schema=z.union([z.object({run_id:z.string().uuid()}).strict(),z.object({kind:z.enum(['daily','weekly']),preview:z.boolean().default(true)}).strict()]);
 const money=(n:number)=>new Intl.NumberFormat('fi-FI',{style:'currency',currency:'EUR'}).format(n);
@@ -48,14 +48,24 @@ Deno.serve(async(req)=>{
    const {data:user,error}=await db.auth.admin.getUserById(role.user_id);if(error)throw error;
    if(user.user?.email)team.set(role.user_id,{id:role.user_id,email:user.user.email,admin:role.role==='admin'||team.get(role.user_id)?.admin===true});
   }
+  const customerTasks=await all('crm_customer_tasks','id,organization_id,owner_id,due_at,completed_at,created_at') as unknown as EmailCustomerTask[];
   const messages:{id:string;email:string;subject:string;text:string}[]=[];
   if(kind==='daily'){
    const history=await all('crm_interactions','id,lead_id,kind');
    const contacted=new Set(history.filter(h=>['call','email','meeting'].includes(String(h.kind))).map(h=>String(h.lead_id)));
    const stale=staleLeads(leads,contacted,Date.now());
+   // Overdue customer tasks go to their owner; a task whose owner no longer has workspace access goes to the admins.
+   const late=overdueCustomerTasks(customerTasks,Date.now());
+   const orgNames=new Map<string,string>();const orgIds=[...new Set(late.map(t=>t.organization_id))];
+   for(let i=0;i<orgIds.length;i+=100){const {data,error}=await db.from('crm_organizations').select('id,name').in('id',orgIds.slice(i,i+100));if(error)throw error;for(const o of data??[])orgNames.set(o.id,o.name);}
    for(const member of team.values()){
     const assigned=stale.filter(l=>l.owner_id===member.id||((!l.owner_id||!team.has(l.owner_id))&&member.admin));
-    if(assigned.length)messages.push({id:member.id,email:member.email,subject:'KeudaPRO – käsittelemättömiä yhteydenottoja',text:`${assigned.length} yhteydenottoa on odottanut vähintään 48 tuntia. Niiden tila on Uusi, eikä puhelua, sähköpostia tai tapaamista ole kirjattu.\n\n${assigned.map(l=>`${l.service_key??'Muu'} · saapunut ${helsinkiDay(new Date(l.created_at))}\nhttps://keudapro.fi/admin/markkinointi?tab=leads&asiakas=${l.id}`).join('\n\n')}\n\nKäsittele asiakas ja kirjaa yhteydenpito työtilassa.`});
+    const tasks=late.filter(t=>t.owner_id===member.id||(!team.has(t.owner_id)&&member.admin));
+    if(!assigned.length&&!tasks.length)continue;
+    const parts:string[]=[];
+    if(assigned.length)parts.push(`${assigned.length} yhteydenottoa on odottanut vähintään 48 tuntia. Niiden tila on Uusi, eikä puhelua, sähköpostia tai tapaamista ole kirjattu.\n\n${assigned.map(l=>`${l.service_key??'Muu'} · saapunut ${helsinkiDay(new Date(l.created_at))}\nhttps://keudapro.fi/admin/markkinointi?tab=leads&asiakas=${l.id}`).join('\n\n')}\n\nKäsittele asiakas ja kirjaa yhteydenpito työtilassa.`);
+    if(tasks.length)parts.push(`${tasks.length} asiakkuustehtävää on myöhässä.\n\n${tasks.map(t=>`${orgNames.get(t.organization_id)??'Asiakas'} · määräaika ${helsinkiDay(new Date(t.due_at))}\nhttps://keudapro.fi/admin/asiakkaat/${t.organization_id}?osio=yhteenveto&tehtava=${t.id}`).join('\n\n')}\n\nMerkitse tehtävä valmiiksi tai siirrä määräaikaa asiakaskortilla.`);
+    messages.push({id:member.id,email:member.email,subject:assigned.length&&tasks.length?'KeudaPRO – myöhässä olevia töitä':assigned.length?'KeudaPRO – käsittelemättömiä yhteydenottoja':'KeudaPRO – myöhässä olevia asiakkuustehtäviä',text:parts.join('\n\n')});
    }
   }else{
    const window=previousWeek(new Date());
@@ -63,7 +73,8 @@ Deno.serve(async(req)=>{
    const spend=await readAdSpend(window.since,window.until);
    const wins=leads.filter(l=>l.status==='koulutukseen'&&l.sale_closed_at&&inWindow(l.sale_closed_at,window.since,window.until));
    const open=offers.filter(o=>['draft','sent'].includes(String(o.status)));
-   const lines=[`KeudaPRO · viikkoraportti ${window.since}–${window.until}`,`Uudet yhteydenotot: ${leads.filter(l=>inWindow(l.created_at,window.since,window.until)).length}`,`Uudet tarjoukset: ${offers.filter(o=>inWindow(String(o.created_at),window.since,window.until)).length}`,`Avoimet tarjoukset nyt: ${open.length}`,`Painotettu avoin ennuste: ${money(open.reduce((s,o)=>s+Number(o.amount)*Number(o.probability)/100,0))}`,`Toteutuneet kaupat: ${wins.length}`,`Vahvistettu myynti: ${money(wins.reduce((s,l)=>s+Number(l.deal_value??0),0))}`,`Kaupat ilman kirjattua arvoa: ${wins.filter(l=>l.deal_value===null).length}`,'','Mainonnan tuotto (vain vahvistetut, maksettuun kampanjaan kohdistetut kaupat):'];
+   const taskWeek=customerTaskWeek(customerTasks,window.since,window.until,Date.now());
+   const lines=[`KeudaPRO · viikkoraportti ${window.since}–${window.until}`,`Uudet yhteydenotot: ${leads.filter(l=>inWindow(l.created_at,window.since,window.until)).length}`,`Uudet tarjoukset: ${offers.filter(o=>inWindow(String(o.created_at),window.since,window.until)).length}`,`Avoimet tarjoukset nyt: ${open.length}`,`Painotettu avoin ennuste: ${money(open.reduce((s,o)=>s+Number(o.amount)*Number(o.probability)/100,0))}`,`Toteutuneet kaupat: ${wins.length}`,`Vahvistettu myynti: ${money(wins.reduce((s,l)=>s+Number(l.deal_value??0),0))}`,`Kaupat ilman kirjattua arvoa: ${wins.filter(l=>l.deal_value===null).length}`,`Asiakkuustehtävät: uusia ${taskWeek.created}, valmistuneita ${taskWeek.completed} · avoimia nyt ${taskWeek.open}, joista myöhässä ${taskWeek.overdue}`,'','Mainonnan tuotto (vain vahvistetut, maksettuun kampanjaan kohdistetut kaupat):'];
    for(const platform of ['meta','google']){
     const status=spend.status[platform];
     if(!status.connected||status.error){lines.push(`${platform==='meta'?'Meta':'Google Ads'}: kulut eivät ole saatavilla${status.error?` – ${status.error}`:''}`);continue;}

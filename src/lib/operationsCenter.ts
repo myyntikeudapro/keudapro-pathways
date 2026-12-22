@@ -2,8 +2,13 @@ import type { Lead, Task } from './crm';
 import type { Offer } from './salesOperations';
 import { helsinkiDay, staleLeads } from '../../supabase/functions/_shared/crmEmailRules';
 
-export type OperationsData = { leads: Lead[]; tasks: Task[]; offers: Offer[]; interactions: { lead_id: string; kind: string }[] };
-export type QueueRow = { id: string; lead: Lead; title: string; date: string; amount?: number | null };
+/** An open task directly on a customer (crm_customer_tasks) with the customer's name; it has no sales case and therefore no service. */
+export type OperationsCustomerTask = { id: string; organization_id: string; title: string; owner_id: string; due_at: string; completed_at: string | null; customer_name: string };
+export type OperationsData = { leads: Lead[]; tasks: Task[]; offers: Offer[]; interactions: { lead_id: string; kind: string }[]; customerTasks?: OperationsCustomerTask[] };
+/** A row is a sales case (`lead`) or, for a customer task, the customer itself (`customer`): exactly one of them. */
+export type QueueRow = { id: string; lead?: Lead; customer?: { id: string; name: string }; title: string; date: string; amount?: number | null };
+/** Customer tasks carry no service, so they are counted only when no service is selected. */
+export const TASK_QUEUES = ['overdue', 'ownTasks'];
 export type QueueFilter = { service: string; mine: boolean; userId: string; since: string; until: string };
 export const QUEUES: Record<string, string> = {
   fresh: 'Uudet yhteydenotot', open: 'Avoimet asiakkuudet', offers: 'Avoimet tarjoukset', wins: 'Kirjatut kaupat',
@@ -29,10 +34,13 @@ export function queueRows(data: OperationsData, key: string, f: QueueFilter): Qu
   const open = leads.filter(l => openLead(l) && stamp(l.created_at) <= now);
   const row = (l: Lead): QueueRow => ({ id: l.id, lead: l, title: l.status, date: l.created_at, amount: l.deal_value });
   if (['overdue', 'ownTasks'].includes(key)) {
-    return data.tasks.filter(t => !t.completed_at && (key !== 'ownTasks' || t.owner_id === f.userId) && (!f.mine || t.owner_id === f.userId) && (key !== 'overdue' || stamp(t.due_at) < now)).flatMap(t => {
+    const wanted = (t: { completed_at: string | null; owner_id: string; due_at: string }) => !t.completed_at && (key !== 'ownTasks' || t.owner_id === f.userId) && (!f.mine || t.owner_id === f.userId) && (key !== 'overdue' || stamp(t.due_at) < now);
+    const sales: QueueRow[] = data.tasks.filter(wanted).flatMap(t => {
       const lead = serviceLeads.find(l => l.id === t.lead_id);
       return lead ? [{ id: t.id, lead, title: t.title, date: t.due_at }] : [];
-    }).sort((a, b) => a.date.localeCompare(b.date));
+    });
+    const direct: QueueRow[] = f.service === 'all' ? (data.customerTasks ?? []).filter(wanted).map(t => ({ id: t.id, customer: { id: t.organization_id, name: t.customer_name }, title: t.title, date: t.due_at })) : [];
+    return [...sales, ...direct].sort((a, b) => stamp(a.date) - stamp(b.date) || a.id.localeCompare(b.id));
   }
   if (['offers', 'lateOffers'].includes(key)) {
     return data.offers.filter(o => ['draft', 'sent'].includes(o.status) && stamp(o.created_at) <= now && (key !== 'lateOffers' || o.expected_close < helsinkiDay(new Date(now)))).flatMap(o => {

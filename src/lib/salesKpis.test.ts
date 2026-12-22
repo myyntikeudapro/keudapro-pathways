@@ -54,6 +54,11 @@ describe('filterByOwner', () => {
     expect(r.attention.total).toBe(2);
     expect(salesKpis({ now, offers: [], tasks: [], leads }).attention.awaitingHandoff).toBe(0);
   });
+  it('huomiota vaativat: myöhässä olevat asiakkuustehtävät lasketaan erääntyneisiin, tulevat ja valmiit eivät', () => {
+    const r = salesKpis({ now, offers: [], tasks: [], leads: [], customerTasks: [{ due_at: '2026-12-14T10:00:00Z', completed_at: null }, { due_at: '2026-12-16T10:00:00Z', completed_at: null }, { due_at: '2026-12-01T10:00:00Z', completed_at: '2026-12-02T10:00:00Z' }] });
+    expect(r.attention.overdueTasks).toBe(1);
+    expect(r.attention.total).toBe(1);
+  });
   it('leaves sales work invoiced by Keuda kuntayhtymä out of the open-sales sum but keeps it in the count', () => {
     const r = salesKpis({ now, tasks: [], offers: [], outsideLeadIds: new Set(['b']), leads: [lead('a', { deal_value: 900 }), lead('b', { deal_value: 5000 }), lead('c')] });
     expect(r.open).toEqual({ count: 3, value: 900, missingValues: 1, outside: 1 });

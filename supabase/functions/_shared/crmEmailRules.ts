@@ -16,3 +16,14 @@ export function mappedReturn(leads:EmailLead[],since:string,until:string,platfor
  const wins=leads.filter(l=>l.status==='koulutukseen'&&l.sale_closed_at&&inWindow(l.sale_closed_at,since,until)&&sources.includes((l.utm_source??'').toLowerCase())&&paid.includes((l.utm_medium??'').toLowerCase())&&keys.includes(l.utm_campaign??''));
  return {revenue:wins.reduce((sum,l)=>sum+Number(l.deal_value??0),0),missing:wins.filter(l=>l.deal_value===null).length};
 }
+// Customer tasks (crm_customer_tasks): tasks directly on a customer, without a sales case.
+export type EmailCustomerTask = {id:string;organization_id:string;owner_id:string;due_at:string;completed_at:string|null;created_at?:string};
+/** Open and past its due time, oldest first. A completed task is never overdue. */
+export function overdueCustomerTasks<T extends Pick<EmailCustomerTask,'id'|'due_at'|'completed_at'>>(tasks:T[], now:number):T[] {
+  return tasks.filter(t=>!t.completed_at&&Date.parse(t.due_at)<now).sort((a,b)=>Date.parse(a.due_at)-Date.parse(b.due_at)||a.id.localeCompare(b.id));
+}
+/** Weekly digest figures: created and completed inside the Helsinki-date window, open and overdue as of now. */
+export function customerTaskWeek(tasks:EmailCustomerTask[], since:string, until:string, now:number) {
+  const open=tasks.filter(t=>!t.completed_at);
+  return {created:tasks.filter(t=>t.created_at&&inWindow(t.created_at,since,until)).length,completed:tasks.filter(t=>t.completed_at&&inWindow(t.completed_at,since,until)).length,open:open.length,overdue:overdueCustomerTasks(open,now).length};
+}

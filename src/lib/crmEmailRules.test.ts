@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {staleLeads,previousWeek,inWindow,mappedReturn} from '../../supabase/functions/_shared/crmEmailRules';
+import {staleLeads,previousWeek,inWindow,mappedReturn,overdueCustomerTasks,customerTaskWeek} from '../../supabase/functions/_shared/crmEmailRules';
 import type {EmailLead} from '../../supabase/functions/_shared/crmEmailRules';
 describe('email automation rules',()=>{
  const now=Date.parse('2026-10-22T06:00:00Z');
@@ -8,4 +8,6 @@ describe('email automation rules',()=>{
  it('manual Thursday previews also use the previous complete calendar week',()=>{expect(previousWeek(new Date('2026-10-22T07:00:00Z'))).toEqual({since:'2026-10-12',until:'2026-10-18'});});
  it('uses Helsinki dates at UTC midnight boundaries',()=>{expect(inWindow('2026-10-25T22:30:00Z','2026-10-19','2026-10-25')).toBe(false);});
  it('credits only mapped paid sales with closing dates and flags unknown values',()=>{const leads=[{status:'koulutukseen',sale_closed_at:'2026-10-22',deal_value:800,utm_source:'google',utm_medium:'cpc',utm_campaign:'mapped'},{status:'koulutukseen',sale_closed_at:'2026-10-22',deal_value:900,utm_source:'google',utm_medium:'organic',utm_campaign:'mapped'},{status:'koulutukseen',sale_closed_at:'2026-10-22',deal_value:null,utm_source:'google',utm_medium:'cpc',utm_campaign:'mapped'}] as EmailLead[];expect(mappedReturn(leads,'2026-10-19','2026-10-25','google',['mapped'])).toEqual({revenue:800,missing:1});});
+ it('lists only open customer tasks past their due time, oldest first',()=>{const t=[{id:'done',due_at:'2026-10-20T06:00:00Z',completed_at:'2026-10-21T06:00:00Z'},{id:'late',due_at:'2026-10-22T05:59:59Z',completed_at:null},{id:'older',due_at:'2026-10-01T06:00:00Z',completed_at:null},{id:'due-now',due_at:'2026-10-22T06:00:00Z',completed_at:null}];expect(overdueCustomerTasks(t,now).map(x=>x.id)).toEqual(['older','late']);});
+ it('summarises customer tasks for the weekly digest by Helsinki date',()=>{const t=[{id:'a',organization_id:'o',owner_id:'u',created_at:'2026-10-19T08:00:00Z',due_at:'2026-10-20T06:00:00Z',completed_at:'2026-10-21T06:00:00Z'},{id:'b',organization_id:'o',owner_id:'u',created_at:'2026-10-25T22:30:00Z',due_at:'2026-10-21T06:00:00Z',completed_at:null},{id:'c',organization_id:'o',owner_id:'u',created_at:'2026-09-01T08:00:00Z',due_at:'2026-11-21T06:00:00Z',completed_at:null}];expect(customerTaskWeek(t,'2026-10-19','2026-10-25',now)).toEqual({created:1,completed:1,open:2,overdue:1});});
 });

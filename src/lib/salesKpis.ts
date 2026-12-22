@@ -12,14 +12,14 @@ type KpiTask = Pick<Task, 'lead_id' | 'due_at' | 'completed_at'>;
  * Myyntisivun tunnusluvut. Kaikki luvut perustuvat kirjattuihin arvoihin: puuttuvat arvot kerrotaan,
  * eikä hyväksytty tarjous tai klikkaus muutu kaupaksi. Kuukausi on Helsingin kalenterikuukausi.
  */
-export function salesKpis({ leads, offers, tasks, conflictLeadIds = [], orders, outsideLeadIds, now = new Date() }: { leads: KpiLead[]; offers: KpiOffer[]; tasks: KpiTask[]; conflictLeadIds?: string[]; /** Confirmed orders with handoff state; while unknown (not loaded) nothing is reported as waiting. */ orders?: PipelineOrder[]; /** Sales work whose offered product Keuda kuntayhtymä invoices: listed, but left out of the open-sales sum. */ outsideLeadIds?: Set<string>; now?: Date }) {
+export function salesKpis({ leads, offers, tasks, customerTasks = [], conflictLeadIds = [], orders, outsideLeadIds, now = new Date() }: { leads: KpiLead[]; offers: KpiOffer[]; tasks: KpiTask[]; /** Open tasks directly on a customer, already limited to the page's owner filter; they add to the overdue figure only. */ customerTasks?: Pick<Task, 'due_at' | 'completed_at'>[]; conflictLeadIds?: string[]; /** Confirmed orders with handoff state; while unknown (not loaded) nothing is reported as waiting. */ orders?: PipelineOrder[]; /** Sales work whose offered product Keuda kuntayhtymä invoices: listed, but left out of the open-sales sum. */ outsideLeadIds?: Set<string>; now?: Date }) {
   const month = localMonth(now);
   const open = leads.filter(l => !CLOSED.includes(l.status));
   const openIds = new Set(open.map(l => l.id));
   const counted = outsideLeadIds?.size ? open.filter(l => !outsideLeadIds.has(l.id)) : open;
   const valued = counted.filter(l => l.deal_value !== null);
   const monthOffers = offers.filter(o => ['draft', 'sent'].includes(o.status) && openIds.has(o.lead_id) && !!o.expected_close && o.expected_close.slice(0, 7) === month);
-  const overdueTasks = tasks.filter(t => openIds.has(t.lead_id) && taskOverdue(t, now.getTime())).length;
+  const overdueTasks = tasks.filter(t => openIds.has(t.lead_id) && taskOverdue(t, now.getTime())).length + customerTasks.filter(t => taskOverdue(t, now.getTime())).length;
   const unassigned = open.filter(l => !l.owner_id).length;
   const conflicts = new Set(conflictLeadIds.filter(id => openIds.has(id))).size;
   // Won but not yet with production: the same rule as the board column "Voitettu – luovuttamatta".
