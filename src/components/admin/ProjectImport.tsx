@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Choice } from './CrmWorkspace';
+import { ListExport } from './ListExport';
 import { EnrichRowItem, ProjectRowItem } from './ProjectImportRows';
 import { ProjectConflictNotice } from './ProjectConflictNotice';
 import { projectConflictCandidates, REVIEW_PROJECT_PAIRS } from '@/lib/projectConflicts';
@@ -124,6 +125,7 @@ export function ProjectImport({ data, onSaved }: { data: CustomerData; onSaved: 
         {selected.size > 0 && <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>Tyhjennä valinta</Button>}
         {templates.length > 0 && <Button size="sm" variant="outline" disabled={busy} onClick={() => void quick(templates.map(t => ({ row_no: t.rowNo, decision: 'ei_tuoda' as const })), 'Projektipohjat kirjattu: ei tuoda.')}><Ban className="mr-2 h-4 w-4" />Kirjaa projektipohjat: ei tuoda ({templates.length})</Button>}
         <p className="min-w-0 flex-1 text-sm" role="status">{chosen ? <>Valittu {n(chosen, 'rivi', 'riviä')}. {summary}</> : 'Valitse hyväksyttävät rivit. Voit hyväksyä muutaman rivin kerrallaan.'}</p>
+        {shown.length > 0 && <ListExport title={isProjects ? 'Severa-projektituonnin esikatselu' : 'Severa-projektitäydennyksen esikatselu'} headers={isProjects ? ['Rivi', 'Severa-projektinumero', 'Projekti', 'Severa-asiakasnumero', 'Asiakas', 'Polku', 'Tila', 'Huomiot'] : ['Rivi', 'Severa-projektinumero', 'Projekti', 'Tila', 'Muutettavat kentät', 'Huomiot']} criteria={`Tiedosto: ${file.fileName} · Ryhmä: ${filter === 'kaikki' ? 'Kaikki rivit' : isProjects ? (GROUP_LABELS[filter as Group] ?? filter) : (ENRICH_FILTERS.find(f => f[0] === filter)?.[1] ?? filter)} · ${shown.length} riviä.`} rows={() => isProjects ? shownProjects.map(p => [p.rowNo, p.projectNo, p.name, p.customerNo, p.org?.name ?? p.raw.customer_name, p.path, p.status, p.notes.join('; ')]) : shownEnrich.map(p => [p.rowNo, p.projectNo, p.project?.name ?? '', p.status, p.fields.join(', '), p.notes.join('; ')])} />}
         <Button disabled={!chosen || busy} onClick={() => setConfirm(true)}><Upload className="mr-2 h-4 w-4" />Hyväksy valitut ({chosen})</Button>
       </div>
       {shown.length === 0 ? <p className="border-y py-10 text-center text-sm text-muted-foreground">Ei rivejä tässä ryhmässä.</p> : <ul className="space-y-3">{isProjects

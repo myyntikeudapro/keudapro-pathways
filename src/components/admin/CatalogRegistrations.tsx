@@ -9,6 +9,7 @@ import { useToast } from '@/hooks/use-toast';
 import { dateTime, readAll } from '@/lib/crm';
 import { GO_STATUS, REG_STATUS, SEAT_STATE } from '@/lib/catalog';
 import { Loader2 } from 'lucide-react';
+import { ListExport } from './ListExport';
 
 const db = supabase as any;
 
@@ -46,7 +47,8 @@ export function OfferingRegistrations({ offering }: { offering: any }) {
       <Button size="sm" variant="outline" onClick={() => setOpen(!open)}>{open ? 'Piilota ilmoittautumiset' : 'Näytä ilmoittautumiset'}</Button>
     </div>
     {open && (data.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-label="Ladataan" /> : data.isError ? <p role="alert" className="text-sm text-destructive">Ilmoittautumisia ei voitu hakea.</p> : <div className="space-y-4 text-sm">
-      <p className="text-xs text-muted-foreground">{activeSeats.length} / {offering.capacity} paikkaa varattu · vahvistettu {data.data.status?.confirmed ?? 0}{data.data.status?.min_participants ? ` (vähintään ${data.data.status.min_participants})` : ''}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">{activeSeats.length} / {offering.capacity} paikkaa varattu · vahvistettu {data.data.status?.confirmed ?? 0}{data.data.status?.min_participants ? ` (vähintään ${data.data.status.min_participants})` : ''}</p>
+        {data.data.regs.length > 0 && <ListExport title="Ilmoittautumiset" headers={['Ilmoittaja', 'Sähköposti', 'Puhelin', 'Ilmoittautunut', 'Paikkoja', 'Tila', 'Laskutusorganisaatio', 'Y-tunnus', 'Osallistujat']} criteria={`Toteutuskerran ilmoittautumiset: ${data.data.regs.length} riviä.`} rows={() => data.data.regs.map((r: any) => { const buyer = data.data.parties.find((p: any) => p.id === r.buyer_party_id); const bill = data.data.parties.find((p: any) => p.id === r.billing_party_id); const seats = data.data.seats.filter((s: any) => s.registration_id === r.id); return [buyer?.contact_name ?? '', buyer?.email ?? '', buyer?.phone ?? '', dateTime(r.created_at), r.seats_requested, REG_STATUS[r.status] ?? r.status, bill?.org_name ?? '', bill?.business_id ?? '', seats.map((s: any) => s.participant_name ? `${s.participant_name}${s.participant_email ? ` (${s.participant_email})` : ''}` : 'Nimeämätön').join('; ')]; })} />}</div>
       {data.data.regs.length === 0 && <p className="text-muted-foreground">Ei ilmoittautumisia.</p>}
       <ul className="divide-y">{data.data.regs.map((r: any) => {
         const buyer = data.data.parties.find((p: any) => p.id === r.buyer_party_id); const bill = data.data.parties.find((p: any) => p.id === r.billing_party_id);

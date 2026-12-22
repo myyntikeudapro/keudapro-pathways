@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
 import { Choice } from './CrmWorkspace';
+import { ListExport } from './ListExport';
 import { RowActions } from './RowActions';
 import { WorkspacePerson } from './WorkspacePerson';
 import { blockerRemoveBlock, cleanText, participantRemoval, participantRestoreBlock } from '@/lib/correctionRules';
@@ -108,6 +109,7 @@ export function ParticipantList({ deliveryId, participants, act, completion, cer
     });
   };
   return <div className="space-y-3">
+    {active.length > 0 && <div className="flex justify-end"><ListExport title="Osallistujat" headers={['Nimi', 'Sähköposti', 'Suoritus', 'Todistus']} criteria={`Aktiiviset osallistujat: ${active.length} henkilöä.`} rows={() => active.map(p => [p.name, p.email ?? '', completion.find(c => c[0] === p.completion_status)?.[1] ?? p.completion_status, certificate.find(c => c[0] === p.certificate_status)?.[1] ?? p.certificate_status])} /></div>}
     {active.length === 0 && <p className="text-sm text-muted-foreground">Ei osallistujia. Lisää ensimmäinen osallistuja alta.</p>}
     <ul className="divide-y text-sm">{active.map(p => <li key={p.id} className="grid items-end gap-2 py-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_2rem]">
       <span className="min-w-0"><WorkspacePerson name={p.name} />{p.email && <span className="block break-all text-xs text-muted-foreground">{p.email}</span>}</span>

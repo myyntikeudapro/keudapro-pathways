@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Choice } from './CrmWorkspace';
+import { ListExport } from './ListExport';
 import { dateTime } from '@/lib/crm';
 import type { CustomerData } from '@/lib/customerRegister';
 import { FLAG_LABELS, IMPORT_CHUNK, applyDecisions, buildPreview, checkBusinessId, cleanText, findBatch, flagCounts, importErrorText, importSummary, loadBatchRows, loadImportStaff, readImportFile, startBatch, toDecision,
@@ -121,6 +122,7 @@ export function CustomerImport({ data, onSaved }: { data: CustomerData; onSaved:
         {selected.size > 0 && <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>Tyhjennä valinta</Button>}
         <label className="flex items-center gap-2 text-sm"><Checkbox checked={withAddress} onCheckedChange={v => setWithAddress(v === true)} />Tallenna Severan osoite yksikön tietona</label>
         <p className="min-w-0 flex-1 text-sm" role="status">{chosen.length ? <>Valittu {rowsText(chosen.length)}: syntyy <strong>{customersText(summary.newCustomers)}</strong> ja <strong>{unitsText(summary.units)}</strong>{summary.existingCustomers ? ` (yksiköitä lisätään ${summary.existingCustomers} olemassa olevalle asiakkaalle)` : ''}.</> : 'Valitse hyväksyttävät rivit. Voit hyväksyä muutaman rivin kerrallaan.'}</p>
+        {shown.length > 0 && <ListExport title="Severa-asiakastuonnin esikatselu" headers={['Rivi', 'Asiakas', 'Severa-numero', 'Y-tunnus', 'Tila', 'Ehdotettu asiakas', 'Ehdotettu yksikkö', 'Vastaava Severassa', 'Huomiot']} criteria={`Tiedosto: ${file.fileName} · Ryhmä: ${filter === 'kaikki' ? 'Kaikki rivit' : filter === 'valmis' ? 'Valmiit hyväksyttäväksi' : FLAG_LABELS[filter as Flag] ?? filter} · ${shown.length} riviä.`} rows={() => shown.map(p => [p.rowNo, p.name, p.customerNo, p.businessId ?? cleanText(p.raw.business_id), STATUS[p.status], p.action === 'uusi_asiakas' ? p.orgName : p.targetOrg?.name ?? '', p.unitName, cleanText(p.raw.owner), p.notes.join('; ')])} />}
         <Button disabled={!chosen.length || busy} onClick={() => setConfirm(true)}><Upload className="mr-2 h-4 w-4" />Hyväksy valitut ({chosen.length})</Button>
       </div>
       {shown.length === 0 ? <p className="border-y py-10 text-center text-sm text-muted-foreground">Ei rivejä tässä ryhmässä.</p> : <ul className="space-y-3">{shown.slice(0, limit).map(p => <li key={p.rowNo} data-testid={`import-row-${p.rowNo}`} className={`rounded-lg border bg-card p-4 ${p.status === 'valmis' ? 'border-l-4 border-l-primary' : p.status === 'tuotu' || p.status === 'ohitettu' ? 'opacity-75' : 'border-l-4 border-l-destructive/60'}`}>

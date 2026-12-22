@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Choice } from '@/components/admin/CrmWorkspace';
+import { ListExport } from '@/components/admin/ListExport';
 import { OfferingRegistrations } from '@/components/admin/CatalogRegistrations';
 import { dateTime, money } from '@/lib/crm';
 import { OFFERING_STATUS, latestVersion, priceVersionFor } from '@/lib/catalog';
@@ -39,7 +40,7 @@ export function CatalogOfferings({ d, act, productId }: { d: CatalogData; act: C
   return <div className="space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <p className="text-sm text-muted-foreground">{rows.length === 0 ? 'Ei vielä koulutuskertoja.' : `${rows.length} koulutuskertaa`}</p>
-      {canAdd && !adding && <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>Lisää koulutuskerta</Button>}
+      <div className="flex flex-wrap gap-2">{rows.length > 0 && <ListExport title="Toteutuskerrat" headers={['Tuote', 'Alkaa', 'Päättyy', 'Paikka', 'Paikkoja', 'Hinta € (alv 0 %)', 'Ilmoittautuminen päättyy', 'Tila']} criteria={`${productId ? `Tuote ${productName(productId)}` : 'Kaikki tuotteet'}: ${rows.length} toteutuskertaa.`} rows={() => rows.map(x => { const v = d.prices.find(pv => pv.id === x.price_version_id); return [productName(x.product_id), dateTime(x.starts_at), dateTime(x.ends_at), x.location ?? 'Paikka avoinna', x.capacity, v ? Number(v.unit_price).toLocaleString('fi-FI', { minimumFractionDigits: 2 }) : '', dateTime(x.reg_closes_at), OFFERING_STATUS.find(s => s[0] === x.status)?.[1] ?? x.status]; })} />}{canAdd && !adding && <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>Lisää koulutuskerta</Button>}</div>
     </div>
     {!canAdd && !productId && <p className="text-sm text-muted-foreground">Koulutuskerta tehdään työtilassa perustetulle tuotteelle. Lisää ensin tuote Tuotteet-välilehdellä.</p>}
     <ul className="divide-y text-sm">{rows.map(x => { const v = d.prices.find(pv => pv.id === x.price_version_id); return <li key={x.id} className="grid items-end gap-2 py-3 sm:grid-cols-[1fr_12rem]">

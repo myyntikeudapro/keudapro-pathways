@@ -14,6 +14,7 @@ import { evidenceFacts, EvidenceStateBadge } from '@/components/experts/Evidence
 import { COLLABORATION_LABEL, collaboration, fiDate, LEVEL_LABEL, selectable, type Expert, type ExpertSkill } from '@/lib/expertNetwork';
 import { approvalWarnings, CATEGORY_LABEL, compare, customerApprovalNeeded, decisionInForce, DECISION_LABEL, FINAL_LABEL, finalStatus, isFinal, OUTCOME_LABEL, PARTY_LABEL, readiness, ruleText, snapshotOf, type Approval, type CardVersion, type Comparison, type Contract, type Outcome, type Result, type ServiceCard } from '@/lib/expertRequirements';
 import { cardVersion, downloadEvidenceFile, removeEvidenceFile, reqCall, reqError, todayIso, uploadEvidenceFile, useRequirementData, useRequirementRefresh, type RequirementData } from '@/lib/expertRequirementsData';
+import { ListExport } from './ListExport';
 
 const field = 'h-10 rounded-md border border-input bg-background px-3 text-sm';
 const ORDER = { täyttyy: 0, tilaaja: 1, arvio: 2, avoin: 3, 'ei täyty': 4 } as const;
@@ -44,7 +45,8 @@ export function FitView({ experts, skills, skillNames }: { experts: Expert[]; sk
     </div>
     <p className="text-sm text-muted-foreground">Vaatimusversio {version.version} ({version.state === 'voimassa' ? `voimassa ${fiDate(version.valid_from)} alkaen` : 'luonnos: vertailu on esikatselu, eikä päätöksiä voi vielä kirjata'}) · {requirementCount} vaatimusta tälle roolille. Vertailu näyttää jokaisen vaatimuksen tilan erikseen. Se ei laske pisteitä eikä tee päätöksiä.</p>
     <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={everyone} onChange={e => setEveryone(e.target.checked)} />Näytä myös hakijat ja passiiviset jäsenet</label>
-    <p role="status" className="text-sm text-muted-foreground">{rows.length} henkilöä</p>
+    <div className="flex flex-wrap items-center justify-between gap-2"><p role="status" className="text-sm text-muted-foreground">{rows.length} henkilöä</p>
+      {rows.length > 0 && <ListExport title={`Soveltuvuusarviot ${card.name}`} headers={['Henkilö', 'Vaatimusten täyttyminen', 'Päätöstila', 'Yhteistyötila', 'Avoimet pakolliset vaatimukset']} criteria={`Palvelu: ${card.name}${contract ? ` · Sopimus: ${contract.name}` : ''} · Rooli: ${role} · Versio ${version.version}${everyone ? ' · mukana hakijat ja passiiviset' : ''}. ${rows.length} henkilöä.`} rows={() => rows.map(({ e, c, ready, final }) => [e.name, ready.label, FINAL_LABEL[final], COLLABORATION_LABEL[collaboration(e)], c.mandatoryOpen.map(r => `${r.requirement.name}: ${OUTCOME_LABEL[r.outcome].toLocaleLowerCase('fi')}`).join('; ')])} />}</div>
     {!rows.length ? <p className="border-y py-8 text-muted-foreground">Verkostossa ei ole vielä aktiivisia asiantuntijoita.</p> : <ul className="divide-y border-y">{rows.map(({ e, c, ready, final }) => <li key={e.id} className="flex flex-wrap items-start justify-between gap-3 py-4">
       <div className="min-w-0 flex-1 space-y-1.5"><Button variant="link" className="h-auto max-w-full whitespace-normal p-0 text-left text-base" onClick={() => set({ henkilo: e.id })}>{e.name}</Button>
         <p className="text-sm font-medium">{ready.label}</p><ThroughLine expertId={e.id} />

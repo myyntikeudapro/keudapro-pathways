@@ -18,6 +18,7 @@ import { funnelLabel } from '@/lib/productionFunnel';
 import { salesTaskHref, trainingTaskHref } from '@/lib/workspaceNextStep';
 import { FRAMEWORK_STATUS, VAT_OPTIONS, activationGaps, endingSoon, frameworkError, frameworkHref, frameworkSummary, helsinkiDay, orderWarnings, parseAmount, priceLines, priceVersionFor, type Framework, type FrameworkSummary } from '@/lib/frameworks';
 import { Choice } from './CrmWorkspace';
+import { ListExport } from './ListExport';
 import { StepButton } from './StepButton';
 
 const db = supabase as any;
@@ -68,7 +69,7 @@ export function FrameworksPanel({ data, now, team, email }: { data: ProductionDa
   return <section aria-label="Puitesopimukset" className="space-y-4">
     <div className="flex flex-wrap items-start gap-3"><div className="mr-auto min-w-0"><h2 className="text-lg font-semibold text-keuda-navy-section">Puitesopimukset</h2>
       <p className="text-sm text-muted-foreground">Sopimukset, joista asiakas tilaa koulutuksia sovituilla hinnoilla ilman uutta tarjousta. Jokainen tilaus kulkee suppilossa omana koulutuksenaan.</p></div>
-      <Button onClick={() => setCreating(true)}><Plus className="mr-1.5 h-4 w-4" aria-hidden />Uusi puitesopimus</Button></div>
+      <div className="flex flex-wrap gap-2">{list.length > 0 && <ListExport title="Puitesopimukset" headers={['Puitesopimus', 'Asiakas', 'Tila', 'Voimassa alkaen', 'Voimassa asti', 'Sopimusviite', 'Tuotantovastuu', 'Tilauksia', 'Tilattu € (alv 0 %)', 'Toteutettu € (alv 0 %)']} criteria={`${showEnded ? 'Kaikki puitesopimukset' : 'Voimassa olevat ja luonnokset'}: ${list.length} riviä.`} rows={() => list.map(f => { const s = frameworkSummary(f, d.orders, delivered); return [f.name, org(f.organization_id), FRAMEWORK_STATUS[f.status], day(f.valid_from), day(f.valid_to), f.contract_ref ?? '', email(f.production_owner_id), s.orders, s.orderedAmount.toLocaleString('fi-FI', { minimumFractionDigits: 2 }), s.deliveredAmount.toLocaleString('fi-FI', { minimumFractionDigits: 2 })]; })} />}<Button onClick={() => setCreating(true)}><Plus className="mr-1.5 h-4 w-4" aria-hidden />Uusi puitesopimus</Button></div></div>
     {list.length === 0 && <p className="rounded-lg border bg-muted/40 p-4 text-sm text-muted-foreground">Ei puitesopimuksia. Lisää uusi tästä tai tee hyväksytystä tarjouksesta puitesopimus tarjouksen valikosta.</p>}
     <ul className="space-y-2">{list.map(f => { const s = frameworkSummary(f, d.orders, delivered); const soon = endingSoon(f, today);
       return <li key={f.id} data-ui="card" className="flex flex-wrap items-center gap-3 rounded-lg border bg-background p-4">
@@ -280,7 +281,7 @@ function NewOrder({ f, prices, summary, today, onClose, refresh }: { f: Framewor
 /** Customer card: the customer's framework agreements with the same summary as in production. */
 export function CustomerFrameworks({ organizationId }: { organizationId: string }) {
   const q = useFrameworks(); const mine = q.data?.frameworks.filter(f => f.organization_id === organizationId) ?? [];
-  return <section className="space-y-2"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-lg">Puitesopimukset</h3><Button asChild size="sm" variant="outline"><Link to={`${frameworkHref()}&uusi=${organizationId}`}><Plus className="mr-1.5 h-4 w-4" aria-hidden />Uusi puitesopimus</Link></Button></div>
+  return <section className="space-y-2"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-lg">Puitesopimukset</h3><div className="flex flex-wrap gap-2">{mine.length > 0 && q.data && <ListExport title="Asiakkaan puitesopimukset" headers={['Puitesopimus', 'Tila', 'Voimassa alkaen', 'Voimassa asti', 'Tilattu € (alv 0 %)']} criteria={`Asiakkaan puitesopimukset: ${mine.length} riviä.`} rows={() => mine.map(f => [f.name, FRAMEWORK_STATUS[f.status], day(f.valid_from), day(f.valid_to), frameworkSummary(f, q.data!.orders).orderedAmount.toLocaleString('fi-FI', { minimumFractionDigits: 2 })])} />}<Button asChild size="sm" variant="outline"><Link to={`${frameworkHref()}&uusi=${organizationId}`}><Plus className="mr-1.5 h-4 w-4" aria-hidden />Uusi puitesopimus</Link></Button></div></div>
     {q.isError && <p role="alert" className="text-sm text-destructive">Puitesopimuksia ei voitu hakea.</p>}
     {q.data && mine.length === 0 && <p className="py-2 text-sm text-muted-foreground">Ei puitesopimuksia.</p>}
     {mine.map(f => <div key={f.id} className="flex flex-wrap items-center justify-between gap-3 border-b py-3"><div className="min-w-0"><h4 className="break-words text-base">{f.name} <Badge variant={TONE[f.status]} className="ml-1 align-middle">{FRAMEWORK_STATUS[f.status]}</Badge></h4>
