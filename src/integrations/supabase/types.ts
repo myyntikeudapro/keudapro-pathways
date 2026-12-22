@@ -1380,6 +1380,36 @@ export type Database = {
           },
         ]
       }
+      crm_dismissed_proposals: {
+        Row: {
+          created_at: string
+          organization_id: string
+          proposal_key: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          organization_id: string
+          proposal_key: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          organization_id?: string
+          proposal_key?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_dismissed_proposals_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "crm_organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crm_email_deliveries: {
         Row: {
           id: string

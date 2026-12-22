@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_CUSTOMERS, customerRecord, type CustomerData, type Organization } from './customerRegister';
-import { AGREEMENT_DAYS, CONTACT_DAYS, SEVERA_CONTACT_NOTE, LEGACY_NOTE, accountManagerReport, customerFindings, digestFor, ownerSummary, proposalHref, situationPicture, taskDue, type Framework } from './accountManager';
+import { AGREEMENT_DAYS, CONTACT_DAYS, SEVERA_CONTACT_NOTE, LEGACY_NOTE, accountManagerReport, customerFindings, isStoredRejection, digestFor, ownerSummary, proposalHref, situationPicture, taskDue, type Framework } from './accountManager';
 
 const now = Date.parse('2026-12-22T08:00:00Z');
 const org = (id: string, patch: Partial<Organization> = {}) => ({ id, name: `TESTI ${id}`, business_id: '1234567-1', owner_id: 'heikki', size_class: 'pieni', updated_at: '2026-12-01T08:00:00Z', ...patch }) as Organization;
@@ -158,5 +158,12 @@ describe('Asiakkuusjohtaja summaries and proposals', () => {
     expect(lines.find(l => l.label === 'Yhteydenpito')).toMatchObject({ text: 'Työtilaan ei ole kirjattu yhteydenpitoa', uncertainty: SEVERA_CONTACT_NOTE });
     expect(lines.find(l => l.label === 'Severa-historia')).toMatchObject({ uncertainty: LEGACY_NOTE });
     expect(JSON.stringify(lines)).not.toMatch(/2025-05-01|100 %/);
+  });
+});
+
+describe('hylätyn ehdotuksen muistaminen', () => {
+  it('muistaa sääntöpohjaisen ehdotuksen pysyvästi mutta ei tekoälyn ehdotusta', () => {
+    expect(isStoredRejection('owner:3f0c2a1e-0000-4000-8000-000000000001')).toBe(true);
+    expect(isStoredRejection('ai:3f0c2a1e-0000-4000-8000-000000000001:aihe:Esihenkilötyö')).toBe(false);
   });
 });

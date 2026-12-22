@@ -722,6 +722,13 @@
       "when": 1797934879807,
       "tag": "0102_severa_legacy_projects_read_only_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1797949051567,
+      "tag": "0103_account_manager_dismissed_proposals",
+      "breakpoints": true
     }
   ]
 }

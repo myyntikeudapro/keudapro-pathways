@@ -200,3 +200,6 @@ export const FINDING_EXPORT_HEADERS = ['Asiakas', 'Luokka', 'Havainto', 'Lähde'
 export const findingExportRows = (rows: Finding[], person: (id: string | null) => string) => rows.map(f => [f.orgName, CATEGORIES[f.category], f.statement, f.source, f.sourceDate ? shortDate(f.sourceDate) : '', f.uncertainty ?? '', f.proposal.label, person(f.ownerId)]);
 export const TASK_EXPORT_HEADERS = ['Tehtävä', 'Asiakas', 'Projekti', 'Määräaika', 'Tehtävän vastuuhenkilö', 'Tila'];
 export const taskExportRows = (rows: OpenTask[], person: (id: string | null) => string) => rows.map(t => [t.title, t.orgName, t.project, shortDate(t.dueAt), person(t.ownerId), t.overdue ? 'Myöhässä' : 'Avoin']);
+
+/** Only rule-based proposal keys are remembered in the workspace; AI proposal keys carry AI text and stay in the browser session. */
+export const isStoredRejection = (key: string) => !key.startsWith('ai:') && key.length >= 3 && key.length <= 120;

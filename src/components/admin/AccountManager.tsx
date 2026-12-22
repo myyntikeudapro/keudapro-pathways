@@ -1,4 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { readAll } from '@/lib/crm';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, Check, Copy, Loader2, Sparkles, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -10,18 +12,45 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Choice } from './CrmWorkspace';
 import { ListExport } from './ListExport';
 import { leadHref, shortDate, type CustomerData, type CustomerRecord } from '@/lib/customerRegister';
-import { CATEGORIES, FINDING_EXPORT_HEADERS, SECTIONS, TASK_EXPORT_HEADERS, accountManagerReport, cardHref, customerFindings, findingExportRows, historyStart, ownerSummary, ownsCustomer, proposalHref, situationPicture, taskExportRows, taskLead, type Category, type Finding, type Proposal, type SectionKey } from '@/lib/accountManager';
+import { CATEGORIES, FINDING_EXPORT_HEADERS, SECTIONS, TASK_EXPORT_HEADERS, accountManagerReport, cardHref, isStoredRejection, customerFindings, findingExportRows, historyStart, ownerSummary, ownsCustomer, proposalHref, situationPicture, taskExportRows, taskLead, type Category, type Finding, type Proposal, type SectionKey } from '@/lib/accountManager';
 
 type Person = (id: string | null) => string;
 const box = 'rounded-xl border bg-card shadow-card';
 const tint = 'rounded-lg border border-l-4 border-l-keuda-blue bg-ws-tint';
 const STORE = 'asiakkuusjohtaja-hylatyt';
+const DISMISSED = ['am_dismissed_proposals'];
 
-/** Rejected proposals are hidden for this browser session only; nothing is stored in the workspace. */
-function useRejected() {
-  const [keys, setKeys] = useState<string[]>(() => { try { const v = JSON.parse(sessionStorage.getItem(STORE) ?? '[]'); return Array.isArray(v) ? v.filter(k => typeof k === 'string') : []; } catch { return []; } });
-  const save = (next: string[]) => { setKeys(next); try { sessionStorage.setItem(STORE, JSON.stringify(next)); } catch { /* session storage unavailable: hidden until reload */ } };
-  return { has: (k: string) => keys.includes(k), count: keys.length, reject: (k: string) => save([...new Set([...keys, k])]), restore: () => save([]) };
+/**
+ * Rejected rule-based proposals are remembered per staff member in crm_dismissed_proposals (key and customer only).
+ * AI proposals are never stored: their keys stay in this browser session. With orgId the count and restore cover that customer only.
+ */
+function useRejected(orgId?: string) {
+  const qc = useQueryClient();
+  const [session, setSession] = useState<string[]>(() => { try { const v = JSON.parse(sessionStorage.getItem(STORE) ?? '[]'); return Array.isArray(v) ? v.filter(k => typeof k === 'string') : []; } catch { return []; } });
+  const saveSession = (next: string[]) => { setSession(next); try { sessionStorage.setItem(STORE, JSON.stringify(next)); } catch { /* session storage unavailable: hidden until reload */ } };
+  const { data: saved = [] } = useQuery({ queryKey: DISMISSED, queryFn: async () => {
+    const { data: { user } } = await supabase.auth.getUser(); if (!user) return [];
+    return readAll<{ proposal_key: string; organization_id: string }>((f, t) => supabase.from('crm_dismissed_proposals').select('proposal_key, organization_id').eq('user_id', user.id).order('proposal_key').range(f, t));
+  } });
+  const mine = (k: string) => !orgId || k.startsWith(`ai:${orgId}:`);
+  const savedHere = saved.filter(d => !orgId || d.organization_id === orgId);
+  const reject = async (key: string, organizationId: string) => {
+    if (!isStoredRejection(key)) return saveSession([...new Set([...session, key])]);
+    const previous = qc.getQueryData<typeof saved>(DISMISSED) ?? [];
+    qc.setQueryData(DISMISSED, [...previous.filter(d => d.proposal_key !== key), { proposal_key: key, organization_id: organizationId }]);
+    const { error } = await supabase.from('crm_dismissed_proposals').upsert({ proposal_key: key, organization_id: organizationId }, { onConflict: 'user_id,proposal_key', ignoreDuplicates: true });
+    if (error) { qc.setQueryData(DISMISSED, previous); toast.error('Hylkäystä ei voitu tallentaa. Ehdotus jäi näkyviin; yritä uudelleen.'); }
+  };
+  const restore = async () => {
+    saveSession(session.filter(k => !mine(k)));
+    if (!savedHere.length) return;
+    const { data: { user } } = await supabase.auth.getUser(); if (!user) return;
+    const q = supabase.from('crm_dismissed_proposals').delete().eq('user_id', user.id);
+    const { error } = await (orgId ? q.eq('organization_id', orgId) : q);
+    if (error) toast.error('Hylättyjä ehdotuksia ei voitu palauttaa. Yritä uudelleen.');
+    await qc.invalidateQueries({ queryKey: DISMISSED });
+  };
+  return { has: (k: string) => session.includes(k) || saved.some(d => d.proposal_key === k), count: savedHere.length + session.filter(mine).length, reject: (k: string, organizationId: string) => void reject(k, organizationId), restore: () => void restore() };
 }
 type Rejected = ReturnType<typeof useRejected>;
 
@@ -45,7 +74,7 @@ function FindingRow({ f, rejected, showCustomer, more = 0 }: { f: Finding; rejec
       <p className="mt-1 break-words text-xs"><span className="font-medium">Ehdotus:</span> {f.reason}</p>
       {more > 0 && <p className="mt-2 text-xs"><Link to={f.href} className="font-medium text-primary underline underline-offset-4">+ {more} muuta samanlaista havaintoa asiakaskortilla</Link></p>}
     </div>
-    <ProposalButtons proposal={f.proposal} orgId={f.orgId} onReject={() => rejected.reject(f.key)} card={showCustomer} />
+    <ProposalButtons proposal={f.proposal} orgId={f.orgId} onReject={() => rejected.reject(f.key, f.orgId)} card={showCustomer} />
   </li>;
 }
 
@@ -128,7 +157,7 @@ function AiQuestion({ title, hint, body }: { title: string; hint: string; body: 
 
 /** Compact Asiakkuusjohtaja section of the customer card: the rule-based picture works without AI; the AI part is a marked proposal. */
 export function AccountManagerCard({ record: r, data, person }: { record: CustomerRecord; data: CustomerData; person: Person }) {
-  const rejected = useRejected();
+  const rejected = useRejected(r.organization.id);
   const frameworks = data.frameworks ?? [];
   const lines = situationPicture(r, frameworks, person);
   const findings = customerFindings(r, frameworks, historyStart(data)).filter(f => !rejected.has(f.key));
@@ -153,8 +182,8 @@ export function AccountManagerCard({ record: r, data, person }: { record: Custom
         {ai && <div role="status" aria-label="Tekoälyn ehdotus" className={`${tint} space-y-4 p-3`}>
           <div><AiMark>Tekoälyn ehdotus – ei tallennettu, tarkista ennen kuin toimit</AiMark><p className="mt-1 whitespace-pre-wrap break-words text-sm">{ai.summary.text}</p>{ai.summary.sources.map(s => <div key={s.id}>{aiSource(s, ai.summary.uncertain)}</div>)}</div>
           {ai.findings.length > 0 && <div><h5 className="text-sm font-semibold">Havaintojen selitys</h5><ul className="mt-1 space-y-2">{ai.findings.map((f, i) => <li key={i}><p className="break-words text-sm">{f.text}</p>{aiSource(f.source, f.uncertain)}</li>)}</ul></div>}
-          {ai.followup_topics.filter(t => !rejected.has(aiKey('aihe', t.topic))).length > 0 && <div><h5 className="text-sm font-semibold">Mahdolliset jatkokoulutusaiheet</h5><ul className="mt-1 divide-y">{ai.followup_topics.filter(t => !rejected.has(aiKey('aihe', t.topic))).map((t, i) => <li key={i} className="flex flex-col gap-2 py-2 lg:flex-row lg:items-start lg:justify-between"><div className="min-w-0"><p className="break-words text-sm font-medium">{t.topic}</p><p className="break-words text-xs">{t.reason}</p>{aiSource(t.source, true)}</div><ProposalButtons card={false} orgId={orgId} proposal={{ kind: 'card', label: 'Lisää myyntityö', fix: 'work', title: t.topic.replace(/^Mahdollinen( jatkokoulutusaihe)?:?\s*/i, '') }} onReject={() => rejected.reject(aiKey('aihe', t.topic))} /></li>)}</ul></div>}
-          {ai.next_contact && !rejected.has(aiKey('yhteys', ai.next_contact.action)) && <div><h5 className="text-sm font-semibold">Ehdotus seuraavasta yhteydenotosta</h5><div className="mt-1 flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between"><div className="min-w-0"><p className="break-words text-sm font-medium">{ai.next_contact.action}</p><p className="break-words text-xs">{ai.next_contact.reason}</p>{aiSource(ai.next_contact.source, ai.next_contact.uncertain)}</div><div className="flex shrink-0 flex-wrap gap-2"><ProposalButtons card={false} orgId={orgId} proposal={contactProposal(ai.next_contact.action)} onReject={() => rejected.reject(aiKey('yhteys', ai.next_contact!.action))} />{ai.next_contact.message_draft && <Button size="sm" variant="outline" onClick={() => setDraft(ai.next_contact!.message_draft)}>Näytä viestiluonnos</Button>}</div></div></div>}
+          {ai.followup_topics.filter(t => !rejected.has(aiKey('aihe', t.topic))).length > 0 && <div><h5 className="text-sm font-semibold">Mahdolliset jatkokoulutusaiheet</h5><ul className="mt-1 divide-y">{ai.followup_topics.filter(t => !rejected.has(aiKey('aihe', t.topic))).map((t, i) => <li key={i} className="flex flex-col gap-2 py-2 lg:flex-row lg:items-start lg:justify-between"><div className="min-w-0"><p className="break-words text-sm font-medium">{t.topic}</p><p className="break-words text-xs">{t.reason}</p>{aiSource(t.source, true)}</div><ProposalButtons card={false} orgId={orgId} proposal={{ kind: 'card', label: 'Lisää myyntityö', fix: 'work', title: t.topic.replace(/^Mahdollinen( jatkokoulutusaihe)?:?\s*/i, '') }} onReject={() => rejected.reject(aiKey('aihe', t.topic), orgId)} /></li>)}</ul></div>}
+          {ai.next_contact && !rejected.has(aiKey('yhteys', ai.next_contact.action)) && <div><h5 className="text-sm font-semibold">Ehdotus seuraavasta yhteydenotosta</h5><div className="mt-1 flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between"><div className="min-w-0"><p className="break-words text-sm font-medium">{ai.next_contact.action}</p><p className="break-words text-xs">{ai.next_contact.reason}</p>{aiSource(ai.next_contact.source, ai.next_contact.uncertain)}</div><div className="flex shrink-0 flex-wrap gap-2"><ProposalButtons card={false} orgId={orgId} proposal={contactProposal(ai.next_contact.action)} onReject={() => rejected.reject(aiKey('yhteys', ai.next_contact!.action), orgId)} />{ai.next_contact.message_draft && <Button size="sm" variant="outline" onClick={() => setDraft(ai.next_contact!.message_draft)}>Näytä viestiluonnos</Button>}</div></div></div>}
           {ai.missing_data.length > 0 && <p className="break-words text-xs text-muted-foreground"><span className="font-medium">Työtilasta puuttuu:</span> {ai.missing_data.join(' · ')}</p>}
         </div>}
         <AiQuestion title="Kysy tästä asiakkaasta" hint="Vastaus perustuu vain tämän asiakkaan työtilaan tallennettuihin tietoihin." body={question => ({ mode: 'question', question, organization_id: orgId, findings: sent })} />
