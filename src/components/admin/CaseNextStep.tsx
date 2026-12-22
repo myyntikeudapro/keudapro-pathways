@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useCustomers } from '@/hooks/useCustomers';
 import { supabase } from '@/integrations/supabase/client';
-import { customerRecord, EMPTY_CUSTOMERS, type CustomerRecord } from '@/lib/customerRegister';
+import { customerRecord, customerProjectLabel, EMPTY_CUSTOMERS, type CustomerRecord } from '@/lib/customerRegister';
 import { companyWorkflow, type CompanyStaffSnapshot } from '@/lib/companyTrainingWorkflow';
 import { caseNextStep, chooseRelated } from '@/lib/workspaceNextStep';
 import { NextStep } from './NextStep';
@@ -12,7 +12,7 @@ export function CustomerNextStep({ record, person }: { record: CustomerRecord; p
   const [params, setParams] = useSearchParams();
   const chosen = chooseRelated(record.leads, params.get('tapaus'));
   return <div className="space-y-2">
-    {(record.leads.length > 1 || !chosen) && <div className="space-y-1"><label htmlFor="next-case" className="text-xs text-muted-foreground">Valitse käsiteltävä myyntimahdollisuus</label><select id="next-case" className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm" value={chosen?.id ?? ''} onChange={e => { const n = new URLSearchParams(params); n.set('tapaus', e.target.value); n.delete('tuotuTarjous'); n.delete('tarjous'); n.delete('tilaus'); setParams(n); }}><option value="">Valitse tapaus</option>{record.leads.map(l => <option key={l.id} value={l.id}>{l.name} · {l.service_key ?? 'Palvelu puuttuu'} · {l.created_at.slice(0, 10)}</option>)}</select></div>}
+    {(record.leads.length > 1 || !chosen) && <div className="space-y-1"><label htmlFor="next-case" className="text-xs text-muted-foreground">Valitse käsiteltävä myyntimahdollisuus</label><select id="next-case" className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm" value={chosen?.id ?? ''} onChange={e => { const n = new URLSearchParams(params); n.set('tapaus', e.target.value); n.delete('tuotuTarjous'); n.delete('tarjous'); n.delete('tilaus'); setParams(n); }}><option value="">Valitse tapaus</option>{record.leads.map(l => <option key={l.id} value={l.id}>{customerProjectLabel(record, l.id)} · {l.service_key ?? 'Palvelu puuttuu'} · {l.created_at.slice(0, 10)}</option>)}</select></div>}
     {chosen ? <CaseNextStep leadId={chosen.id} record={record} person={person} offerId={params.get('tuotuTarjous') ?? params.get('tarjous')} /> : <NextStep step={{ stage: record.leads.length ? 'Valitse tapaus jatkaaksesi' : 'Ei liitettyjä myyntimahdollisuuksia', role: 'Myyjä', issues: [] }} />}
   </div>;
 }
@@ -64,6 +64,7 @@ export function CaseNextStep({ leadId, record: r, person, offerId, orderId }: { 
   if (handoffs.length > 1 || deliveries.length > 1) { step.action = undefined; step.stage = 'Useita toimituksia – valitse koulutuskortti'; step.issues.push('Avaa kyseinen tilaus tai koulutus asiakaskortilta'); }
   const select = (key: string, value: string) => { const n = new URLSearchParams(params); n.set(key, value); n.delete('tuotuTarjous'); if (key === 'tarjous') n.delete('tilaus'); setParams(n); };
   return <div className="space-y-2">
+    <p className="text-sm font-semibold text-primary">{customerProjectLabel(r, leadId)}</p>
     {offers.length > 1 && <div><label htmlFor={`next-offer-${leadId}`} className="text-xs text-muted-foreground">Käsiteltävä tarjous</label><select id={`next-offer-${leadId}`} className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm" value={offer?.id ?? ''} onChange={e => select('tarjous', e.target.value)}><option value="">Valitse tarjous</option>{offers.map(o => <option key={o.id} value={o.id}>{o.title}</option>)}</select></div>}
     {relevantOrders.length > 1 && <div><label htmlFor={`next-order-${leadId}`} className="text-xs text-muted-foreground">Käsiteltävä tilaus</label><select id={`next-order-${leadId}`} className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm" value={order?.id ?? ''} onChange={e => select('tilaus', e.target.value)}><option value="">Valitse tilaus</option>{relevantOrders.map(o => <option key={o.id} value={o.id}>{o.starts_on} · {o.id.slice(0, 8)}</option>)}</select></div>}
     <NextStep step={step} owner={step.ownerId ? person(step.ownerId) : null} />

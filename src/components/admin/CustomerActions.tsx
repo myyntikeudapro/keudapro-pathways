@@ -13,7 +13,7 @@ import { OrganizationDialog } from './OrganizationEditDialog';
 import { ContactCreateDialog } from './ContactCreateDialog';
 import { CRM_SERVICES } from '@/lib/crm';
 import { contactHref } from '@/lib/contactRegister';
-import { leadHref, unlinkedLeads, type CustomerData, type CustomerRecord } from '@/lib/customerRegister';
+import { customerProjectLabel, leadHref, unlinkedLeads, type CustomerData, type CustomerRecord } from '@/lib/customerRegister';
 import { createCustomerSalesWork, organizationHistoryLocked, registerErrorText } from '@/lib/customerActions';
 
 type Team = { id: string; email: string }[];
@@ -58,7 +58,7 @@ export function CustomerCardActions({ record: r, data, team, me, onSaved, edit, 
       <DropdownMenuTrigger asChild><Button variant="outline" size="sm"><ClipboardList className="mr-2 h-4 w-4" />Kirjaa tehtävä tai yhteydenpito<ChevronDown className="ml-2 h-4 w-4" /></Button></DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-72">
         <DropdownMenuLabel>Valitse myyntityö</DropdownMenuLabel>
-        {openLeads.length ? openLeads.map(l => <DropdownMenuItem key={l.id} onSelect={() => navigate(`${leadHref(l.id)}&kortti=yhteenveto`)}>{l.name}</DropdownMenuItem>) : <DropdownMenuItem onSelect={() => setDialog('work')}>Ei avoimia myyntitöitä – lisää myyntityö</DropdownMenuItem>}
+        {openLeads.length ? openLeads.map(l => <DropdownMenuItem key={l.id} onSelect={() => navigate(`${leadHref(l.id)}&kortti=yhteenveto`)}>{customerProjectLabel(r, l.id)}</DropdownMenuItem>) : <DropdownMenuItem onSelect={() => setDialog('work')}>Ei avoimia myyntitöitä – lisää myyntityö</DropdownMenuItem>}
       </DropdownMenuContent>
     </DropdownMenu>
     <Button variant="outline" size="sm" onClick={() => setEdit({ focus: null })}><Pencil className="mr-2 h-4 w-4" />Muokkaa asiakasta</Button>

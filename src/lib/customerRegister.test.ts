@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { EMPTY_CUSTOMERS, customerRecord, filterCustomers, unlinkedLeads, type CustomerData, type Organization } from './customerRegister';
+import { EMPTY_CUSTOMERS, customerProjectLabel, customerOrderProjectNumber, customerRecord, filterCustomers, unlinkedLeads, type CustomerData, type Organization } from './customerRegister';
 
 const org: Organization = { id: 'org', name: 'Testiakatemia Oy', business_id: '1234567-1', owner_id: 'heikki', created_at: '2026-11-26', updated_at: '2026-11-26', country_code: 'FI', size_class: 'ei_maaritelty', foreign_registration_id: null, registry_name: null, registry_company_form: null, registry_business_line: null, registry_street: null, registry_postal_code: null, registry_city: null, registry_website: null, registry_status: null, registry_checked_at: null };
 const lead = (id: string, organization_id: string | null = org.id) => ({ id, name: 'Testihenkilö', organization: org.name, organization_id, contact_id: null, mt_personal: false, status: 'uusi', service_key: 'aly', owner_id: 'myyja', created_at: '2026-11-26' });
@@ -74,5 +74,28 @@ describe('shared customer register', () => {
     expect(customerRecord(data({ leads: [lead('lead')], tasks: [task] }), org, now).needsContact).toBe(false);
     expect(customerRecord(data({ leads: [lead('lead')], tasks: [{ ...task, due_at: '2026-11-25T10:00:00Z' }] }), org, now).overdue.map(t => t.id)).toEqual(['task']);
     expect(customerRecord(data({ leads: [lead('lead')] }), org, now).noNext.map(l => l.id)).toEqual(['lead']);
+  });
+});
+
+describe('Permanent project number in customer history', () => {
+  const project = { ...lead('lead'), project_number: 2005 };
+  const offer = { id: 'offer', lead_id: 'lead', title: 'Edustusruokakurssi', created_at: '2026-12-21' } as CustomerData['offers'][number];
+  const record = () => customerRecord(data({ leads: [project], offers: [offer], orders: [order], deliveries: [{ id: 'delivery', order_id: order.id, title: offer.title, production_status: 'suunniteltu', production_owner_id: 'satu' }] }), org);
+  it('uses the persisted number and offer title instead of just the contact name', () => {
+    expect(customerProjectLabel(record(), project.id)).toBe('#2005 · Edustusruokakurssi');
+  });
+  it('carries the exact same number through the order and delivery reference', () => {
+    const r = record();
+    expect(customerOrderProjectNumber(r, r.orders[0].id)).toBe(2005);
+    expect(customerOrderProjectNumber(r, r.deliveries[0].order_id)).toBe(2005);
+    expect(customerOrderProjectNumber(r, 'other')).toBeNull();
+  });
+  it('finds the customer by its project number and offer title', () => {
+    for (const search of ['2005', '#2005', 'Edustusruokakurssi']) expect(filterCustomers([record()], { search, owner: 'all', service: 'all', state: 'all', attention: false })).toHaveLength(1);
+  });
+  it('never invents a number for a lead without an offer', () => {
+    const r = customerRecord(data({ leads: [lead('unassigned')] }), org);
+    expect(customerProjectLabel(r, 'unassigned')).toBe('Testihenkilö');
+    expect(customerOrderProjectNumber(r, 'other')).toBeNull();
   });
 });

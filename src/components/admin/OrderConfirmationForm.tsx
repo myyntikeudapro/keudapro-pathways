@@ -2,6 +2,7 @@ import { useUnsavedChanges, confirmDiscard } from '@/hooks/useUnsavedChanges';
 import { StepButton } from './StepButton';
 import { Link } from 'react-router-dom';
 import { salesTaskHref } from '@/lib/workspaceNextStep';
+import { projectNo } from '@/lib/crm';
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -22,7 +23,7 @@ function Select({id,label,value,onChange,options}:{id:string;label:string;value:
 export function OrderConfirmationForm({lead,buyer,buyerContact,offers,busy,run,error,onLinked,initialOfferId}:{error?:string;initialOfferId?:string|null;lead:any;buyer:any;buyerContact:any;offers:AcceptedOffer[];busy:boolean;run:(fn:()=>Promise<unknown>,ok:string)=>void;onLinked:()=>void}) {
  const [offerId,setOfferId]=useState(offers.find(o=>o.id===initialOfferId)?.id??offers[0]?.id??'');
  const offer=offers.find(o=>o.id===offerId);
- return <section className="space-y-3 rounded-lg border p-3"><h3 className="font-semibold text-keuda-blue">Vahvista tilaus hyväksytystä tarjouksesta</h3><Select id="order-offer" label="Hyväksytty tarjous" value={offerId} onChange={v => { if (confirmDiscard()) setOfferId(v); }} options={offers.map(o=>[o.id,o.title])}/>
+ return <section className="space-y-3 rounded-lg border p-3"><h3 className="font-semibold text-keuda-blue">Vahvista tilaus hyväksytystä tarjouksesta {projectNo(lead.project_number)}</h3><Select id="order-offer" label="Hyväksytty tarjous" value={offerId} onChange={v => { if (confirmDiscard()) setOfferId(v); }} options={offers.map(o=>[o.id,o.title])}/>
  <div className="space-y-2 border-y py-3 text-sm"><p className="text-xs text-muted-foreground">Ostaja ja tilaajan yhteyshenkilö (vahvistettu asiakasvalinta)</p><p className="break-words">{buyer?`${buyer.name} · ${buyer.business_id??'ei Y-tunnusta'}`:'Ostajaa ei ole valittu'} · {buyerContact?`${buyerContact.name} (${buyerContact.email})`:'Yhteyshenkilö puuttuu'}</p><CustomerLinkDialog lead={lead} label={buyer?'Vaihda asiakasvalinta':'Valitse asiakas'} onLinked={onLinked}/></div>
  {offer?.pending && offer.contract ? <div className="space-y-2 text-sm"><p>Tarjouksesta on uusi hyväksymätön muutosversio. Tarkista se ennen uuden tilauksen vahvistamista. Aiempi hyväksyntä säilyy vanhalla versiolla.</p><Button asChild variant="outline" size="sm"><Link to={salesTaskHref(lead.id,'offers',offer.id)}>Tarkista muutosversio</Link></Button></div> : offer?.contract&&offer.versionId?<Review key={offer.versionId} offer={offer} lead={lead} buyer={buyer} buyerContact={buyerContact} busy={busy} run={run} error={error}/>:offer?.pending?<OfferCheckPanel key={offer.pending.id} offer={{id:offer.id,title:offer.title,status:'accepted',lead_id:lead.id}}/>:<p role="alert" className="text-sm text-destructive">Tarjouksesta ei ole tallennettu sisältöä eikä hinnoiteltuja rivejä. Tuo tarjous Lisää uusi → Tuo tarjous tai keskustelu -toiminnolla, niin sen voi merkitä asiakkaan hyväksymäksi. Tilausta ei voi vahvistaa pelkän tarjouksen tilamerkinnän perusteella.</p>}</section>;
 }

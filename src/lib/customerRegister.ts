@@ -1,12 +1,12 @@
 import type { Tables } from '@/integrations/supabase/types';
-import { CRM_SERVICES } from '@/lib/crm';
+import { CRM_SERVICES, projectNo } from '@/lib/crm';
 
 export const serviceLabel = (key: string | null) => key ? CRM_SERVICES[key] ?? key : 'Palvelu puuttuu';
 export const shortDate = (value: string | null | undefined) => value ? new Intl.DateTimeFormat('fi-FI', { timeZone: 'Europe/Helsinki', dateStyle: 'short' }).format(new Date(value)) : '–';
 
 export type Organization = Tables<'crm_organizations'>;
 export type CustomerContact = Tables<'crm_contacts'>;
-export type CustomerLead = Pick<Tables<'booking_requests'>, 'id' | 'name' | 'organization' | 'organization_id' | 'contact_id' | 'mt_personal' | 'status' | 'service_key' | 'owner_id' | 'created_at'> & { email?: string | null };
+export type CustomerLead = Pick<Tables<'booking_requests'>, 'id' | 'name' | 'organization' | 'organization_id' | 'contact_id' | 'mt_personal' | 'status' | 'service_key' | 'owner_id' | 'created_at'> & { email?: string | null; project_number?: number | null };
 export type ContactAffiliation = Tables<'crm_contact_affiliations'>;
 export type CustomerOffer = Tables<'crm_offers'>;
 export type CustomerVersion = Tables<'crm_offer_versions'>;
@@ -77,10 +77,21 @@ export function customerRecord(data: CustomerData, organization: Organization, n
   };
 }
 export type CustomerRecord = ReturnType<typeof customerRecord>;
+/** The project's persisted number, with its latest offer name; never an inferred identity. */
+export function customerProjectLabel(r: Pick<CustomerRecord, 'leads' | 'offers'>, leadId: string) {
+  const lead = r.leads.find(l => l.id === leadId);
+  const offer = r.offers.filter(o => o.lead_id === leadId).sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? '') || a.id.localeCompare(b.id))[0];
+  return [projectNo(lead?.project_number), offer?.title || lead?.name].filter(Boolean).join(' · ') || 'Yhteydenotto';
+}
+export function customerOrderProjectNumber(r: Pick<CustomerRecord, 'leads' | 'orders'>, orderId: string | null) {
+  const order = r.orders.find(o => o.id === orderId);
+  return order ? r.leads.find(l => l.id === order.lead_id)?.project_number ?? null : null;
+}
+
 export type CustomerFilters = { search: string; owner: string; service: string; state: string; attention: boolean };
 export function filterCustomers(records: CustomerRecord[], f: CustomerFilters) {
   const search = f.search.trim().toLocaleLowerCase('fi');
   return records.filter(r => (f.owner === 'all' || (f.owner === 'none' ? !r.organization.owner_id : r.organization.owner_id === f.owner))
     && (f.service === 'all' || r.services.includes(f.service)) && (f.state === 'all' || r.state === f.state) && (!f.attention || r.needsContact)
-    && `${r.organization.name} ${r.organization.business_id ?? ''} ${r.contacts.map(c => `${c.name} ${c.email}`).join(' ')} ${r.units.map(u => `${u.name} ${u.source_customer_no ?? ''}`).join(' ')}`.toLocaleLowerCase('fi').includes(search));
+    && `${r.organization.name} ${r.organization.business_id ?? ''} ${r.contacts.map(c => `${c.name} ${c.email}`).join(' ')} ${r.units.map(u => `${u.name} ${u.source_customer_no ?? ''}`).join(' ')} ${r.leads.map(l => customerProjectLabel(r, l.id)).join(' ')}`.toLocaleLowerCase('fi').includes(search));
 }

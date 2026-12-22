@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_ACCOUNT_OWNER_ID } from './customerActions';
 import { buildPreview, checkBusinessId, cleanText, importSummary, isInternalCard, matchOwner, parseCsv, parseTable, toDecision, unitDeleteBlock, type ImportContext, type ImportRow, type RawRow } from './customerImport';
 
 // Invented business IDs with valid check digits; no real company is meant.
@@ -47,9 +48,9 @@ describe('Asiakasvastaavan täsmäytys', () => {
     expect(matchOwner('TESTI Heikki Myyjä', [...staff, { ...staff[0], user_id: 'u-2' }])).toEqual({ id: null, status: 'moniselitteinen' });
     expect(matchOwner('', staff).status).toBe('tyhja');
   });
-  it('leaves the owner empty and flags the row when no user is found', () => {
+  it('keeps an unmatched unit owner empty but defaults the customer to Heikki', () => {
     const p = one({ owner: 'TESTI Heidi Poissa' });
-    expect(p).toMatchObject({ status: 'valmis', ownerId: null, orgOwnerId: null }); expect(p.flags).toContain('vastaava_puuttuu');
+    expect(p).toMatchObject({ status: 'valmis', ownerId: null, orgOwnerId: DEFAULT_ACCOUNT_OWNER_ID }); expect(p.flags).toContain('vastaava_puuttuu');
   });
 });
 
@@ -66,7 +67,7 @@ describe('Rivien luokittelu', () => {
   });
   it('groups several cards of one business ID as units of one customer', () => {
     const ps = buildPreview([row(2, { name: 'TESTI-Kaupunki / elinvoimapalvelut', business_id: B }), row(3, { name: 'TESTI-Kaupunki', business_id: B, owner: 'TESTI Satu Tuottaja' }), row(4, { name: 'TESTI-Kaupunki / sivistys', business_id: B })], ctx);
-    expect(ps.every(p => p.flags.includes('monta_korttia') && p.orgName === 'TESTI-Kaupunki' && p.orgOwnerId === null)).toBe(true);
+    expect(ps.every(p => p.flags.includes('monta_korttia') && p.orgName === 'TESTI-Kaupunki' && p.orgOwnerId === DEFAULT_ACCOUNT_OWNER_ID)).toBe(true);
     expect(ps.map(p => p.unitName)).toEqual(['TESTI-Kaupunki / elinvoimapalvelut', 'TESTI-Kaupunki', 'TESTI-Kaupunki / sivistys']);
     expect(importSummary(ps)).toMatchObject({ newCustomers: 1, units: 3, existingCustomers: 0 });
   });
@@ -113,6 +114,22 @@ describe('Muutokset ja toistoturvallisuus', () => {
   });
   it('archives instead of deleting a unit that carries a Severa number', () => {
     expect(unitDeleteBlock({ source_customer_no: '12', import_batch_id: 'b' })).toBeTruthy(); expect(unitDeleteBlock({ source_customer_no: null, import_batch_id: null })).toBeNull();
+  });
+});
+
+describe('Missing customer owner defaults to Heikki (22.12.2026)', () => {
+  it('defaults an empty Severa customer owner and carries it into the decision', () => {
+    const p = one({ owner: '' });
+    expect(p.orgOwnerId).toBe(DEFAULT_ACCOUNT_OWNER_ID);
+    expect(toDecision(p, true)?.org_owner_id).toBe(DEFAULT_ACCOUNT_OWNER_ID);
+    expect(p.ownerId).toBeNull();
+    expect(p.notes.join(' ')).toContain('Heikki Kallunki');
+  });
+  it('preserves a named customer owner and never replaces an existing customer in the import', () => {
+    expect(one({ owner: 'TESTI Satu Tuottaja' }).orgOwnerId).toBe('u-satu');
+    const p = one({ business_id: EXISTING, owner: '' });
+    expect(p.targetOrg?.owner_id).toBe('u-heikki');
+    expect(toDecision(p, true)?.business_id).toBe(EXISTING); // Existing customer is resolved server-side by this exact business ID.
   });
 });
 

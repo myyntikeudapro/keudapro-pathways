@@ -7,16 +7,16 @@ import { Input } from '@/components/ui/input';
 import { supabase } from '@/integrations/supabase/client';
 import { useBillingPlan } from '@/hooks/useBillingPlan';
 import { BILLING_MODES, billingError, contractBilling, installmentErrors, type BillingMode, type BillingSnapshot } from '@/lib/contractBilling';
-import { money } from '@/lib/crm';
+import { money, projectNo } from '@/lib/crm';
 import { PAYMENT_LABEL } from '@/lib/productionStatus';
 
-export function BillingPlanPanel({ orderId }: { orderId: string }) {
+export function BillingPlanPanel({ orderId, projectNumber }: { orderId: string; projectNumber?: number | null }) {
   const query = useBillingPlan(orderId);
   if (query.isPending) return <p role="status">Ladataan sopimuslaskutusta…</p>;
   if (query.isError) return <p role="alert" className="text-sm text-destructive">Sopimuslaskutusta ei voitu lukea.</p>;
-  return <BillingPlanForm key={`${orderId}:${query.data.plan?.version ?? 0}`} snapshot={query.data} reload={() => query.refetch()} />;
+  return <BillingPlanForm key={`${orderId}:${query.data.plan?.version ?? 0}`} snapshot={query.data} projectNumber={projectNumber} reload={() => query.refetch()} />;
 }
-function BillingPlanForm({ snapshot: s, reload }: { snapshot: BillingSnapshot; reload: () => Promise<unknown> }) {
+function BillingPlanForm({ snapshot: s, projectNumber, reload }: { snapshot: BillingSnapshot; projectNumber?: number | null; reload: () => Promise<unknown> }) {
   const qc = useQueryClient();
   const [mode, setMode] = useState<BillingMode | ''>(s.plan?.mode ?? '');
   const [rows, setRows] = useState(s.plan?.mode === 'installments' ? s.installments.map(i => ({ amount: String(i.amount), due_on: i.due_on })) : [{ amount: String(s.order.total_net), due_on: s.order.starts_on ?? '' }]);
@@ -43,7 +43,7 @@ function BillingPlanForm({ snapshot: s, reload }: { snapshot: BillingSnapshot; r
     finally { setBusy(false); }
   }
   return <section aria-label="Sopimuslaskutus" className="space-y-4 border-t py-4">
-    <div className="flex flex-wrap items-start justify-between gap-2"><h3 className="text-lg font-semibold text-keuda-blue">Sopimuslaskutus</h3><span className="text-sm font-semibold">Tilaus {money(s.order.total_net)} (alv 0 %)</span></div>
+    <div className="flex flex-wrap items-start justify-between gap-2"><h3 className="text-lg font-semibold text-keuda-blue">Sopimuslaskutus {projectNo(projectNumber)}</h3><span className="text-sm font-semibold">Tilaus {money(s.order.total_net)} (alv 0 %)</span></div>
     <p className={saved.state === 'review' ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>{saved.label}</p>
     {s.plan && <div className="space-y-2"><p className="text-sm font-medium">Tallennettu: {BILLING_MODES[s.plan.mode]} · versio {s.plan.version}</p>
       {saved.rows.map(i => <div key={i.id} className="grid items-center gap-2 border-b py-2 sm:grid-cols-[2rem_1fr_1fr_minmax(12rem,2fr)]"><span className="text-sm">{i.seq}.</span><span className="text-sm">{i.due_on}</span><span className="text-sm tabular-nums">{money(i.amount)}</span><div><label htmlFor={`payment-${i.id}`} className="text-xs text-muted-foreground">Erän maksutila (käsin)</label><select id={`payment-${i.id}`} className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm" value={i.payment_status} disabled={busy} onChange={e => run('payment', i.id, e.target.value)}>{Object.entries(PAYMENT_LABEL).map(([value, label]) => <option key={value} value={value} disabled={value !== 'ei_laskutettu' && (i.due_on > s.today || saved.state === 'review' || s.cancelled)}>{label}</option>)}</select></div></div>)}

@@ -1,3 +1,4 @@
+import { DEFAULT_ACCOUNT_OWNER_ID, DEFAULT_ACCOUNT_OWNER_NAME } from './customerActions';
 import { supabase } from '@/integrations/supabase/client';
 import { normalizeBusinessId } from './customerLink';
 
@@ -183,17 +184,18 @@ export function buildPreview(rows: ImportRow[], ctx: ImportContext, edits: Recor
       if (!b.name) notes.push('Asiakkaan nimi puuttuu.');
       if (dupNo) { flags.push('paallekkaisyys'); notes.push(`Severa-numero ${b.customerNo} on tiedostossa useammalla rivillä. Korjaa tiedosto tai ohita rivi.`); }
       if ((bidsByName.get(key(b.name))?.size ?? 0) > 1) { flags.push('paallekkaisyys'); notes.push('Sama nimi esiintyy eri Y-tunnuksella. Varmista, että kyse on eri yrityksistä.'); }
-      if (b.owner.status === 'ei_kayttajaa' || b.owner.status === 'moniselitteinen') { flags.push('vastaava_puuttuu'); if (e.ownerId === undefined) notes.push(`Asiakasvastaavalle ”${cleanText(r.raw.owner)}” ${b.owner.status === 'moniselitteinen' ? 'löytyy useita Työtilan käyttäjiä' : 'ei löydy Työtilan käyttäjää'}. Vastaava jää tyhjäksi.`); }
+      if (b.owner.status === 'ei_kayttajaa' || b.owner.status === 'moniselitteinen') { flags.push('vastaava_puuttuu'); if (e.ownerId === undefined) notes.push(`Asiakasvastaavalle ”${cleanText(r.raw.owner)}” ${b.owner.status === 'moniselitteinen' ? 'löytyy useita Työtilan käyttäjiä' : 'ei löydy Työtilan käyttäjää'}. Yksikön vastaava jää tyhjäksi; asiakkaan puuttuvaksi asiakkuusvastaavaksi asetetaan Heikki Kallunki.`); }
       if (targetOrg) notes.push(targetOrg.owner_id && b.ownerId && targetOrg.owner_id !== b.ownerId ? 'Severan vastaava on eri kuin asiakkaan nykyinen vastaava. Asiakkaan vastaavaa ei muuteta; yksikkö saa oman vastaavansa.' : 'Asiakas on jo Työtilassa. Sen nimeä, Y-tunnusta tai vastaavaa ei muuteta.');
       if (status === 'estetty') flags.push('ei_voi_tuoda');
     }
     const owners = group.map(g => g.ownerId);
-    const orgOwnerId = owners.every(o => o && o === owners[0]) ? owners[0] : null;
+    const orgOwnerId = owners.every(o => o && o === owners[0]) ? owners[0] : DEFAULT_ACCOUNT_OWNER_ID;
+    if (!targetOrg && orgOwnerId === DEFAULT_ACCOUNT_OWNER_ID && group.length === 1 && !b.ownerId) notes.push(`Asiakkaan oletusvastaavaksi asetetaan ${DEFAULT_ACCOUNT_OWNER_NAME}.`);
     const shortest = [...group].sort((a, c) => a.name.length - c.name.length || a.r.rowNo - c.r.rowNo)[0]?.name ?? b.name;
     const orgName = cleanText(e.orgName ?? group.find(g => g.e.orgName)?.e.orgName ?? shortest);
     if (!targetOrg && status !== 'tuotu' && !internal && group.length > 1) {
       notes.push(`Uuden asiakkaan nimeksi ehdotetaan ”${orgName}”. Tarkista nimi.`);
-      if (!orgOwnerId && owners.some(Boolean)) notes.push('Korteilla on eri vastaavat, joten asiakkaan vastaava jää tyhjäksi. Yksiköt saavat omat vastaavansa.');
+      if (orgOwnerId === DEFAULT_ACCOUNT_OWNER_ID && !owners.every(o => o && o === owners[0])) notes.push(`Asiakkaan oletusvastaavaksi asetetaan ${DEFAULT_ACCOUNT_OWNER_NAME}. Yksiköiden omat vastaavat säilyvät.`);
     }
     return {
       rowNo: r.rowNo, raw: r.raw, name: b.name, customerNo: b.customerNo, bid: b.bid, businessId: b.businessId,

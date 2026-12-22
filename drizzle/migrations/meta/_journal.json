@@ -694,6 +694,20 @@
       "when": 1797886844374,
       "tag": "0098_customer_units_and_import",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1797924503924,
+      "tag": "0099_customer_default_account_owner",
+      "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1797924633427,
+      "tag": "0100_verify_customer_default_owner",
+      "breakpoints": true
     }
   ]
 }

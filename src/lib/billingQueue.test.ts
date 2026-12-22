@@ -22,3 +22,5 @@ describe('order-scoped billing queues',()=>{
  it('names the current responsible person: production owner once a training exists, order owner before',()=>{const d=base();expect(orderBillingQueue(d,now)[0].ownerId).toBe('owner');d.deliveries=[{id:'d1',order_id:'o',title:'A',production_owner_id:'prod'}];expect(orderBillingQueue(d,now)[0].ownerId).toBe('prod');expect(orderBillingQueue(d,now,{ownerId:'prod'})).toHaveLength(1);expect(orderBillingQueue(d,now,{ownerId:'owner'})).toHaveLength(1);});
  it('start billing never marks production ready',()=>{const d={...EMPTY_PRODUCTION,...base(),deliveries:[]};expect(productionQueue(d,'billingReady',now)).toHaveLength(1);expect(d.actuals).toEqual([]);expect(d.deliveries).toEqual([]);});
 });
+
+it('keeps the persisted project number in billing rows before and after handoff',()=>{const d=base();d.projectNumbers={o:2002};expect(orderBillingQueue(d,now)[0].detail).toContain('#2002');d.deliveries=[{id:'d1',order_id:'o',title:'Koulutus'}];expect(orderBillingQueue(d,now)[0].detail).toContain('#2002');});

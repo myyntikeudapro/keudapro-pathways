@@ -242,3 +242,9 @@
 - [x] Vaihe C, kolmas erä 22.12.2026: käyttäjä hyväksyi toisen erän ja jatkamisen. Tuotu Excel-rivit 53–60 ja 62–78: 24 uutta asiakasta, 25 yksikköä (yksi lisätty Cleodia Group Oy:lle), 0 virhettä. Yhteensä tuotu 75 riviä; rekisterissä 75 asiakasta ja 75 yksikköä. Severa-numerot, osoitteet ja Heikin tekijätieto tarkistettu; aiemmat 51 asiakasta ja 50 yksikköä sekä myyntityöt, tarjoukset ja tilaukset muuttumattomat.
 - [x] Vaihe C, loput valmiit rivit 22.12.2026: käyttäjä hyväksyi kaikki loput erät (pysähdys vain virheeseen). Tuotu Excel-rivit 79–786 28 erässä (27 × 25 + 15): 629 uutta asiakasta, 690 yksikköä, 0 virhettä. Yhteensä tuotu 765 riviä; rekisterissä 704 asiakasta ja 765 yksikköä, ei päällekkäisiä Y-tunnuksia eikä Severa-numeroita. Severa-numerot, osoitteet ja Heikin tekijätieto tarkistettu; aiemmat 75 asiakasta ja 75 yksikköä sekä myyntityöt, tarjoukset ja tilaukset muuttumattomat.
 - [ ] Tuomatta 20 riviä: 5 odottaa Y-tunnuksen hyväksyntää, 13 Epäselvissä, 2 sisäistä korttia; odottavat käyttäjän tarkistusta.
+
+## Asiakkuusvastaavan oletus ja näkyvä projektinumero (22.12.2026)
+- [x] Hyväksytty suunnitelma, pysyvä oletussääntö ja nykyisten puuttuvien vastaavien täydennys
+- [x] Projektinumeron haku ja projektikohtainen esitys asiakaskortilla, huomioissa, seuraavassa vaiheessa ja laskutuspaneelissa
+- [x] 95 sääntötestiä, 5 eristettyä palvelinkoetta sekä kirjautunut selainkoe: projektihaku, asiakaskortin myynti/tilaus/koulutus, laskutuspaneeli, myyntikortti, huomion tehtävälinkki, tuotantokortti ja uuden asiakkaan oletus. Nykyiset nimetyt vastaavat sekä projektit ja yksiköt ennallaan; puuttuvia vastaavia 0.
+- [ ] Julkaisu odottaa käyttäjän erillistä hyväksyntää

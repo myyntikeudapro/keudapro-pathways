@@ -91,7 +91,7 @@ function LeadEditor({lead,leads,offers,tasks,team,me,onSaved,onRefresh}:{lead:Le
  const fixIssue = d?.issues.find(i => issueTarget(i, d.facts)?.fieldId === fix.field);
  const fixTarget = fixIssue && d ? issueTarget(fixIssue, d.facts) : null;
  const goFix = (_: CardIssue, t: IssueTarget) => { const n = new URLSearchParams(routeParams); n.set('kortti', t.tab); n.set('korjaa', t.fieldId); n.delete('tehtava'); n.delete('tarjous'); setRouteParams(n); };
- return <><DialogHeader><DialogTitle className="flex items-start gap-2 pr-6 break-words"><span className="min-w-0 flex-1">{cardTitle(lead, d)}</span><SalesWorkActions lead={lead} offerCount={offers.filter(o=>o.lead_id===lead.id).length} onChanged={refresh} onDeleted={onSaved} /></DialogTitle><DialogDescription className="break-all">{d?.contact?.name ?? lead.name} · {lead.email} · saapui {dateTime(lead.created_at)}</DialogDescription></DialogHeader>
+ return <><DialogHeader><DialogTitle className="flex items-start gap-2 pr-6 break-words"><span className="min-w-0 flex-1">{projectNo(lead.project_number)} {cardTitle(lead, d)}</span><SalesWorkActions lead={lead} offerCount={offers.filter(o=>o.lead_id===lead.id).length} onChanged={refresh} onDeleted={onSaved} /></DialogTitle><DialogDescription className="break-all">{d?.contact?.name ?? lead.name} · {lead.email} · saapui {dateTime(lead.created_at)}</DialogDescription></DialogHeader>
  {backCard?.startsWith('/admin/asiakkaat') && <Button asChild variant="ghost" size="sm"><Link to={backCard}>Takaisin asiakaskorttiin</Link></Button>}
  <div className="sticky -top-6 z-10 bg-background py-2"><LeadNextStep leadId={lead.id} person={id => team.find(t => t.id === id)?.email ?? 'Nimi ei saatavilla'} /></div>
  <SalesCardHeader lead={lead} data={d} team={team} />

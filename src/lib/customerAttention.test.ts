@@ -40,3 +40,13 @@ describe('customer attention reasons', () => {
     }
   });
 });
+
+
+it('identifies the project in its missing-next-step and overdue-task reasons', () => {
+  const l = { ...lead('a'), project_number: 2005 };
+  const o = { id: 'offer', lead_id: 'a', title: 'Edustusruokakurssi', created_at: '2026-12-21' } as CustomerData['offers'][number];
+  const r = customerRecord(data({ leads: [l], offers: [o] }), org, now);
+  expect(attentionItems(r)[0].why).toContain('#2005 · Edustusruokakurssi');
+  const overdue = customerRecord(data({ leads: [l], offers: [o], tasks: [task('t', '2026-12-01T10:00:00Z')] }), org, now);
+  expect(attentionItems(overdue)[0].why).toContain('#2005 · Edustusruokakurssi');
+});

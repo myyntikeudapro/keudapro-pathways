@@ -2,6 +2,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { normalizeBusinessId } from './customerLink';
 import type { CustomerData, CustomerRecord } from './customerRegister';
 
+export const DEFAULT_ACCOUNT_OWNER_ID = 'af9d2416-a27e-418e-ad13-a806ffdaba33';
+export const DEFAULT_ACCOUNT_OWNER_NAME = 'Heikki Kallunki';
 const db = supabase as any;
 // All register writes go through role-checked, idempotent database commands; nothing here matches by name.
 
@@ -55,6 +57,7 @@ const MESSAGES: Record<string, string> = {
   ORGANIZATION_HISTORY_LOCKED: 'Asiakkaalla on vahvistettu tilaus tai hyväksytty tarjous, joten nimeä ja Y-tunnusta ei voi muuttaa. Asiakkuusvastaavan voi vaihtaa.',
   ORGANIZATION_CHANGED: 'Asiakkaan tietoja muutettiin toisaalla. Avaa lomake uudelleen.',
   ORGANIZATION_NOT_FOUND: 'Asiakasta ei löytynyt.',
+  DEFAULT_ACCOUNT_OWNER_UNAVAILABLE: 'Heikki Kallunkia ei voida asettaa asiakkuusvastaavaksi. Pyydä pääkäyttäjää tarkistamaan hänen käyttöoikeutensa.',
   INVALID_ACCOUNT_OWNER: 'Asiakkuusvastaavalla on oltava myynnin käyttöoikeus.',
   CONTACT_NAME_REQUIRED: 'Yhteyshenkilön nimi puuttuu.',
   CONTACT_EMAIL_REQUIRED: 'Yhteyshenkilölle tarvitaan kelvollinen sähköposti.',
