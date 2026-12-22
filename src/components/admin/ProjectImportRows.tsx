@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Choice } from './CrmWorkspace';
+import { ProjectConflictNotice } from './ProjectConflictNotice';
+import type { WorkLead } from '@/lib/projectImport';
 import { cleanText } from '@/lib/customerImport';
 import { FIELD_LABELS, PATH_LABELS, UNVERIFIED_SOURCE, fieldText, projectErrorText,
   type DiffState, type EnrichEdit, type EnrichPreviewRow, type EnrichRowStatus, type ImportPath, type ProjectEdit, type ProjectPreviewRow, type ProjectRowStatus } from '@/lib/projectImport';
@@ -14,7 +16,7 @@ const DIFF: Record<DiffState, string> = { tayttyy: 'Täyttyy', muuttuu: 'Muuttuu
 const frame = (ready: boolean, quiet: boolean) => `rounded-lg border bg-card p-4 ${ready ? 'border-l-4 border-l-primary' : quiet ? 'opacity-75' : 'border-l-4 border-l-destructive/60'}`;
 const NONE = 'none';
 
-export function ProjectRowItem({ p, selected, busy, onToggle, onEdit, onSkip, onTemplate, leadLabel, managerName }: { p: ProjectPreviewRow; selected: boolean; busy: boolean; onToggle: (on: boolean) => void; onEdit: (patch: ProjectEdit) => void; onSkip: () => void; onTemplate: () => void; leadLabel: (id: string) => string; managerName: string | null }) {
+export function ProjectRowItem({ p, candidates, selected, busy, onToggle, onEdit, onSkip, onTemplate, leadLabel, managerName }: { p: ProjectPreviewRow; candidates: WorkLead[]; selected: boolean; busy: boolean; onToggle: (on: boolean) => void; onEdit: (patch: ProjectEdit) => void; onSkip: () => void; onTemplate: () => void; leadLabel: (id: string) => string; managerName: string | null }) {
   const open = !['tuotu', 'ohitettu', 'ei_tuoda'].includes(p.status);
   return <li data-testid={`project-row-${p.rowNo}`} className={frame(p.status === 'valmis', !open)}>
     <div className="flex items-start gap-3">
@@ -31,6 +33,7 @@ export function ProjectRowItem({ p, selected, busy, onToggle, onEdit, onSkip, on
           <div><dt className="text-xs text-muted-foreground">Asiakas Severassa</dt><dd className="break-words">{cleanText(p.raw.customer_name) || '–'}</dd></div>
         </dl>
         <p className="rounded-md bg-muted px-3 py-2 text-xs"><strong>{UNVERIFIED_SOURCE}:</strong> Deadline {cleanText(p.raw.deadline) || '–'} · Kehitys {cleanText(p.raw.development) || '–'}</p>
+        <ProjectConflictNotice no={p.projectNo} candidates={candidates} label={leadLabel} />
         {open && <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <Choice label="Tuontipolku" value={p.path} onChange={v => onEdit({ path: v as ImportPath })} options={Object.entries(PATH_LABELS)} />
           {p.sameWork.length > 0 && <Choice label="Sama työ Työtilassa?" value={p.leadId ?? (p.status === 'tarkista' ? NONE : 'eri')} onChange={v => v !== NONE && onEdit({ lead: v })} options={[[NONE, 'Valitse…'], ...p.sameWork.map(l => [l.id, `Sama työ: liitä projektiin ${leadLabel(l.id)}`] as [string, string]), ['eri', 'Eri työ – ei liitetä']]} />}

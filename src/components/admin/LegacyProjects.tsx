@@ -9,6 +9,9 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Choice } from './CrmWorkspace';
 import { RowActions } from './RowActions';
+import { ProjectConflictNotice } from './ProjectConflictNotice';
+import { projectConflictCandidates } from '@/lib/projectConflicts';
+import type { CustomerData } from '@/lib/customerRegister';
 import { money } from '@/lib/crm';
 import { customerProjectLabel, leadHref, shortDate, type CustomerRecord } from '@/lib/customerRegister';
 import { BILLING_LABELS, FIELD_LABELS, PATH_LABELS, STATUS_LABELS, UNVERIFIED_SOURCE, linkProjectLead, projectErrorText, projectStateLabel, sortProjects, sourceText, verifyGaps, verifyProject, type EnrichField, type LegacyProject, type VerifyForm } from '@/lib/projectImport';
@@ -17,7 +20,7 @@ const NONE = 'none';
 type Mark = { source?: string; by?: string; at?: string; file?: string };
 
 /** Severa projects of one customer, by unit. History only: nothing here is a sales case, order or invoice, and Severa's Deadline and Kehitys are shown as unconfirmed source text. */
-export function LegacyProjects({ record: r, person, onSaved }: { record: CustomerRecord; person: (id: string | null) => string; onSaved: () => void }) {
+export function LegacyProjects({ record: r, data, person, onSaved }: { record: CustomerRecord; data: CustomerData; person: (id: string | null) => string; onSaved: () => void }) {
   const [verify, setVerify] = useState<LegacyProject | null>(null);
   const [link, setLink] = useState<LegacyProject | null>(null);
   const [busy, setBusy] = useState(false);
@@ -34,6 +37,7 @@ export function LegacyProjects({ record: r, person, onSaved }: { record: Custome
       <ul className="divide-y border-y">{u.projects.map(p => { const lead = p.lead_id ? r.leads.find(l => l.id === p.lead_id) : null; return <li key={p.id} data-testid={`legacy-project-${p.source_project_no}`} className="flex items-start justify-between gap-3 py-4">
         <div className="min-w-0 space-y-2">
           <p className="break-words font-medium">Severa {p.source_project_no} · {p.name}</p>
+          <ProjectConflictNotice no={p.source_project_no} candidates={projectConflictCandidates(p, data.leads)} label={id => customerProjectLabel(data, id)} />
           <div className="flex flex-wrap gap-2"><Badge variant={p.status ? 'secondary' : 'outline'}>{projectStateLabel(p)}</Badge>{p.status && <Badge variant="outline" className="whitespace-normal">{PATH_LABELS[p.path as keyof typeof PATH_LABELS] ?? p.path}</Badge>}{p.contains_person_name && <Badge variant="outline">Sisältää henkilön nimen</Badge>}</div>
           <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
             <div><dt className="inline text-muted-foreground">Projektipäällikkö Severassa: </dt><dd className="inline break-words">{sourceText(p, 'project_manager')}</dd></div>

@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Choice } from './CrmWorkspace';
 import { EnrichRowItem, ProjectRowItem } from './ProjectImportRows';
+import { ProjectConflictNotice } from './ProjectConflictNotice';
+import { projectConflictCandidates, REVIEW_PROJECT_PAIRS } from '@/lib/projectConflicts';
 import { customerProjectLabel, type CustomerData } from '@/lib/customerRegister';
 import { loadImportStaff } from '@/lib/customerImport';
 import { GROUP_LABELS, PROJECT_CHUNK, applyProjectDecisions, buildEnrichPreview, buildProjectPreview, findProjectBatch, groupCounts, loadProjectBatchRows, projectErrorText, projectSummary, readProjectFile, stageProjectBatch, toEnrichDecision, toProjectDecision,
@@ -51,6 +53,8 @@ export function ProjectImport({ data, onSaved }: { data: CustomerData; onSaved: 
     ? `Syntyy ${n(sum.rows, 'Severa-projekti', 'Severa-projektia')}: asiakasprojekteja ${sum.customer}, avoimia koulutuksia ${sum.open}, sisäisiä ${sum.internal}. Työtilan projektiin liitetään ${sum.linked}. Henkilön nimi merkitty ${sum.personNames} projektille.`
     : `Täydennetään ${n(chosenEnrich.length, 'projektin', 'projektin')} tiedot, yhteensä ${n(chosenEnrich.reduce((s, p) => s + p.fields.length, 0), 'kenttä', 'kenttää')}. Käsin vahvistettuja arvoja korvataan ${overwrites}.`;
   const leadLabel = (id: string) => customerProjectLabel({ leads: data.leads, offers: data.offers }, id);
+  const conflictSources = [...(data.legacyProjects ?? []), ...Object.keys(REVIEW_PROJECT_PAIRS).filter(no => !data.legacyProjects?.some(p => p.source_project_no === no)).map(no => ({ source_project_no: no, organization_id: null, lead_id: null, name: 'Tuonti odottaa saman työn tarkistusta' }))];
+  const conflicts = conflictSources.map(p => ({ p, candidates: projectConflictCandidates(p, data.leads) })).filter(x => x.candidates.length).sort((a, b) => Number(!!REVIEW_PROJECT_PAIRS[b.p.source_project_no]) - Number(!!REVIEW_PROJECT_PAIRS[a.p.source_project_no]) || b.p.source_project_no.localeCompare(a.p.source_project_no, 'fi', { numeric: true }));
   const staffName = (id: string | null) => { const s = (staff.data ?? []).find(x => x.user_id === id); return s ? s.display_name?.trim() || s.email : null; };
   const reset = (k: BatchKind) => { setKind(k); setFilter('kaikki'); setLimit(PAGE); setSelected(new Set()); };
 
@@ -103,6 +107,7 @@ export function ProjectImport({ data, onSaved }: { data: CustomerData; onSaved: 
   return <section className="space-y-6">
     <div className="space-y-2"><h2 className="text-xl text-keuda-navy-section">Severa-projektien tuonti</h2>
       <p className="max-w-3xl text-sm text-muted-foreground">Projektit tallentuvat asiakkaan Severa-historiaksi omalla, lukitulla Severa-projektinumerollaan. Asiakas löytyy vain Severa-asiakasnumerolla, ei nimellä. Tila, päivät, sopimusarvo ja laskutus jäävät vahvistamatta, kunnes ne täydennetään. Myyntitöitä, tarjouksia, tilauksia, toteutuksia, laskutuseriä tai viestejä ei luoda, eikä Työtilan projektinumeroita käytetä.</p></div>
+    {conflicts.length > 0 && <details className="rounded-lg border bg-card p-4"><summary className="cursor-pointer font-semibold text-destructive">Mahdolliset päällekkäisyydet ({conflicts.length}) – tarkista Severa ja Työtila</summary><p className="my-3 text-sm text-muted-foreground">Mukana ovat tuontikartoituksen avoimet ristiriidat sekä saman asiakkaan projektit. Sama asiakas ei tarkoita samaa työtä. Merkinnät näkyvät myös jo tuoduille projekteille, ilman tiedoston valintaa.</p><ul className="space-y-3">{conflicts.map(({ p, candidates }) => <li key={p.source_project_no} data-testid={`conflict-project-${p.source_project_no}`}><p className="mb-1 break-words font-medium">Severa {p.source_project_no} · {p.name}</p><ProjectConflictNotice no={p.source_project_no} candidates={candidates} label={leadLabel} /></li>)}</ul></details>}
     <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-card p-4">
       <input ref={input} type="file" accept=".xlsx,.csv,.txt" className="sr-only" aria-label="Severan projektitiedosto (Excel tai CSV)" onChange={e => void pick(e.target.files?.[0])} />
       <Button variant="secondary" className="font-semibold" disabled={reading} onClick={() => input.current?.click()}>{reading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileUp className="mr-2 h-4 w-4" />}{file ? 'Valitse toinen tiedosto' : 'Valitse tiedosto'}</Button>
@@ -122,7 +127,7 @@ export function ProjectImport({ data, onSaved }: { data: CustomerData; onSaved: 
         <Button disabled={!chosen || busy} onClick={() => setConfirm(true)}><Upload className="mr-2 h-4 w-4" />Hyväksy valitut ({chosen})</Button>
       </div>
       {shown.length === 0 ? <p className="border-y py-10 text-center text-sm text-muted-foreground">Ei rivejä tässä ryhmässä.</p> : <ul className="space-y-3">{isProjects
-        ? shownProjects.slice(0, limit).map(p => <ProjectRowItem key={p.rowNo} p={p} selected={selected.has(p.rowNo)} busy={busy} leadLabel={leadLabel} managerName={staffName(p.ownerId)} onToggle={on => toggle(p.rowNo, on)} onEdit={patch => setEdits(e => ({ ...e, [p.rowNo]: { ...e[p.rowNo], ...patch } }))} onSkip={() => void quick([{ row_no: p.rowNo, decision: 'ohita' }], `Rivi ${p.rowNo} ohitettu. Mitään ei tuotu.`)} onTemplate={() => void quick([{ row_no: p.rowNo, decision: 'ei_tuoda' }], `Rivi ${p.rowNo} kirjattu: ei tuoda.`)} />)
+        ? shownProjects.slice(0, limit).map(p => <ProjectRowItem key={p.rowNo} p={p} candidates={projectConflictCandidates({ source_project_no: p.projectNo, organization_id: p.org?.id ?? null, lead_id: data.legacyProjects?.find(x => x.source_project_no === p.projectNo)?.lead_id ?? p.leadId }, data.leads)} selected={selected.has(p.rowNo)} busy={busy} leadLabel={leadLabel} managerName={staffName(p.ownerId)} onToggle={on => toggle(p.rowNo, on)} onEdit={patch => setEdits(e => ({ ...e, [p.rowNo]: { ...e[p.rowNo], ...patch } }))} onSkip={() => void quick([{ row_no: p.rowNo, decision: 'ohita' }], `Rivi ${p.rowNo} ohitettu. Mitään ei tuotu.`)} onTemplate={() => void quick([{ row_no: p.rowNo, decision: 'ei_tuoda' }], `Rivi ${p.rowNo} kirjattu: ei tuoda.`)} />)
         : shownEnrich.slice(0, limit).map(p => <EnrichRowItem key={p.rowNo} p={p} selected={selected.has(p.rowNo)} busy={busy} onToggle={on => toggle(p.rowNo, on)} onEdit={patch => setEedits(e => ({ ...e, [p.rowNo]: { ...e[p.rowNo], ...patch } }))} onSkip={() => void quick([{ row_no: p.rowNo, decision: 'ohita' }], `Rivi ${p.rowNo} ohitettu. Mitään ei muutettu.`)} />)}</ul>}
       {shown.length > limit && <div className="text-center"><Button variant="outline" onClick={() => setLimit(l => l + PAGE)}>Näytä lisää ({shown.length - limit} riviä jäljellä)</Button></div>}
     </>}
