@@ -24,6 +24,7 @@ import { Choice } from './CrmWorkspace';
 import { SIZE_CLASSES } from '@/lib/productClassification';
 import { CustomerUnits } from './CustomerUnits';
 import { LegacyProjects } from './LegacyProjects';
+import { AccountManagerCard } from './AccountManager';
 
 const offerLabels: Record<string, string> = { draft: 'Luonnos', sent: 'Lähetetty', accepted: 'Hyväksytty', declined: 'Hylätty', withdrawn: 'Peruttu' };
 const programmeLabels: Record<string, string> = { draft: 'Luonnos', approved: 'Hyväksytty', submitted: 'Vastaanottoa odottava', accepted: 'Vastaanotettu', returned: 'Palautettu' };
@@ -43,7 +44,15 @@ export function CustomerCard({ record: r, person, data, team, me, onSaved }: { r
   const fixParam = params.get('korjaa');
   const fixField = fixParam === 'owner' || fixParam === 'businessId' ? fixParam : null;
   const [edit, setEdit] = useState<null | { focus: 'owner' | 'businessId' | null }>(fixField ? { focus: fixField } : null);
-  useEffect(() => { if (!fixParam) return; if (fixField) setEdit({ focus: fixField }); setParams(prev => { const n = new URLSearchParams(prev); n.delete('korjaa'); return n; }, { replace: true }); }, [fixParam, fixField, setParams]);
+  // An accepted Asiakkuusjohtaja proposal opens the existing contact or sales-work form, or focuses the size choice; the link saves nothing.
+  const [opened, setOpened] = useState<{ dialog: 'contact' | 'work'; title?: string; n: number } | null>(fixParam === 'contact' || fixParam === 'work' ? { dialog: fixParam, title: params.get('ehdotus_nimi')?.slice(0, 200) || undefined, n: 0 } : null);
+  useEffect(() => {
+    if (!fixParam) return;
+    if (fixField) setEdit({ focus: fixField });
+    if (fixParam === 'contact' || fixParam === 'work') setOpened(prev => ({ dialog: fixParam, title: params.get('ehdotus_nimi')?.slice(0, 200) || undefined, n: (prev?.n ?? 0) + 1 }));
+    if (fixParam === 'size') window.setTimeout(() => { const el = document.getElementById('customer-size'); el?.scrollIntoView({ block: 'center' }); el?.focus(); }, 50);
+    setParams(prev => { const n = new URLSearchParams(prev); n.delete('korjaa'); n.delete('ehdotus_nimi'); return n; }, { replace: true });
+  }, [fixParam, fixField, setParams]); // eslint-disable-line react-hooks/exhaustive-deps
   const attention = attentionItems(r);
   const [sizeBusy, setSizeBusy] = useState(false);
   const setSize = async (v: string) => {
@@ -70,13 +79,14 @@ export function CustomerCard({ record: r, person, data, team, me, onSaved }: { r
   return <div className="space-y-3 sm:space-y-6">
     <Button asChild variant="ghost" className="px-0"><Link to={listHref}><ArrowLeft className="mr-2 h-4 w-4" />Asiakkaat</Link></Button>
     <div className="flex flex-wrap items-start justify-between gap-2 border-b pb-3 sm:gap-4 sm:pb-5">
-      <div className="min-w-0"><div className="flex items-start gap-3"><Building2 className="mt-1 h-7 w-7 shrink-0 text-primary" /><h2 className="break-words text-2xl text-keuda-navy-section">{r.organization.name}</h2></div><p className="mt-2 text-sm text-muted-foreground">Y-tunnus {r.organization.business_id || 'puuttuu'} · Asiakkuusvastaava {person(r.organization.owner_id)}</p><div className="mt-2"><RegistryInfo organization={r.organization} onSaved={onSaved} /></div><div className="mt-3 w-52"><Choice label="Kokoluokka" value={r.organization.size_class ?? 'ei_maaritelty'} onChange={v => void setSize(v)} options={SIZE_CLASSES} /></div></div>
+      <div className="min-w-0"><div className="flex items-start gap-3"><Building2 className="mt-1 h-7 w-7 shrink-0 text-primary" /><h2 className="break-words text-2xl text-keuda-navy-section">{r.organization.name}</h2></div><p className="mt-2 text-sm text-muted-foreground">Y-tunnus {r.organization.business_id || 'puuttuu'} · Asiakkuusvastaava {person(r.organization.owner_id)}</p><div className="mt-2"><RegistryInfo organization={r.organization} onSaved={onSaved} /></div><div className="mt-3 w-52"><Choice id="customer-size" label="Kokoluokka" value={r.organization.size_class ?? 'ei_maaritelty'} onChange={v => void setSize(v)} options={SIZE_CLASSES} /></div></div>
       <div className="flex flex-wrap gap-2"><Badge variant={r.state === 'unknown' ? 'outline' : 'secondary'}>{CUSTOMER_STATES[r.state]}</Badge>{r.openOffers.length > 0 && <Badge variant="outline">{r.openOffers.length} avointa tarjousta</Badge>}{r.needsContact && <Badge variant="destructive">Yhteydenotto tarpeen</Badge>}</div>
     </div>
     {attention.length > 0 && <section aria-labelledby="customer-attention" className="rounded-lg border border-l-4 border-destructive/40 border-l-destructive bg-destructive/5 p-4"><h3 id="customer-attention" className="flex items-center gap-2 text-base"><AlertTriangle className="h-4 w-4 text-destructive" />Huomiota vaativat asiat ({attention.length})</h3><p className="mt-1 text-sm text-muted-foreground">Asiakas näkyy huomiota vaativissa, kunnes nämä on korjattu. Painike avaa oikean kohdan; mikään ei tallennu ennen kuin tallennat itse.</p><ol className="mt-3 divide-y">{attention.map((i, n) => <li key={i.key} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="break-words font-medium">{n + 1}. {i.why}</p><p className="mt-1 break-words text-sm text-muted-foreground">{i.fix}</p></div>{i.action.kind === 'edit' ? <Button size="sm" className="shrink-0" onClick={() => { const a = i.action; if (a.kind === 'edit') setEdit({ focus: a.field }); }}>{i.action.label}</Button> : <Button asChild size="sm" className="shrink-0"><Link to={i.action.href}>{i.action.label}<ArrowUpRight className="ml-2 h-4 w-4" /></Link></Button>}</li>)}</ol></section>}
     {r.leads.some(l => l.project_number) && <nav aria-label="Asiakkaan projektit" className="flex flex-wrap gap-2">{r.leads.filter(l => l.project_number).map(l => <Button key={l.id} asChild variant="outline" size="sm" className="h-auto max-w-full whitespace-normal break-words py-2 text-left"><Link to={leadHref(l.id)}>{label(l.id)}</Link></Button>)}</nav>}
-    <CustomerCardActions record={r} data={data} team={team} me={me} onSaved={onSaved} edit={edit} setEdit={setEdit} />
+    <CustomerCardActions record={r} data={data} team={team} me={me} onSaved={onSaved} edit={edit} setEdit={setEdit} open={opened} />
     <CustomerNextStep record={r} person={person} />
+    <AccountManagerCard record={r} data={data} person={person} />
     <Tabs value={value} onValueChange={v => { const n = new URLSearchParams(params); n.set('osio', v); setParams(n, { replace: true }); }}>
       <div className="overflow-x-auto pb-1"><TabsList className="h-auto justify-start gap-1 bg-muted p-1">
         {([['yhteenveto', 'Yhteenveto'], ['yksikot', `Yksiköt (${r.units.filter(u => !u.archived_at).length})`], ['severa', `Severa-historia (${r.legacyProjects.length})`], ['yhteyshenkilot', `Yhteyshenkilöt (${r.contacts.length})`], ['myynti', `Myynti (${r.leads.length})`], ['tilaukset', `Tilaukset (${r.orders.length})`], ['koulutukset', `Koulutukset (${r.deliveries.length})`], ['tiedostot', fileCount === null ? 'Tiedostot' : `Tiedostot (${fileCount})`], ['historia', 'Historia ja tehtävät']] as const).map(([id, label]) => <TabsTrigger key={id} value={id} className="shrink-0">{label}</TabsTrigger>)}

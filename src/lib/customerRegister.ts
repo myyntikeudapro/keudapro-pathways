@@ -24,6 +24,8 @@ export type CustomerData = {
   units?: Tables<'crm_org_units'>[];
   /** Severa projects kept as customer history (crm_legacy_projects); never sales cases, orders or billing. */
   legacyProjects?: Tables<'crm_legacy_projects'>[];
+  /** Framework agreements, read for the Asiakkuusjohtaja end-date checks; written only through crm_framework_* functions. */
+  frameworks?: Pick<Tables<'crm_frameworks'>, 'id' | 'organization_id' | 'name' | 'status' | 'valid_from' | 'valid_to'>[];
 };
 export const EMPTY_CUSTOMERS: CustomerData = { organizations: [], contacts: [], leads: [], offers: [], versions: [], orders: [], deliveries: [], programmes: [], handoffs: [], tasks: [], interactions: [], affiliations: [], units: [], legacyProjects: [] };
 export const CUSTOMER_STATES = { prospect: 'Prospekti', active: 'Asiakas – avoin toimitus', previous: 'Aiemmin ostanut', unknown: 'Tilanne ei arvioitavissa' } as const;
@@ -34,7 +36,7 @@ export function unlinkedLeads(leads: CustomerLead[]) {
 }
 export const leadHref = (id: string) => `/admin/myynti?tab=leads&asiakas=${encodeURIComponent(id)}`;
 export const deliveryHref = (id: string) => `/admin/tuotanto?toteutus=${encodeURIComponent(id)}`;
-const openLead = (status: string) => !['koulutukseen', 'ei jatkoon'].includes(status);
+export const openLead = (status: string) => !['koulutukseen', 'ei jatkoon'].includes(status);
 const openOffer = (status: string) => ['draft', 'sent', 'accepted'].includes(status);
 const closedDelivery = (status: string) => ['päättynyt', 'peruttu'].includes(status);
 

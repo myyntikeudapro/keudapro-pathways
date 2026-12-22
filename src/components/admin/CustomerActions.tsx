@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2, ChevronDown, ClipboardList, Loader2, Paperclip, Pencil, Plus, Sparkles, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
@@ -46,9 +46,11 @@ export function CustomerActionBar({ data, team, me, onSaved }: { data: CustomerD
 }
 
 /** Asiakaskortin toiminnot; tehtävät ja yhteydenpito kirjataan aina asiakkaan myyntityölle. */
-export function CustomerCardActions({ record: r, data, team, me, onSaved, edit, setEdit }: { record: CustomerRecord; data: CustomerData; team: Team; me: string; onSaved: () => void; edit: null | { focus: 'owner' | 'businessId' | null }; setEdit: (e: null | { focus: 'owner' | 'businessId' | null }) => void }) {
+export function CustomerCardActions({ record: r, data, team, me, onSaved, edit, setEdit, open }: { record: CustomerRecord; data: CustomerData; team: Team; me: string; onSaved: () => void; edit: null | { focus: 'owner' | 'businessId' | null }; setEdit: (e: null | { focus: 'owner' | 'businessId' | null }) => void; open?: { dialog: 'contact' | 'work'; title?: string; n: number } | null }) {
   const navigate = useNavigate();
-  const [dialog, setDialog] = useState<null | 'contact' | 'work'>(null);
+  const [dialog, setDialog] = useState<null | 'contact' | 'work'>(open?.dialog ?? null);
+  // An accepted proposal opens the existing form; the dialog's own save button stays the only write.
+  useEffect(() => { if (open) setDialog(open.dialog); }, [open]);
   const openLeads = r.leads.filter(l => isOpen(l.status));
   return <div className="flex flex-wrap items-center gap-2">
     <Button variant="secondary" size="sm" className="font-semibold" onClick={() => setDialog('work')}><Plus className="mr-2 h-4 w-4" />Lisää myyntityö</Button>
@@ -64,22 +66,22 @@ export function CustomerCardActions({ record: r, data, team, me, onSaved, edit, 
     <Button variant="outline" size="sm" onClick={() => setEdit({ focus: null })}><Pencil className="mr-2 h-4 w-4" />Muokkaa asiakasta</Button>
     <OrganizationDialog open={!!edit} onOpenChange={o => !o && setEdit(null)} organization={r.organization} locked={organizationHistoryLocked(data, r.organization.id)} focus={edit?.focus} team={team} me={me} onSaved={() => { setEdit(null); onSaved(); }} onOpenExisting={id => { setEdit(null); navigate(orgHref(id)); }} />
     <ContactCreateDialog open={dialog === 'contact'} onOpenChange={o => !o && setDialog(null)} organizations={data.organizations} organizationId={r.organization.id} onCreated={() => { setDialog(null); onSaved(); }} onOpenExisting={id => { setDialog(null); navigate(contactHref(id)); }} />
-    <CustomerSalesWorkDialog open={dialog === 'work'} onOpenChange={o => !o && setDialog(null)} data={data} team={team} me={me} organizationId={r.organization.id} onCreated={id => { setDialog(null); onSaved(); navigate(leadHref(id)); }} />
+    <CustomerSalesWorkDialog open={dialog === 'work'} onOpenChange={o => !o && setDialog(null)} data={data} team={team} me={me} organizationId={r.organization.id} proposedTitle={open?.dialog === 'work' ? open.title : undefined} onCreated={id => { setDialog(null); onSaved(); navigate(leadHref(id)); }} />
   </div>;
 }
 
-function CustomerSalesWorkDialog({ open, onOpenChange, ...rest }: { open: boolean; onOpenChange: (o: boolean) => void; data: CustomerData; team: Team; me: string; organizationId?: string; onCreated: (leadId: string) => void }) {
+function CustomerSalesWorkDialog({ open, onOpenChange, ...rest }: { open: boolean; onOpenChange: (o: boolean) => void; data: CustomerData; team: Team; me: string; organizationId?: string; proposedTitle?: string; onCreated: (leadId: string) => void }) {
   return <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent className="ws-dialog ws-area-sales max-h-[90dvh] max-w-xl overflow-y-auto">{open && <CustomerSalesWorkForm {...rest} />}</DialogContent>
   </Dialog>;
 }
 
-function CustomerSalesWorkForm({ data, team, me, organizationId, onCreated }: { data: CustomerData; team: Team; me: string; organizationId?: string; onCreated: (leadId: string) => void }) {
+function CustomerSalesWorkForm({ data, team, me, organizationId, proposedTitle, onCreated }: { data: CustomerData; team: Team; me: string; organizationId?: string; proposedTitle?: string; onCreated: (leadId: string) => void }) {
   const [key] = useState(() => crypto.randomUUID());
   const [org, setOrg] = useState(organizationId ?? '');
   const contacts = data.contacts.filter(c => c.organization_id === org);
   const [contact, setContact] = useState('none');
-  const [title, setTitle] = useState(''); const [svc, setSvc] = useState('muu'); const [value, setValue] = useState(''); const [owner, setOwner] = useState(me);
+  const [title, setTitle] = useState(proposedTitle?.slice(0, 200) ?? ''); const [svc, setSvc] = useState('muu'); const [value, setValue] = useState(''); const [owner, setOwner] = useState(me);
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const amount = value.trim() ? Number(value.replace(/\s/g, '').replace(',', '.')) : null;
   const missing = [...(org ? [] : ['asiakas']), ...(title.trim() ? [] : ['myyntityön nimi']), ...(amount !== null && (!Number.isFinite(amount) || amount < 0) ? ['kelvollinen arvo'] : [])];
@@ -94,6 +96,7 @@ function CustomerSalesWorkForm({ data, team, me, organizationId, onCreated }: { 
   return <>
     <DialogHeader><DialogTitle>Lisää myyntityö asiakkaalle</DialogTitle><DialogDescription>Myyntityö liitetään valmiiksi asiakkaaseen ja yhteyshenkilöön, ja sen myyntikortti avautuu. Asiakkaalle ei lähetetä viestiä.</DialogDescription></DialogHeader>
     <form className="grid gap-3 sm:grid-cols-2" onSubmit={e => { e.preventDefault(); if (!missing.length) save(); }}>
+      {proposedTitle && <p role="status" className="rounded-md border border-l-4 border-l-keuda-blue bg-ws-tint p-2 text-sm sm:col-span-2">Asiakkuusjohtajan ehdotus: nimi on esitäytetty. Tarkista tiedot; mitään ei tallenneta ennen kuin tallennat itse.</p>}
       <div className="sm:col-span-2">{fixed ? <p className="text-sm">Asiakas: <strong>{fixed.name}</strong></p> : <Choice label="Asiakas" value={org} onChange={v => { setOrg(v); setContact('none'); }} options={[...data.organizations].sort((a, b) => a.name.localeCompare(b.name, 'fi')).map(o => [o.id, o.name] as [string, string])} />}</div>
       <div className="sm:col-span-2 space-y-1"><Label htmlFor="csw-title">Myyntityön nimi</Label><Input id="csw-title" maxLength={200} placeholder="Esim. Aseptiikka hoitotyössä, tilauskoulutus" value={title} onChange={e => setTitle(e.target.value)} /></div>
       <Choice label="Yhteyshenkilö" value={contact} onChange={setContact} options={[['none', contacts.length ? 'Ei valittu' : 'Asiakkaalla ei yhteyshenkilöitä'], ...contacts.map(c => [c.id, `${c.name} (${c.email})`] as [string, string])]} />

@@ -1,3 +1,12 @@
+## Asiakkuusjohtaja, vaihe 1: lukeva avustaja (22.12.2026, kehitysluonnos, oma testitietokanta)
+- [x] Sääntömoduuli (havainnot pysyvillä avaimilla, avoimet tehtävät, puuteryhmät, vastuuhenkilön yhteenveto, tilannekuva); 24 sääntötestiä
+- [x] Asiakkaat → Asiakkuusjohtaja -näkymä ja asiakaskortin osio, Vie listaus jokaisessa listassa, hyväksy avaa nykyisen lomakkeen esitäytettynä, hylkäys selainistunnon ajaksi
+- [x] Henkilöstön tekoälytoiminto (tiivistelmä, havaintojen selitys, mahdolliset jatkoaiheet, yhteydenottoehdotus ja kopioitava viestiluonnos, kysymykset); lähteetön sisältö pudotetaan, 3 palvelintestiä
+- [x] Kirjautunut selainkoe keksityllä TESTI-aineistolla (1280 ja 390 px); tallennuspainikkeita ei painettu
+- [ ] Pysyvä hylkäys (vaatisi pienen taulun ja palvelintoiminnon): odottaa omistajan päätöstä
+- [ ] Päivittäinen tai viikoittainen asiakkuuskatsaus henkilöstölle: myöhempi vaihe, odottaa omistajan päätöstä
+- [ ] Luonnoksen hyväksyminen ja julkaisu: vain omistajan erillisellä luvalla
+
 ## Kouluttajien pätevyystiedot koulutuksen suunnitteluun (10.12.2026, kehitysluonnos, oma testitietokanta)
 - [x] Yhteinen ohjaava yhteenveto (vaatimukset, KeudaPROn päätös, tilaajan päätös) myynnissä, luovutuksessa ja Aikataulu ja kouluttajat -välilehdellä; arvion rajaus (palvelu, sopimus, rooli) osoitteessa
 - [x] 17 sääntötestiä, regressiot 565/565, kirjautunut selainkoe oikeilla tallennuksilla keksityllä koulutuksella (tietokone ja 390 px), tietorajat kolmelle muulle käyttäjätyypille
