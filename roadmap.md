@@ -277,3 +277,8 @@
 - [ ] Asiakkuustehtävä ilman myyntityötä: kehitysluonnos omassa testitietokannassa keksityllä aineistolla; käyttöönotto vasta käyttäjän hyväksynnällä
 - [ ] Myöhemmin (ei valittu): viikoittainen asiakkuuskatsaus sähköpostiin
 - [ ] Julkaisu: vain käyttäjän erillisellä luvalla
+
+## Severan yhteyshenkilöiden tuonti (22.12.2026)
+- [x] Vain luku -kartoitus ja esikatselu: 338 riviä, 283 uutta, 6 sama henkilö toisessa yksikössä, 5 jo Työtilassa, 44 tarkistettavaa; esikatselutiedosto Tiedostoissa; mitään ei tallennettu
+- [ ] Odottaa käyttäjää: sähköpostittomat henkilöt, sama henkilö usealla asiakkaalla, lupa rakentaa tuontityökalu testiympäristöön
+- [ ] Tuontityökalu (kehitysluonnos, keksitty aineisto), sen jälkeen varsinainen tuonti ja loppuraportti vain erillisellä hyväksynnällä
