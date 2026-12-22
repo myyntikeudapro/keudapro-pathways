@@ -274,7 +274,8 @@
 - [x] Vaihe 1: vain luku -kartoitus nykyisistä asiakas-, myynti-, tehtävä-, yhteydenpito- ja tekoälytoiminnoista; mitään ei muutettu
 - [x] Vaihe 2: Asiakkuusjohtaja-välilehti, asiakaskortin osio, sääntöpohjaiset havainnot, tekoälytiivistelmä ja ehdotusten hyväksy/hylkää; luonnos hyväksytty sovellukseen 22.12.2026
 - [x] Pysyvä hylkäys: sääntöpohjaisen ehdotuksen hylkäys tallentuu henkilökohtaisesti ja on palautettavissa; tekoälyn ehdotuksia ei tallenneta (kokeiltu selaimessa, hylkäys palautettu)
-- [ ] Asiakkuustehtävä ilman myyntityötä: kehitysluonnos omassa testitietokannassa keksityllä aineistolla; käyttöönotto vasta käyttäjän hyväksynnällä
+- [x] Asiakkuustehtävä ilman myyntityötä: kehitysluonnos valmis ja kokeiltu keksityllä aineistolla (oma taulu asiakkuustehtäville, ei sähköposteja)
+- [ ] Odottaa käyttäjää: asiakkuustehtävän päätökset (erillinen taulu, sähköposti-ilmoitus, myöhässä-posti ja viikkokooste, Tilannekeskuksen ja Myynti-sivun luvut) ja luonnoksen hyväksyntä
 - [ ] Myöhemmin (ei valittu): viikoittainen asiakkuuskatsaus sähköpostiin
 - [ ] Julkaisu: vain käyttäjän erillisellä luvalla
 
