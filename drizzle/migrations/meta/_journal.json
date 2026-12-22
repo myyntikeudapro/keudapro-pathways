@@ -708,6 +708,20 @@
       "when": 1797924633427,
       "tag": "0100_verify_customer_default_owner",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1797934393211,
+      "tag": "0101_severa_legacy_projects",
+      "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1797934879807,
+      "tag": "0102_severa_legacy_projects_read_only_grants",
+      "breakpoints": true
     }
   ]
 }

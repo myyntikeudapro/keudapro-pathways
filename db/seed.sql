@@ -337,12 +337,12 @@ INSERT INTO exp_approvals (id,expert_id,card_id,version_id,role,party,decision,a
 
 -- Expert network organisations (first batch): example organisations, partner profiles and organisation relationships of invented people.
 -- Company names come from the owner's brief and carry no business ID or contract facts; every person and every confirmation here is invented test data.
-INSERT INTO crm_organizations (id,name,business_id,country_code,foreign_registration_id) VALUES
-('12000000-0000-4000-8000-0000000000b1','Keuda Koulutuspalvelut Oy (esimerkki)',NULL,'FI',NULL),
-('12000000-0000-4000-8000-0000000000b2','Keuda-kuntayhtymä (esimerkki)',NULL,'FI',NULL),
-('12000000-0000-4000-8000-0000000000b3','Cleodia Group Oy (esimerkki)',NULL,'FI',NULL),
-('12000000-0000-4000-8000-0000000000b4','TESTI Kouluttaja Tmi','0000002-7','FI',NULL),
-('12000000-0000-4000-8000-0000000000b5','TESTI Nordic Training AB',NULL,'SE','556000-0001') ON CONFLICT DO NOTHING;
+INSERT INTO crm_organizations (id,name,business_id,country_code,foreign_registration_id,owner_id) VALUES
+('12000000-0000-4000-8000-0000000000b1','Keuda Koulutuspalvelut Oy (esimerkki)',NULL,'FI',NULL,'10000000-0000-4000-8000-000000000001'),
+('12000000-0000-4000-8000-0000000000b2','Keuda-kuntayhtymä (esimerkki)',NULL,'FI',NULL,'10000000-0000-4000-8000-000000000001'),
+('12000000-0000-4000-8000-0000000000b3','Cleodia Group Oy (esimerkki)',NULL,'FI',NULL,'10000000-0000-4000-8000-000000000001'),
+('12000000-0000-4000-8000-0000000000b4','TESTI Kouluttaja Tmi','0000002-7','FI',NULL,'10000000-0000-4000-8000-000000000001'),
+('12000000-0000-4000-8000-0000000000b5','TESTI Nordic Training AB',NULL,'SE','556000-0001','10000000-0000-4000-8000-000000000001') ON CONFLICT DO NOTHING;
 INSERT INTO exp_org_partners (id,organization_id,relations,own_entity,state,valid_from,valid_to,service_areas,note,created_by) VALUES
 ('1d000000-0000-4000-8000-0000000000b1','12000000-0000-4000-8000-0000000000b1','{}',true,'aktiivinen',NULL,NULL,'{}','Esimerkki: KeudaPROn oma oikeudellinen toimija.','10000000-0000-4000-8000-000000000004'),
 ('1d000000-0000-4000-8000-0000000000b2','12000000-0000-4000-8000-0000000000b2','{}',true,'aktiivinen',NULL,NULL,'{}','Esimerkki: eri oikeudellinen toimija kuin Keuda Koulutuspalvelut Oy.','10000000-0000-4000-8000-000000000004'),
@@ -368,3 +368,17 @@ INSERT INTO staff_profiles (user_id,display_name) VALUES
 ('10000000-0000-4000-8000-000000000001','TESTI Heikki Myyjä'),
 ('10000000-0000-4000-8000-000000000002','TESTI Satu Tuottaja'),
 ('10000000-0000-4000-8000-000000000004','TESTI Pääkäyttäjä') ON CONFLICT DO NOTHING;
+
+
+-- Severa project import (phase B): invented customers, units with invented Severa customer numbers, and one numbered project for the "same work" check.
+INSERT INTO crm_organizations (id,name,business_id,owner_id) VALUES
+('12000000-0000-4000-8000-0000000000c1','TESTI Projektiasiakas Oy','9900011-4','10000000-0000-4000-8000-000000000001'),
+('12000000-0000-4000-8000-0000000000c2','TESTI Kaupunki','9900012-2','10000000-0000-4000-8000-000000000001') ON CONFLICT DO NOTHING;
+INSERT INTO crm_org_units (id,organization_id,name,source_system,source_customer_no,owner_id) VALUES
+('1f000000-0000-4000-8000-0000000000c1','12000000-0000-4000-8000-0000000000c1','TESTI Projektiasiakas Oy','Severa','990001','10000000-0000-4000-8000-000000000001'),
+('1f000000-0000-4000-8000-0000000000c2','12000000-0000-4000-8000-0000000000c2','TESTI Kaupunki / työllisyys','Severa','990002',NULL),
+('1f000000-0000-4000-8000-0000000000c3','12000000-0000-4000-8000-0000000000c2','TESTI Kaupunki / sivistys','Severa','990003',NULL) ON CONFLICT DO NOTHING;
+INSERT INTO booking_requests (id,name,email,organization,meeting_format,message,source,status,service_key,owner_id,organization_id) VALUES
+('14000000-0000-4000-8000-0000000000c1','Testi Tilaaja','tilaaja-c1@example.com','TESTI Projektiasiakas Oy','Teams-palaveri','Keksitty myyntityö Severa-projektien tuonnin kokeeseen.','testi','tarjous','osaaminen','10000000-0000-4000-8000-000000000001','12000000-0000-4000-8000-0000000000c1') ON CONFLICT DO NOTHING;
+INSERT INTO crm_offers (id,lead_id,title,amount,probability,expected_close,status,created_by) VALUES
+('15000000-0000-4000-8000-0000000000c1','14000000-0000-4000-8000-0000000000c1','TESTI Esihenkilövalmennus',4000,50,'2027-02-01','draft','10000000-0000-4000-8000-000000000001') ON CONFLICT DO NOTHING;

@@ -22,6 +22,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Choice } from './CrmWorkspace';
 import { SIZE_CLASSES } from '@/lib/productClassification';
 import { CustomerUnits } from './CustomerUnits';
+import { LegacyProjects } from './LegacyProjects';
 
 const offerLabels: Record<string, string> = { draft: 'Luonnos', sent: 'Lähetetty', accepted: 'Hyväksytty', declined: 'Hylätty', withdrawn: 'Peruttu' };
 const programmeLabels: Record<string, string> = { draft: 'Luonnos', approved: 'Hyväksytty', submitted: 'Vastaanottoa odottava', accepted: 'Vastaanotettu', returned: 'Palautettu' };
@@ -53,7 +54,7 @@ export function CustomerCard({ record: r, person, data, team, me, onSaved }: { r
     if (error) { toast.error('Kokoluokan tallennus ei onnistunut. Yritä uudelleen.'); return; }
     toast.success('Kokoluokka tallennettu.'); onSaved();
   };
-  const panes = ['yhteenveto', 'yksikot', 'yhteyshenkilot', 'myynti', 'tilaukset', 'koulutukset', 'tiedostot', 'historia'];
+  const panes = ['yhteenveto', 'yksikot', 'severa', 'yhteyshenkilot', 'myynti', 'tilaukset', 'koulutukset', 'tiedostot', 'historia'];
   const fileLeads = r.leads.map(l => ({ id: l.id, label: `${label(l.id)} · ${serviceLabel(l.service_key)}` }));
   const fileDeliveries = r.deliveries.map(d => ({ id: d.id, label: [projectNo(orderNumber(d.order_id)), d.title].filter(Boolean).join(' · ') }));
   const fileScope = { organizationId: r.organization.id };
@@ -74,13 +75,14 @@ export function CustomerCard({ record: r, person, data, team, me, onSaved }: { r
     <CustomerNextStep record={r} person={person} />
     <Tabs value={value} onValueChange={v => { const n = new URLSearchParams(params); n.set('osio', v); setParams(n, { replace: true }); }}>
       <div className="overflow-x-auto pb-1"><TabsList className="h-auto justify-start gap-1 bg-muted p-1">
-        {([['yhteenveto', 'Yhteenveto'], ['yksikot', `Yksiköt (${r.units.filter(u => !u.archived_at).length})`], ['yhteyshenkilot', `Yhteyshenkilöt (${r.contacts.length})`], ['myynti', `Myynti (${r.leads.length})`], ['tilaukset', `Tilaukset (${r.orders.length})`], ['koulutukset', `Koulutukset (${r.deliveries.length})`], ['tiedostot', fileCount === null ? 'Tiedostot' : `Tiedostot (${fileCount})`], ['historia', 'Historia ja tehtävät']] as const).map(([id, label]) => <TabsTrigger key={id} value={id} className="shrink-0">{label}</TabsTrigger>)}
+        {([['yhteenveto', 'Yhteenveto'], ['yksikot', `Yksiköt (${r.units.filter(u => !u.archived_at).length})`], ['severa', `Severa-historia (${r.legacyProjects.length})`], ['yhteyshenkilot', `Yhteyshenkilöt (${r.contacts.length})`], ['myynti', `Myynti (${r.leads.length})`], ['tilaukset', `Tilaukset (${r.orders.length})`], ['koulutukset', `Koulutukset (${r.deliveries.length})`], ['tiedostot', fileCount === null ? 'Tiedostot' : `Tiedostot (${fileCount})`], ['historia', 'Historia ja tehtävät']] as const).map(([id, label]) => <TabsTrigger key={id} value={id} className="shrink-0">{label}</TabsTrigger>)}
       </TabsList></div>
       <TabsContent value="yhteenveto" className="space-y-8 pt-5">
         <dl className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4"><Fact label="Vahvistetut tilaukset">{r.orders.length}</Fact><Fact label="Tilausarvo yhteensä (alv 0 %)">{money(r.totalNet)}</Fact><Fact label="Viimeisin vahvistettu tilaus">{shortDate(r.lastOrder?.confirmed_at)}</Fact><Fact label="Palvelut">{r.services.map(serviceLabel).join(', ') || 'Ei palvelutietoa'}</Fact></dl>
         <section className="space-y-3"><h3 className="text-lg">Seuraavat toimenpiteet</h3>{r.nextTask ? <div className="flex flex-wrap items-center justify-between gap-3 border-y py-4"><div className="min-w-0"><p className="break-words font-medium">{r.nextTask.title}</p><p className="text-sm text-primary">{label(r.nextTask.lead_id)}</p><p className="text-sm text-muted-foreground">{dateTime(r.nextTask.due_at)} · {person(r.nextTask.owner_id)}</p></div><Jump to={leadHref(r.nextTask.lead_id)}>Avaa tehtävän yhteydenotto</Jump></div> : <p className="text-sm text-muted-foreground">Ei sovittuja avoimia tehtäviä.</p>}{r.noNext.map(l => <div key={l.id} className="flex flex-wrap items-center justify-between gap-3 border-b py-3"><p className="text-sm">{label(l.id)} · Avoimelta myyntimahdollisuudelta puuttuu jatkotoimi</p><Jump to={leadHref(l.id)}>Avaa myyntimahdollisuus</Jump></div>)}</section>
       </TabsContent>
       <TabsContent value="yksikot" className="pt-5"><CustomerUnits organizationId={r.organization.id} units={r.units} team={team} me={me} person={person} onSaved={onSaved} /></TabsContent>
+      <TabsContent value="severa" className="pt-5"><LegacyProjects record={r} person={person} onSaved={onSaved} /></TabsContent>
       <TabsContent value="yhteyshenkilot" className="pt-4">{r.contacts.length ? <div className="divide-y">{r.contacts.map(c => <div key={c.id} className="flex flex-col gap-2 py-5 sm:flex-row sm:items-center sm:justify-between"><h3 className="break-words text-base"><Link to={`${contactHref(c.id)}?${new URLSearchParams({ paluu: `jono=henkilot&horg=${r.organization.id}` })}`} className="text-primary underline-offset-4 hover:underline">{c.name}</Link></h3><div className="flex flex-wrap gap-4 text-sm"><a className="break-all text-primary underline" href={`mailto:${c.email}`} target="_blank" rel="noopener noreferrer">{c.email}</a>{c.phone ? <a className="text-primary underline" href={`tel:${c.phone}`} target="_blank" rel="noopener noreferrer">{c.phone}</a> : <span className="text-muted-foreground">Puhelin: Ei tallennettu</span>}</div></div>)}</div> : <Empty>Ei tallennettuja yhteyshenkilöitä.</Empty>}</TabsContent>
       <TabsContent value="myynti" className="space-y-7 pt-5">
         <section><h3 className="text-lg">Yhteydenotot ja myyntimahdollisuudet</h3>{r.leads.length ? r.leads.map(l => <div key={l.id} className="flex flex-wrap items-center justify-between gap-3 border-b py-4"><div className="min-w-0 space-y-1"><p className="break-words font-medium">{label(l.id)}</p><p className="text-xs text-muted-foreground">{serviceLabel(l.service_key)} · {l.status} · Myyntivastuu {person(l.owner_id)} · {shortDate(l.created_at)}</p></div><Jump to={leadHref(l.id)}>Avaa yhteydenotto</Jump></div>) : <Empty>Ei linkitettyjä yhteydenottoja.</Empty>}</section>

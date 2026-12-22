@@ -22,8 +22,10 @@ export type CustomerData = {
   affiliations?: ContactAffiliation[];
   /** Units (Severa cards, departments) under a customer; one business ID stays one customer. */
   units?: Tables<'crm_org_units'>[];
+  /** Severa projects kept as customer history (crm_legacy_projects); never sales cases, orders or billing. */
+  legacyProjects?: Tables<'crm_legacy_projects'>[];
 };
-export const EMPTY_CUSTOMERS: CustomerData = { organizations: [], contacts: [], leads: [], offers: [], versions: [], orders: [], deliveries: [], programmes: [], handoffs: [], tasks: [], interactions: [], affiliations: [], units: [] };
+export const EMPTY_CUSTOMERS: CustomerData = { organizations: [], contacts: [], leads: [], offers: [], versions: [], orders: [], deliveries: [], programmes: [], handoffs: [], tasks: [], interactions: [], affiliations: [], units: [], legacyProjects: [] };
 export const CUSTOMER_STATES = { prospect: 'Prospekti', active: 'Asiakas – avoin toimitus', previous: 'Aiemmin ostanut', unknown: 'Tilanne ei arvioitavissa' } as const;
 export type CustomerState = keyof typeof CUSTOMER_STATES;
 /** Unlinked contacts remain a work queue, never synthetic organization records. */
@@ -67,7 +69,7 @@ export function customerRecord(data: CustomerData, organization: Organization, n
   const overdue = pendingTasks.filter(t => Date.parse(t.due_at) < now);
   const noNext = leads.filter(l => openLead(l.status) && !pendingTasks.some(t => t.lead_id === l.id));
   const services = [...new Set([...leads.map(l => l.service_key), ...orders.map(o => o.service_key), ...versions.map(v => v.service_key)].filter((s): s is string => Boolean(s)))];
-  return { organization, units: (data.units ?? []).filter(u => u.organization_id === organization.id), contacts: data.contacts.filter(c => c.organization_id === organization.id), leads, offers, openOffers, versions, orders, deliveries, programmes, tasks,
+  return { organization, units: (data.units ?? []).filter(u => u.organization_id === organization.id), legacyProjects: (data.legacyProjects ?? []).filter(p => p.organization_id === organization.id && ['active_or_future', 'history'].includes(p.path)), contacts: data.contacts.filter(c => c.organization_id === organization.id), leads, offers, openOffers, versions, orders, deliveries, programmes, tasks,
     handoffs: data.handoffs.filter(h => orderIds.has(h.order_id)),
     interactions: data.interactions.filter(i => leadIds.has(i.lead_id)).sort((a, b) => b.occurred_at.localeCompare(a.occurred_at)),
     indirectLeads: indirect, conflictLeads: conflicts, contactMismatchLeads: contactMismatch,
@@ -93,5 +95,5 @@ export function filterCustomers(records: CustomerRecord[], f: CustomerFilters) {
   const search = f.search.trim().toLocaleLowerCase('fi');
   return records.filter(r => (f.owner === 'all' || (f.owner === 'none' ? !r.organization.owner_id : r.organization.owner_id === f.owner))
     && (f.service === 'all' || r.services.includes(f.service)) && (f.state === 'all' || r.state === f.state) && (!f.attention || r.needsContact)
-    && `${r.organization.name} ${r.organization.business_id ?? ''} ${r.contacts.map(c => `${c.name} ${c.email}`).join(' ')} ${r.units.map(u => `${u.name} ${u.source_customer_no ?? ''}`).join(' ')} ${r.leads.map(l => customerProjectLabel(r, l.id)).join(' ')}`.toLocaleLowerCase('fi').includes(search));
+    && `${r.organization.name} ${r.organization.business_id ?? ''} ${r.contacts.map(c => `${c.name} ${c.email}`).join(' ')} ${r.units.map(u => `${u.name} ${u.source_customer_no ?? ''}`).join(' ')} ${r.leads.map(l => customerProjectLabel(r, l.id)).join(' ')} ${r.legacyProjects.map(p => `${p.source_project_no} ${p.name}`).join(' ')}`.toLocaleLowerCase('fi').includes(search));
 }

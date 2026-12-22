@@ -251,5 +251,8 @@
 
 ## Severa-projektien tuonti (22.12.2026)
 - [x] Vaihe A: vain luku -kartoitus (178 projektia, 59 Severa-asiakaskorttia: 55 löytyy yksikkönä, 2 teknistä, 2 puuttuu asiakastuonnista) ja tuontisuunnitelma hyväksytty
-- [ ] Vaihe B (kehitysluonnos, oma testitietokanta): erillinen Severa-projektien rekisteri, Projektit-välilehti tuontinäkymään, Severa-historia asiakaskortille, täydennystuonti ja käsin vahvistus, testattu vain keksityllä TESTI-aineistolla
+- [x] Vaihe B (kehitysluonnos, oma testitietokanta): Severa-projektien rekisteri lukitulla Severa-numerolla, tuonti ja täydennys kohdassa Asiakkaat → Tuonti Severasta → Projektit (vain pääkäyttäjä), Severa-historia ja Vahvista tiedot asiakaskortilla, haku Severa-projektinumerolla
+- [x] Vaihe B testattu vain keksityllä TESTI-aineistolla: 14 sääntötestiä, 37 palvelinkoetta rooleittain, kirjautunut selainkoe (esikatselu, ryhmät, polun vaihto, erä, sama tiedosto uudelleen, täydennys, asiakaskortti, 390 px). Myyntityöt, tarjoukset, tilaukset, toteutukset, laskutuserät, ilmoitukset ja projektinumerosarja täsmälleen ennallaan. Oikeita tiedostoja ei avattu, mitään ei julkaistu
+- [ ] Päätettävä: asiakasprojektin oletuspolku tuonnissa on "päättynyt (asiakkuushistoria)" tilalla vahvistamatta; teknisten korttien numerot 2000, 20000 ja 200001 ohjaavat polun
 - [ ] Vaihe C: käyttöönoton erillinen hyväksyntä, ensimmäinen 10 projektin erä ja tarkistus ennen jatkoa; julkaisu vain erillisellä hyväksynnällä
+- [ ] Luonnoksen hyväksyminen, varsinainen tuonti (ensimmäinen erä 10 projektia) ja julkaisu: vain käyttäjän erillisellä luvalla
