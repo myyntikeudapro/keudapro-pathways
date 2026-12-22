@@ -281,5 +281,6 @@
 ## Severan yhteyshenkilöiden tuonti (22.12.2026)
 - [x] Vain luku -kartoitus ja esikatselu: 338 riviä, 283 uutta, 6 sama henkilö toisessa yksikössä, 5 jo Työtilassa, 44 tarkistettavaa; esikatselutiedosto Tiedostoissa; mitään ei tallennettu
 - [x] Päätös: sähköpostittomat henkilöt tuodaan (yhteyshenkilö sallitaan ilman sähköpostia; tarjous vaatii sen edelleen)
-- [ ] Odottaa käyttäjää: sama henkilö usealla asiakkaalla, lupa rakentaa tuontityökalu testiympäristöön
+- [x] Päätös: sama henkilö usealla asiakkaalla tallennetaan kerran ja liitetään kaikkiin asiakkaisiinsa
+- [ ] Odottaa käyttäjää: lupa rakentaa tuontityökalu testiympäristöön
 - [ ] Tuontityökalu (kehitysluonnos, keksitty aineisto), sen jälkeen varsinainen tuonti ja loppuraportti vain erillisellä hyväksynnällä
