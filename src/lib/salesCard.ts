@@ -160,4 +160,4 @@ export function issueTarget(issue: CardIssue, f: CardFacts): IssueTarget | null 
   }
 }
 /** Only these field ids may be addressed from the URL. */
-export const FIX_FIELDS = ['order-review', 'order-vat', 'order-offer', 'ct-Vastuukouluttaja', 'promise-suggestion', 'ct-start', 'lead-owner', 'deal-value', 'card-issues', 'customer-link'] as const;
+export const FIX_FIELDS = ['order-review', 'order-vat', 'order-offer', 'ct-Vastuukouluttaja', 'promise-suggestion', 'ct-start', 'lead-owner', 'deal-value', 'card-issues', 'customer-link', 'task-title'] as const;

@@ -62,13 +62,15 @@ export function customerRecord(data: CustomerData, organization: Organization, n
   const conflicts = data.leads.filter(l => !l.mt_personal && indirectIds.has(l.id) && l.organization_id && l.organization_id !== organization.id);
   if (conflicts.length) issues.push('Sopimuksen ja yhteydenoton organisaatiot eroavat');
   const contactIds = new Set(data.contacts.filter(c => c.organization_id === organization.id).map(c => c.id));
-  if (leads.some(l => l.contact_id && !contactIds.has(l.contact_id))) issues.push('Yhteyshenkilön organisaatiolinkki vaatii tarkistuksen');
+  const contactMismatch = leads.filter(l => l.contact_id && !contactIds.has(l.contact_id));
+  if (contactMismatch.length) issues.push('Yhteyshenkilön organisaatiolinkki vaatii tarkistuksen');
   const overdue = pendingTasks.filter(t => Date.parse(t.due_at) < now);
   const noNext = leads.filter(l => openLead(l.status) && !pendingTasks.some(t => t.lead_id === l.id));
   const services = [...new Set([...leads.map(l => l.service_key), ...orders.map(o => o.service_key), ...versions.map(v => v.service_key)].filter((s): s is string => Boolean(s)))];
   return { organization, units: (data.units ?? []).filter(u => u.organization_id === organization.id), contacts: data.contacts.filter(c => c.organization_id === organization.id), leads, offers, openOffers, versions, orders, deliveries, programmes, tasks,
     handoffs: data.handoffs.filter(h => orderIds.has(h.order_id)),
     interactions: data.interactions.filter(i => leadIds.has(i.lead_id)).sort((a, b) => b.occurred_at.localeCompare(a.occurred_at)),
+    indirectLeads: indirect, conflictLeads: conflicts, contactMismatchLeads: contactMismatch,
     state, services, issues, overdue, noNext, needsContact: overdue.length > 0 || noNext.length > 0,
     nextTask: pendingTasks[0], totalNet: orders.reduce((sum, o) => sum + Number(o.total_net), 0),
     lastOrder: [...orders].sort((a, b) => b.confirmed_at.localeCompare(a.confirmed_at))[0],
