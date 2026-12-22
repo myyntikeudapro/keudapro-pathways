@@ -248,3 +248,8 @@
 - [x] Projektinumeron haku ja projektikohtainen esitys asiakaskortilla, huomioissa, seuraavassa vaiheessa ja laskutuspaneelissa
 - [x] 95 sääntötestiä, 5 eristettyä palvelinkoetta sekä kirjautunut selainkoe: projektihaku, asiakaskortin myynti/tilaus/koulutus, laskutuspaneeli, myyntikortti, huomion tehtävälinkki, tuotantokortti ja uuden asiakkaan oletus. Nykyiset nimetyt vastaavat sekä projektit ja yksiköt ennallaan; puuttuvia vastaavia 0.
 - [ ] Julkaisu odottaa käyttäjän erillistä hyväksyntää
+
+## Severa-projektien tuonti (22.12.2026)
+- [x] Vaihe A: vain luku -kartoitus (178 projektia, 59 Severa-asiakaskorttia: 55 löytyy yksikkönä, 2 teknistä, 2 puuttuu asiakastuonnista) ja tuontisuunnitelma hyväksytty
+- [ ] Vaihe B (kehitysluonnos, oma testitietokanta): erillinen Severa-projektien rekisteri, Projektit-välilehti tuontinäkymään, Severa-historia asiakaskortille, täydennystuonti ja käsin vahvistus, testattu vain keksityllä TESTI-aineistolla
+- [ ] Vaihe C: käyttöönoton erillinen hyväksyntä, ensimmäinen 10 projektin erä ja tarkistus ennen jatkoa; julkaisu vain erillisellä hyväksynnällä
