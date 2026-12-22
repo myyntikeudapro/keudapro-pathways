@@ -13,7 +13,7 @@ type Person = (id: string | null) => string;
 export const ORG_EXPORT_HEADERS = ['Organisaatio', 'Y-tunnus', 'Asiakkuus', 'Asiakkuusvastaava', 'Ostohistoria € (alv 0 %)', 'Tilauksia', 'Viimeisin tilaus', 'Avoimet tarjoukset', 'Avoimet koulutukset', 'Seuraava toimenpide', 'Määräaika', 'Myöhässä olevia tehtäviä', 'Huomiota vaativat asiat', 'Yksiköt', 'Severa-asiakasnumerot', 'Yhteyshenkilöitä'];
 export const orgExportRows = (records: CustomerRecord[], person: Person) => records.map(r => [
   r.organization.name, r.organization.business_id ?? '', CUSTOMER_STATES[r.state], person(r.organization.owner_id), eur(r.totalNet), r.orders.length, date(r.lastOrder?.confirmed_at),
-  r.openOffers.length, r.deliveries.filter(d => !['päättynyt', 'peruttu'].includes(d.production_status)).length, r.nextTask?.title ?? '', date(r.nextTask?.due_at), r.overdue.length,
+  r.openOffers.length, r.deliveries.filter(d => !['päättynyt', 'peruttu'].includes(d.production_status)).length, r.nextStep?.title ?? '', date(r.nextStep?.dueAt), r.overdue.length + r.customerOverdue.length,
   attentionItems(r).map(i => i.why).join(' | '), r.units.map(u => u.name).join(' | '), r.units.map(u => u.source_customer_no).filter(Boolean).join(', '), r.contacts.length,
 ]);
 

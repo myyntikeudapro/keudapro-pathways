@@ -11,7 +11,7 @@ export function useCustomers(enabled: boolean) {
       readAll((f, t) => supabase.from('booking_requests').select('id,name,email,organization,organization_id,contact_id,mt_personal,status,service_key,owner_id,created_at,project_number').eq('mt_personal', false).order('id').range(f, t)),
     ]);
     if (!organizations.length) return { ...EMPTY_CUSTOMERS, organizations, leads };
-    const [frameworks, units, legacyProjects, contacts, affiliations, offers, versions, orders, deliveries, programmes, handoffs, tasks, interactions] = await Promise.all([
+    const [frameworks, units, legacyProjects, contacts, affiliations, offers, versions, orders, deliveries, programmes, handoffs, tasks, interactions, customerTasks] = await Promise.all([
       readAll((f, t) => supabase.from('crm_frameworks').select('id,organization_id,name,status,valid_from,valid_to').order('id').range(f, t)),
       readAll((f, t) => supabase.from('crm_org_units').select('*').order('id').range(f, t)),
       readAll((f, t) => supabase.from('crm_legacy_projects').select('*').order('id').range(f, t)),
@@ -25,7 +25,8 @@ export function useCustomers(enabled: boolean) {
       readAll((f, t) => supabase.from('crm_production_handoffs').select('*').order('id').range(f, t)),
       readAll((f, t) => supabase.from('crm_tasks').select('*').order('id').range(f, t)),
       readAll((f, t) => supabase.from('crm_interactions').select('*').order('id').range(f, t)),
+      readAll((f, t) => supabase.from('crm_customer_tasks').select('*').order('id').range(f, t)),
     ]);
-    return { organizations, frameworks, units, legacyProjects, contacts, affiliations, leads, offers, versions, orders, deliveries, programmes, handoffs, tasks, interactions };
+    return { organizations, frameworks, units, legacyProjects, contacts, affiliations, leads, offers, versions, orders, deliveries, programmes, handoffs, tasks, interactions, customerTasks };
   } });
 }

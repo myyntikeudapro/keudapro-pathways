@@ -1,5 +1,6 @@
 import type { Tables } from '@/integrations/supabase/types';
 import { CRM_SERVICES, projectNo } from '@/lib/crm';
+import { taskRows, type CustomerTask } from '@/lib/customerTasks';
 
 export const serviceLabel = (key: string | null) => key ? CRM_SERVICES[key] ?? key : 'Palvelu puuttuu';
 export const shortDate = (value: string | null | undefined) => value ? new Intl.DateTimeFormat('fi-FI', { timeZone: 'Europe/Helsinki', dateStyle: 'short' }).format(new Date(value)) : '–';
@@ -19,6 +20,8 @@ export type CustomerData = {
   deliveries: CustomerDelivery[]; programmes: CustomerProgramme[];
   handoffs: Tables<'crm_production_handoffs'>[];
   tasks: Tables<'crm_tasks'>[]; interactions: Tables<'crm_interactions'>[];
+  /** Tasks that belong directly to the customer (crm_customer_tasks), not to a sales case. */
+  customerTasks?: CustomerTask[];
   affiliations?: ContactAffiliation[];
   /** Units (Severa cards, departments) under a customer; one business ID stays one customer. */
   units?: Tables<'crm_org_units'>[];
@@ -54,6 +57,10 @@ export function customerRecord(data: CustomerData, organization: Organization, n
   const deliveries = data.deliveries.filter(d => d.order_id && orderIds.has(d.order_id));
   const tasks = data.tasks.filter(t => leadIds.has(t.lead_id)).sort((a, b) => a.due_at.localeCompare(b.due_at));
   const pendingTasks = tasks.filter(t => !t.completed_at);
+  // Tasks directly on the customer: linked only by the customer's id.
+  const customerTasks = (data.customerTasks ?? []).filter(t => t.organization_id === organization.id).sort((a, b) => a.due_at.localeCompare(b.due_at) || a.id.localeCompare(b.id));
+  const customerOverdue = customerTasks.filter(t => !t.completed_at && Date.parse(t.due_at) < now);
+  const allTasks = taskRows(tasks, customerTasks);
   const programmes = data.programmes.filter(p => leadIds.has(p.case_lead_id));
   const openOffers = offers.filter(o => openOffer(o.status) && !data.orders.some(order => data.versions.some(v => v.id === order.offer_version_id && v.offer_id === o.id)));
   const hasOpenDelivery = orders.some(o => { const ds = deliveries.filter(d => d.order_id === o.id); return !ds.length || ds.some(d => !d.archived_at && !closedDelivery(d.production_status)); });
@@ -75,8 +82,8 @@ export function customerRecord(data: CustomerData, organization: Organization, n
     handoffs: data.handoffs.filter(h => orderIds.has(h.order_id)),
     interactions: data.interactions.filter(i => leadIds.has(i.lead_id)).sort((a, b) => b.occurred_at.localeCompare(a.occurred_at)),
     indirectLeads: indirect, conflictLeads: conflicts, contactMismatchLeads: contactMismatch,
-    state, services, issues, overdue, noNext, needsContact: overdue.length > 0 || noNext.length > 0,
-    nextTask: pendingTasks[0], totalNet: orders.reduce((sum, o) => sum + Number(o.total_net), 0),
+    state, services, issues, overdue, noNext, customerTasks, customerOverdue, allTasks, needsContact: overdue.length > 0 || noNext.length > 0 || customerOverdue.length > 0,
+    nextTask: pendingTasks[0], /** Earliest open task of either target. */ nextStep: allTasks.find(t => !t.completedAt), totalNet: orders.reduce((sum, o) => sum + Number(o.total_net), 0),
     lastOrder: [...orders].sort((a, b) => b.confirmed_at.localeCompare(a.confirmed_at))[0],
   };
 }

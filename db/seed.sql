@@ -428,6 +428,10 @@ INSERT INTO crm_tasks (id,lead_id,title,owner_id,due_at,created_by) VALUES
 ('19000000-0000-4000-8000-0000000000d5','14000000-0000-4000-8000-0000000000d5','TESTI: pidä kartoituspalaveri','10000000-0000-4000-8000-000000000002',now()+interval '4 days','10000000-0000-4000-8000-000000000002'),
 ('19000000-0000-4000-8000-0000000000d6','14000000-0000-4000-8000-0000000000d6','TESTI: lähetä koulutusehdotus','10000000-0000-4000-8000-000000000002',now()+interval '9 days','10000000-0000-4000-8000-000000000002'),
 ('19000000-0000-4000-8000-0000000000d8','14000000-0000-4000-8000-0000000000d8','TESTI: sovi kevään koulutuspäivät','10000000-0000-4000-8000-000000000002',now()+interval '12 days','10000000-0000-4000-8000-000000000002') ON CONFLICT DO NOTHING;
+-- Asiakkuustehtävät: tasks directly on a customer without an open sales case (one overdue, one due within a day and unseen by its owner).
+INSERT INTO crm_customer_tasks (id,organization_id,title,owner_id,due_at,created_by,assigned_by,owner_seen_at) VALUES
+('1c000000-0000-4000-8000-0000000000d2','12000000-0000-4000-8000-0000000000d2','TESTI: soita ja kysy jatkokoulutustarpeesta','10000000-0000-4000-8000-000000000001',now()-interval '4 days','10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001',now()-interval '10 days'),
+('1c000000-0000-4000-8000-0000000000d7','12000000-0000-4000-8000-0000000000d7','TESTI: tarkista Severa-historian yhteyshenkilö','10000000-0000-4000-8000-000000000001',now()+interval '20 hours','10000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000002',NULL) ON CONFLICT DO NOTHING;
 INSERT INTO crm_interactions (id,lead_id,kind,summary,occurred_at,created_by) VALUES
 ('1a000000-0000-4000-8000-0000000000d1','14000000-0000-4000-8000-0000000000d2','call','TESTI: puhelu, asiakas pyysi tarjouksen työturvallisuuskoulutuksesta.',now()-interval '75 days','10000000-0000-4000-8000-000000000001'),
 ('1a000000-0000-4000-8000-0000000000d4','14000000-0000-4000-8000-0000000000d4','meeting','TESTI: palautekeskustelu ensiapukoulutuksen jälkeen, asiakas tyytyväinen toteutukseen.',now()-interval '140 days','10000000-0000-4000-8000-000000000001'),

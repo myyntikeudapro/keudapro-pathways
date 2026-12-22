@@ -729,6 +729,13 @@
       "when": 1797949051567,
       "tag": "0103_account_manager_dismissed_proposals",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1797949369268,
+      "tag": "0104_customer_tasks",
+      "breakpoints": true
     }
   ]
 }

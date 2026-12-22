@@ -79,11 +79,13 @@ async function customerSources(db: SupabaseClient, orgId: string): Promise<Sourc
   const leadIds = leads.map((l) => String(l.id));
   const orders = must<Record<string, unknown>[]>(orgOrders).filter((o) => leadIds.includes(String(o.lead_id)));
   const none = { data: [], error: null };
-  const [offersR, tasksR, interR, delivR] = await Promise.all([
+  const [offersR, tasksR, interR, delivR, directR] = await Promise.all([
     leadIds.length ? db.from("crm_offers").select("id,lead_id,title,status,amount,expected_close,created_at").in("lead_id", leadIds).order("created_at", { ascending: false }).limit(60) : none,
     leadIds.length ? db.from("crm_tasks").select("id,lead_id,title,due_at,completed_at").in("lead_id", leadIds).order("due_at", { ascending: false }).limit(40) : none,
     leadIds.length ? db.from("crm_interactions").select("id,lead_id,kind,summary,occurred_at").in("lead_id", leadIds).order("occurred_at", { ascending: false }).limit(25) : none,
     orders.length ? db.from("prod_deliveries").select("id,order_id,title,production_status,archived_at").in("order_id", orders.map((o) => String(o.id))).limit(60) : none,
+    // Tasks directly on the customer (no sales case): title, due day and state only.
+    db.from("crm_customer_tasks").select("id,title,due_at,completed_at").eq("organization_id", orgId).order("due_at", { ascending: false }).limit(40),
   ]);
   const offers = must<Record<string, unknown>[]>(offersR);
   const versions = offers.length ? must<Record<string, unknown>[]>(await db.from("crm_offer_versions").select("offer_id,version_no,content,approved_at").in("offer_id", offers.map((o) => String(o.id))).order("version_no", { ascending: false }).limit(200)) : [];
@@ -99,6 +101,7 @@ async function customerSources(db: SupabaseClient, orgId: string): Promise<Sourc
     add(`Koulutus ${[project(o?.lead_id), clip(d.title, 120)].filter(Boolean).join(" · ")}`, day(o?.starts_on), `tila: ${clip(d.production_status, 30)}${d.archived_at ? " (arkistoitu)" : ""}`); }
   for (const f of must<Record<string, unknown>[]>(frameworks)) add(`Puitesopimus ${clip(f.name, 120)}`, day(f.valid_to), `tila: ${clip(f.status, 20)} | voimassa: ${day(f.valid_from) ?? "?"}–${day(f.valid_to) ?? "?"}`);
   for (const t of must<Record<string, unknown>[]>(tasksR)) add(`Tehtävä ${[project(t.lead_id), clip(t.title, 120)].filter(Boolean).join(" · ")}`, day(t.due_at), t.completed_at ? "valmis" : "avoin");
+  for (const t of must<Record<string, unknown>[]>(directR)) add(`Asiakkuustehtävä (suoraan asiakkaalle) ${clip(t.title, 120)}`, day(t.due_at), t.completed_at ? "valmis" : "avoin");
   for (const i of must<Record<string, unknown>[]>(interR)) add(`Yhteydenpito ${project(i.lead_id)} (${clip(i.kind, 20)})`, day(i.occurred_at), `yhteenveto: ${clip(i.summary, 400)}`);
   for (const p of must<Record<string, unknown>[]>(legacy)) { const ok = (f: string) => Boolean((p.verified as Record<string, unknown> | null)?.[f]);
     add(`Severa-projekti ${clip(p.source_project_no, 20)}`, ok("ended_on") ? day(p.ended_on) : ok("started_on") ? day(p.started_on) : null, `nimi: ${p.contains_person_name ? "(nimi piilotettu, sisältää henkilön nimen)" : clip(p.name, 160)} | tila: ${ok("status") && p.status ? `${clip(p.status, 40)} (vahvistettu)` : "vahvistamatta"} | ajankohta, arvo ja laskutus: ${ok("started_on") || ok("ended_on") ? "osin vahvistettu" : "vahvistamatta"}`); }
