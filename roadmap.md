@@ -299,9 +299,10 @@
 ## Vuoden 2027 käyttöönotto (päätökset 23.12.2026)
 - [x] Päätettävät projektit: 6 tuotu Severa-historiaan (1441, 1491, 1497, 1535, 1537, 1548), mahdolliset samat työt merkitty ristiriidoiksi (1539, 1537, 1497, 1548, 1425); puuttuva vastuuhenkilö = Heikki Kallunki pysyvänä oletuksena
 - [ ] 1492 ja 1502: projektin nimi puuttuu aineistoista, odottaa käyttäjältä nimeä
-- [ ] 1544–1546, 1550–1553 (avoimet tarjoukset): Severa-asiakasnumero puuttuu, odottaa käyttäjän päätöstä nimellä liittämisestä
+- [x] 1544–1546, 1550–1553: seitsemän projektia tuotu yksiselitteisellä nimitäsmäyksellä; lähde merkitty, vastuuhenkilö Heikki Kallunki, tilat vahvistamatta
 - [x] Yhteyshenkilöt: aktiivisten 20 asiakkaan 90 riviä tuotu (81 uutta, 9 liitosta)
-- [ ] Yhteyshenkilöt: 4 tarkistettavaa riviä ja muiden asiakkaiden 225 riviä odottavat käyttäjän päätöstä
+- [x] Yhteyshenkilöt: loput 225 valmista riviä tuotu (217 uutta henkilöä, 8 liitosta); kaikkiaan 315 riviä tuotu, ei virheitä
+- [ ] Yhteyshenkilöiden 9 ristiriitariviä ja 14 asiakasyhteydeltään puuttuvaa riviä odottavat tarkistusta
 - [ ] Kevyt käyttöönottotapa siirtyville projekteille: jätetty tässä vaiheessa tekemättä (käyttäjän päätös)
 - [ ] Netvisor-rajapinta: laskutus Työtilasta Netvisoriin 1.1.2027 alkaen, seuraava työ
 - [ ] Viimeinen täsmäytys (Severan viennit 30.–31.12.) ja julkaisu: lopuksi

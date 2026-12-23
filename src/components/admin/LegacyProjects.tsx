@@ -39,6 +39,7 @@ export function LegacyProjects({ record: r, data, person, onSaved }: { record: C
       <ul className="divide-y border-y">{u.projects.map(p => { const lead = p.lead_id ? r.leads.find(l => l.id === p.lead_id) : null; return <li key={p.id} data-testid={`legacy-project-${p.source_project_no}`} className="flex items-start justify-between gap-3 py-4">
         <div className="min-w-0 space-y-2">
           <p className="break-words font-medium">Severa {p.source_project_no} · {p.name}</p>
+          {sourceText(p, 'customer_match_source') === 'exact_name_user_approved' && <p className="rounded-md border px-3 py-2 text-sm"><strong>Asiakasliitos: hyväksytty nimitäsmäys.</strong> Liitetty täsmälleen samannimiseen Severa-yksikköön käyttäjän luvalla 23.12.2026. Alkuperäinen Severa-asiakasnumero puuttuu.</p>}
           <ProjectConflictNotice no={p.source_project_no} candidates={projectConflictCandidates(p, data.leads)} label={id => customerProjectLabel(data, id)} />
           <div className="flex flex-wrap gap-2"><Badge variant={p.status ? 'secondary' : 'outline'}>{projectStateLabel(p)}</Badge>{p.status && <Badge variant="outline" className="whitespace-normal">{PATH_LABELS[p.path as keyof typeof PATH_LABELS] ?? p.path}</Badge>}{p.contains_person_name && <Badge variant="outline">Sisältää henkilön nimen</Badge>}</div>
           <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
