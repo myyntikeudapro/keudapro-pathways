@@ -1,7 +1,7 @@
 import type { WorkLead } from './projectImport';
 
 // Unresolved pairs from the approved Severa import mapping. These are candidates, not links.
-export const REVIEW_PROJECT_PAIRS: Readonly<Record<string, number>> = { '1539': 2000, '1537': 2003, '1497': 2006 };
+export const REVIEW_PROJECT_PAIRS: Readonly<Record<string, number>> = { '1539': 2000, '1537': 2003, '1497': 2006, '1548': 2002, '1425': 2005 };
 type Source = { source_project_no: string; organization_id: string | null; lead_id?: string | null };
 export function projectConflictCandidates(p: Source, leads: WorkLead[]) {
   if (p.lead_id) return [];

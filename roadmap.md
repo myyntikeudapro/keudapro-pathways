@@ -295,3 +295,13 @@
 - [ ] Omistajan päätökset: nelijaon hyväksyntä, siirtyvän projektin kevyt käyttöönottotapa, yhteyshenkilöiden tuonnin rajaus, 21 päätettävää projektia
 - [ ] Vastuuhenkilöiden tarkistus 63 projektille (tarkistuslista Excelissä) – käyttäjien tehtävä
 - [ ] Viimeinen täsmäytys Severasta juuri ennen käyttöönottoa – odottaa uusia vientejä
+
+## Vuoden 2027 käyttöönotto (päätökset 23.12.2026)
+- [x] Päätettävät projektit: 6 tuotu Severa-historiaan (1441, 1491, 1497, 1535, 1537, 1548), mahdolliset samat työt merkitty ristiriidoiksi (1539, 1537, 1497, 1548, 1425); puuttuva vastuuhenkilö = Heikki Kallunki pysyvänä oletuksena
+- [ ] 1492 ja 1502: projektin nimi puuttuu aineistoista, odottaa käyttäjältä nimeä
+- [ ] 1544–1546, 1550–1553 (avoimet tarjoukset): Severa-asiakasnumero puuttuu, odottaa käyttäjän päätöstä nimellä liittämisestä
+- [x] Yhteyshenkilöt: aktiivisten 20 asiakkaan 90 riviä tuotu (81 uutta, 9 liitosta)
+- [ ] Yhteyshenkilöt: 4 tarkistettavaa riviä ja muiden asiakkaiden 225 riviä odottavat käyttäjän päätöstä
+- [ ] Kevyt käyttöönottotapa siirtyville projekteille: jätetty tässä vaiheessa tekemättä (käyttäjän päätös)
+- [ ] Netvisor-rajapinta: laskutus Työtilasta Netvisoriin 1.1.2027 alkaen, seuraava työ
+- [ ] Viimeinen täsmäytys (Severan viennit 30.–31.12.) ja julkaisu: lopuksi
