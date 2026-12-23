@@ -268,7 +268,7 @@
 - [x] Luonnos hyväksytty sovellukseen; tuonti tehty 22.12.2026 kartoitustiedoston asiakasnumeroilla (tarkistettu rivikohtaisesti): 168 projektia Severa-historiassa (114 asiakasprojektia, 47 avointa koulutusta, 7 sisäistä), 5 projektipohjaa kirjattu "ei tuoda".
 - [ ] Odottaa käyttäjää: ovatko Severan 1537 ja 1497 samoja töitä kuin #2003 ja #2006 (tuomatta); 1539 tuotiin liittämättä, päätös yhteydestä #2000:een auki.
 - [ ] Odottaa käyttäjää: Riihimäen kaupunki (1507, 1402) ja PKMO ry (1288) tarvitsevat asiakkaan rekisteriin ennen projektien tuontia.
-- [ ] Severa-tietojen täydennystyökalu keskeytetty käyttäjän päätöksellä 22.12.2026: ei rakenneta edes testiympäristöön ennen projektikohtaisen laskutusraportin ja toteutuneiden aktiviteettien raportin saamista. Täydennys, varsinainen tuonti ja julkaisu odottavat erillistä hyväksyntää.
+- [ ] Severa-tietojen täydennystyökalu: molemmat odotetut raportit saatu 23.12.2026 (laskut + Netvisorin maksut, valmiit aktiviteetit) ja verrattu vain luku -tilassa; rakentaminen testiympäristöön odottaa käyttäjän lupaa. Puuttuu yhä: aiempien vuosien laskut, vahvistettu päättymistila ja sopimusarvo, 143 projektia (128 ei missään projektiraportissa). Varsinainen täydennys ja julkaisu odottavat erillistä hyväksyntää.
 
 ## Asiakkuusjohtaja (22.12.2026)
 - [x] Vaihe 1: vain luku -kartoitus nykyisistä asiakas-, myynti-, tehtävä-, yhteydenpito- ja tekoälytoiminnoista; mitään ei muutettu
