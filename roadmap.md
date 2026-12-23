@@ -288,3 +288,10 @@
 - [ ] Tuontityökalu (kehitysluonnos, keksitty aineisto), sen jälkeen varsinainen tuonti ja loppuraportti vain erillisellä hyväksynnällä
 
 - [ ] Yhteyshenkilöiden tuontityökalun luonnos valmis (testiympäristö, keksitty aineisto); odottaa päätöksiä: hyväksyntä sovellukseen, kelpaako toisen asiakkaan kautta liitetty henkilö sen asiakkaan tarjouksen yhteyshenkilöksi, varsinainen tuonti ja julkaisu erillisellä luvalla
+## Vuoden 2027 puhtaan käyttöönoton tietoauditointi (23.12.2026, vain luku)
+- [x] Nykytilan tarkastus: tietokanta, tuontierät, Severa-aineistot, luonnokset ja julkaisun tila
+- [x] Projektien nelijako A–D ja päätettävien lista (421 Severa-projektinumeroa), asiakasrekisterin ja taloustietojen laatuarvio
+- [x] Päätösraportti (A–G) ja Excel omistajalle; ei tietokantamuutoksia, tuonteja, poistoja eikä julkaisua
+- [ ] Omistajan päätökset: nelijaon hyväksyntä, siirtyvän projektin kevyt käyttöönottotapa, yhteyshenkilöiden tuonnin rajaus, 21 päätettävää projektia
+- [ ] Vastuuhenkilöiden tarkistus 63 projektille (tarkistuslista Excelissä) – käyttäjien tehtävä
+- [ ] Viimeinen täsmäytys Severasta juuri ennen käyttöönottoa – odottaa uusia vientejä
