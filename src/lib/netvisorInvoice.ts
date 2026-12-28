@@ -48,6 +48,7 @@ export function actionResultText(r: NetvisorActionResult): { ok: boolean; text: 
     case 'exists': return { ok: false, text: 'Tälle erälle on jo tehty siirto. Toista laskua ei lähetetä.' };
     case 'blocked': return { ok: false, text: 'Laskua ei voi siirtää ennen kuin puutteet on korjattu.' };
     case 'released': return { ok: true, text: 'Netvisorissa ei ole laskua tällä viitteellä. Erä vapautettiin uudelleen laskutettavaksi.' };
+    case 'too_early': return { ok: false, text: 'Siirto aloitettiin alle viisi minuuttia sitten ja lähetys voi olla vielä kesken. Yritä vapautusta hetken kuluttua.' };
     case 'invoice_exists': return { ok: false, text: 'Netvisorissa on lasku tällä viitteellä, joten erää ei vapautettu. Käytä Tarkista Netvisorista -toimintoa.' };
     case 'not_in_netvisor': return { ok: false, text: 'Netvisorista ei löytynyt laskua tällä viitteellä. Jos laskua ei ole, vapauta erä uudelleen laskutettavaksi.' };
     case 'not_unique': return { ok: false, text: 'Netvisorissa on useita laskuja samalla viitteellä. Tarkista ne Netvisorissa.' };

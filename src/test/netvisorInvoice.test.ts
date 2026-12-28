@@ -108,5 +108,6 @@ describe('Netvisor invoice sending', () => {
     expect(transferStateText({ state: 'pending', reference: '200004', netvisor_invoice_number: null, last_error: null, environment: 'test' }).tone).toBe('warn');
     expect(actionResultText({ outcome: 'manual_review' }).text).toContain('ei lähetetä uudelleen');
     expect(blockerText('NO_PRODUCT_CODE')).toContain('Tuotekoodi puuttuu');
+    expect(actionResultText({ outcome: 'too_early' }).text).toContain('viisi minuuttia');
   });
 });

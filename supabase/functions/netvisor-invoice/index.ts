@@ -158,7 +158,7 @@ Deno.serve(async (req) => {
         // Freed only when Netvisor itself shows no invoice with this reference.
         if (hits.length) return json({ ...env, outcome: 'invoice_exists', reference: t.reference });
         const r = await finish(t.id, 'released', null, null, 'released after check');
-        return json({ ...env, outcome: r.error ? 'failed' : 'released', reference: t.reference });
+        return json({ ...env, outcome: r.error ? (r.error.message.includes('NETVISOR_RELEASE_TOO_EARLY') ? 'too_early' : 'failed') : 'released', reference: t.reference });
       }
       if (hits.length !== 1) return json({ ...env, outcome: hits.length ? 'not_unique' : 'not_in_netvisor', reference: t.reference });
       const actual = toRead(await netvisorReadRoot(cfg, `getsalesinvoice.nv?netvisorkey=${hits[0].key}`, tx()));
