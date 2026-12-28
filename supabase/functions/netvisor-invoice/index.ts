@@ -1,4 +1,5 @@
-// Netvisor sales invoices for billing installments: preview for staff, transfer and its follow-up for admins only.
+// Netvisor sales invoices for billing installments: preview for staff; transfer, its follow-up and creating a missing
+// customer for admins only. An existing Netvisor customer is never edited.
 // Host and company stay pinned to the ISV test company (see _shared/netvisor). Real installments are sent only while
 // releaseGate.ts is open; the one-off synthetic trial has its own switch below and touches no workspace record.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
@@ -7,7 +8,8 @@ import { z } from 'npm:zod@3.25.76';
 import { NETVISOR_TEST_HOST, NETVISOR_TEST_ORGANISATION_ID, netvisorReadRoot, readNetvisorReadConfig, type NetvisorReadConfig } from '../_shared/netvisor/netvisor.ts';
 import { customerDetail, customerList, invoiceDetail, invoiceList, productList } from '../_shared/netvisor/netvisorReadback.ts';
 import { netvisorTransferAllowed } from '../_shared/netvisor/releaseGate.ts';
-import { postSalesInvoice } from '../_shared/netvisor/netvisorWrite.ts';
+import { postCustomer, postSalesInvoice } from '../_shared/netvisor/netvisorWrite.ts';
+import { buildCustomer, buildCustomerXml, customerFingerprint, customerMismatches } from '../_shared/netvisor/customer.ts';
 import { buildInvoice, buildSalesInvoiceXml, invoiceFingerprint, invoiceMismatches, referenceFor, addDays, vatCentsOf, NETVISOR_PAYMENT_TERM_DAYS, NETVISOR_VAT_RATE, type InvoiceBlocker, type InvoiceDraft, type ReadInvoice } from '../_shared/netvisor/invoice.ts';
 
 /** The owner-approved trial ran on 28.12.2026 (test invoice 4, reference 199995, read back without differences). A new trial needs a new approval. */
@@ -16,8 +18,10 @@ const TRIAL_REFERENCE = referenceFor(19999);
 
 const uuid = z.string().uuid();
 const nvKey = z.string().regex(/^[1-9]\d{0,14}$/);
+const addressKey = z.union([uuid, z.literal('registry')]);
 const Body = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('preview'), installmentId: uuid, customerKey: nvKey.optional() }).strict(),
+  z.object({ action: z.literal('preview'), installmentId: uuid, customerKey: nvKey.optional(), addressKey: addressKey.optional() }).strict(),
+  z.object({ action: z.literal('createCustomer'), installmentId: uuid, addressKey: addressKey.optional(), hash: z.string().regex(/^[0-9a-f]{64}$/) }).strict(),
   z.object({ action: z.literal('transfer'), installmentId: uuid, customerKey: nvKey, hash: z.string().regex(/^[0-9a-f]{64}$/), expectedVersion: z.number().int().min(1) }).strict(),
   z.object({ action: z.literal('reconcile'), transferId: uuid }).strict(),
   z.object({ action: z.literal('release'), transferId: uuid }).strict(),
@@ -37,8 +41,8 @@ async function load(admin: SupabaseClient, userDb: SupabaseClient, installmentId
   if (!inst) return null;
   const { data: order } = await admin.from('crm_orders').select('id,lead_id,organization_id,contact_id,product_id,vat_rate,vat_basis,cancelled_at').eq('id', inst.order_id).maybeSingle();
   if (!order) return null;
-  const [org, contact, product, lines, count, lead, transfer, plan] = await Promise.all([
-    admin.from('crm_organizations').select('id,name,business_id,country_code').eq('id', order.organization_id).maybeSingle(),
+  const [org, contact, product, lines, count, lead, transfer, plan, units, link] = await Promise.all([
+    admin.from('crm_organizations').select('id,name,business_id,country_code,registry_street,registry_postal_code,registry_city').eq('id', order.organization_id).maybeSingle(),
     admin.from('crm_contacts').select('name').eq('id', order.contact_id).maybeSingle(),
     order.product_id ? admin.from('cat_products').select('name,product_code,invoicer').eq('id', order.product_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
     admin.from('crm_order_lines').select('line_no,description,quantity,unit_price,line_type_id').eq('order_id', order.id).order('line_no'),
@@ -47,8 +51,10 @@ async function load(admin: SupabaseClient, userDb: SupabaseClient, installmentId
     admin.from('crm_netvisor_transfers').select('id,state,reference,netvisor_key,netvisor_invoice_number,last_error,created_at,verified_at,environment').eq('installment_id', inst.id).maybeSingle(),
     // The caller's own token: the contract's billing readiness comes from the same function the workspace uses.
     userDb.rpc('crm_read_billing_plan', { p_order_id: order.id }),
+    admin.from('crm_org_units').select('id,name,street,postal_code,city').eq('organization_id', order.organization_id).is('archived_at', null).order('name').order('id').limit(200),
+    admin.from('crm_netvisor_customers').select('id,state,netvisor_key,netvisor_code,last_error,started_at').eq('organization_id', order.organization_id).eq('environment', 'test').eq('organisation_id', NETVISOR_TEST_ORGANISATION_ID).maybeSingle(),
   ]);
-  if (!org.data || org.error || lines.error || lead.error || transfer.error || plan.error || count.error) throw new Error('NETVISOR_SOURCE_READ_FAILED');
+  if (!org.data || org.error || lines.error || lead.error || transfer.error || plan.error || count.error || units.error || link.error) throw new Error('NETVISOR_SOURCE_READ_FAILED');
   const typeIds = [...new Set((lines.data ?? []).map(l => l.line_type_id).filter(Boolean))];
   const types = typeIds.length ? (await admin.from('crm_billing_line_types').select('id,netvisor_product_code').in('id', typeIds)).data ?? [] : [];
   const p = plan.data as { plan: { version: number } | null; stale: boolean; cancelled: boolean; today: string };
@@ -58,22 +64,27 @@ async function load(admin: SupabaseClient, userDb: SupabaseClient, installmentId
     projectNumber: lead.data?.project_number ?? null, personal: !!lead.data?.mt_personal,
     plan: { exists: !!p.plan, stale: p.stale, cancelled: p.cancelled, today: p.today },
   });
-  return { ...built, version: p.plan?.version ?? 0, transfer: transfer.data };
+  return { ...built, version: p.plan?.version ?? 0, transfer: transfer.data, customerSource: { organization: org.data, units: units.data ?? [] }, link: link.data };
 }
 
 type Candidate = { key: string; code: string; name: string };
 /** Read-only Netvisor checks: the customer by exact business ID and every product code. */
+async function findCustomers(cfg: NetvisorReadConfig, businessId: string) {
+  const out: Candidate[] = [];
+  for (const h of customerList(await netvisorReadRoot(cfg, `customerlist.nv?keyword=${businessId}`, tx())).slice(0, 15)) {
+    if (!/^[1-9]\d{0,14}$/.test(h.key)) continue;
+    const d = customerDetail(await netvisorReadRoot(cfg, `getcustomer.nv?id=${h.key}`, tx()));
+    if (d.key === h.key && normId(d.businessId) === normId(businessId)) out.push({ key: d.key, code: d.code, name: d.name });
+  }
+  return out;
+}
+/** `chosen` is the admin's pick, or the customer this workspace created earlier. */
 async function netvisorChecks(cfg: NetvisorReadConfig, invoice: InvoiceDraft, blockers: InvoiceBlocker[], chosen?: string) {
   let candidates: Candidate[] = []; const missingProducts: string[] = [];
   if (!invoice.customer.businessId) return { candidates, missingProducts };
   try {
-    const hits = customerList(await netvisorReadRoot(cfg, `customerlist.nv?keyword=${invoice.customer.businessId}`, tx())).slice(0, 15);
-    for (const h of hits) {
-      if (!/^[1-9]\d{0,14}$/.test(h.key)) continue;
-      const d = customerDetail(await netvisorReadRoot(cfg, `getcustomer.nv?id=${h.key}`, tx()));
-      if (d.key === h.key && normId(d.businessId) === normId(invoice.customer.businessId)) candidates.push({ key: d.key, code: d.code, name: d.name });
-    }
-    const pick = chosen ? candidates.find(c => c.key === chosen) : candidates.length === 1 ? candidates[0] : undefined;
+    candidates = await findCustomers(cfg, invoice.customer.businessId);
+    const pick = chosen && candidates.some(c => c.key === chosen) ? candidates.find(c => c.key === chosen) : candidates.length === 1 ? candidates[0] : undefined;
     if (!candidates.length) blockers.push('NETVISOR_CUSTOMER_NOT_FOUND');
     else if (!pick) blockers.push('NETVISOR_CUSTOMER_CHOOSE');
     else invoice.customer = { ...invoice.customer, netvisorKey: pick.key, netvisorCode: pick.code, netvisorName: pick.name };
@@ -111,15 +122,62 @@ Deno.serve(async (req) => {
     admin.rpc('crm_netvisor_finish', { p_transfer: id, p_actor: userId, p_outcome: outcome, p_key: key, p_number: number, p_error: error });
 
   try {
+    if (body.action === 'createCustomer') {
+      const src = await load(admin, userDb, body.installmentId);
+      if (!src) return json({ ...env, error: 'NETVISOR_INSTALLMENT_NOT_FOUND' }, 404);
+      if (src.transfer || src.blockers.includes('PERSONAL_CASE')) return json({ ...env, outcome: 'blocked' });
+      const c = buildCustomer(src.customerSource, body.addressKey);
+      if (c.blockers.length) return json({ ...env, outcome: 'blocked', customerBlockers: c.blockers });
+      if (await sha256(customerFingerprint(c.draft)) !== body.hash) return json({ ...env, outcome: 'changed' });
+      if (!env.transferOpen) return json({ ...env, outcome: 'closed' });
+      if (!cfg) return json({ ...env, outcome: 'unavailable' });
+      const done = (id: string, outcome: string, key: string | null, code: string | null, error: string | null) =>
+        admin.rpc('crm_netvisor_customer_finish', { p_id: id, p_actor: userId, p_outcome: outcome, p_key: key, p_code: code, p_error: error });
+      // Never a second card for the same business ID: an existing customer is used as it is.
+      const found = await findCustomers(cfg, c.draft.businessId!);
+      if (found.length) {
+        if (found.length === 1 && src.link?.state === 'pending') await done(src.link.id, 'verified', found[0].key, found[0].code, null);
+        return json({ ...env, outcome: 'customer_exists' });
+      }
+      const begun = await admin.rpc('crm_netvisor_customer_begin', { p_organization: c.draft.organizationId, p_actor: userId, p_snapshot: c.draft, p_hash: body.hash, p_environment: env.environment, p_organisation: env.organisation });
+      if (begun.error) { const m = begun.error.message.match(/NETVISOR_[A-Z_]+/)?.[0] ?? ''; return json({ ...env, outcome: m === 'NETVISOR_CUSTOMER_IN_PROGRESS' ? 'customer_in_progress' : m === 'NETVISOR_CUSTOMER_EXISTS' ? 'customer_exists' : 'failed' }); }
+      const id = begun.data as string;
+      // From here the pending row exists: an unrecorded or unclear outcome keeps blocking a second creation for five minutes.
+      let outcome = 'uncertain'; let key: string | null = null; let code: string | null = null; let error: string | null = 'NETVISOR_NO_RESPONSE'; let mismatches: string[] = [];
+      try {
+        const sent = await postCustomer(cfg, buildCustomerXml(c.draft), id);
+        if (sent.kind === 'rejected') { outcome = 'rejected'; error = sent.error; }
+        else if (sent.kind === 'uncertain') { error = sent.error; }
+        else {
+          key = sent.key; outcome = 'verified'; error = 'NETVISOR_READBACK_FAILED';
+          const d = customerDetail(await netvisorReadRoot(cfg, `getcustomer.nv?id=${key}`, tx()));
+          code = d.code || null;
+          mismatches = d.key === key ? customerMismatches(d, c.draft) : ['tunniste'];
+          error = mismatches.length ? `NETVISOR_READBACK_MISMATCH: ${mismatches.join(', ')}` : null;
+        }
+      } catch { /* a created customer stays recorded with its read-back note; otherwise the row stays pending */ }
+      const saved = await done(id, outcome, key, code, error);
+      if (saved.error) { console.error('netvisor-invoice: customer outcome not recorded'); return json({ ...env, outcome: 'customer_uncertain' }); }
+      return json({ ...env, outcome: outcome === 'verified' ? (error ? 'customer_check' : 'customer_created') : outcome === 'rejected' ? 'customer_rejected' : 'customer_uncertain', customerCode: code, error: outcome === 'rejected' ? error : null, mismatches });
+    }
+
     if (body.action === 'preview' || body.action === 'transfer') {
       const src = await load(admin, userDb, body.installmentId);
       if (!src) return json({ ...env, error: 'NETVISOR_INSTALLMENT_NOT_FOUND' }, 404);
       const { invoice, blockers } = src;
       const hardLocal = blockers.some(b => ['PERSONAL_CASE', 'NO_BUSINESS_ID'].includes(b));
       const checks = src.transfer || hardLocal ? { candidates: [] as Candidate[], missingProducts: [] as string[] }
-        : cfg ? await netvisorChecks(cfg, invoice, blockers, body.customerKey) : (blockers.push('NETVISOR_UNAVAILABLE'), { candidates: [], missingProducts: [] });
+        : cfg ? await netvisorChecks(cfg, invoice, blockers, body.customerKey ?? (src.link?.state === 'verified' ? src.link.netvisor_key ?? undefined : undefined)) : (blockers.push('NETVISOR_UNAVAILABLE'), { candidates: [], missingProducts: [] });
       const hash = await sha256(invoiceFingerprint(invoice));
-      if (body.action === 'preview') return json({ ...env, invoice, blockers, hash, version: src.version, candidates: checks.candidates, missingProducts: checks.missingProducts, transfer: src.transfer });
+      if (body.action === 'preview') {
+        // Offered only when Netvisor answered and has no customer with this business ID.
+        let customerCreate = null;
+        if (blockers.includes('NETVISOR_CUSTOMER_NOT_FOUND')) {
+          const c = buildCustomer(src.customerSource, body.addressKey);
+          customerCreate = { draft: c.draft, blockers: c.blockers, addresses: c.addresses, hash: await sha256(customerFingerprint(c.draft)), pending: src.link?.state === 'pending' };
+        }
+        return json({ ...env, invoice, blockers, hash, version: src.version, candidates: checks.candidates, missingProducts: checks.missingProducts, transfer: src.transfer, customerCreate });
+      }
 
       if (src.transfer) return json({ ...env, outcome: 'exists', transfer: src.transfer });
       if (!env.transferOpen) return json({ ...env, outcome: 'closed' });

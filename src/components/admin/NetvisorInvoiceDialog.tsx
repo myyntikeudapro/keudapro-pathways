@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, CircleAlert, Loader2, Send } from 'lucide-react';
+import { CheckCircle2, CircleAlert, Loader2, Send, UserPlus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { StepButton } from './StepButton';
 import { projectNo } from '@/lib/crm';
-import { TRANSFER_CLOSED_TEXT, actionResultText, blockerText, cents, transferStateText, type NetvisorActionResult, type NetvisorPreview } from '@/lib/netvisorInvoice';
+import { TRANSFER_CLOSED_TEXT, actionResultText, blockerText, cents, customerBlockerText, transferStateText, type NetvisorActionResult, type NetvisorPreview } from '@/lib/netvisorInvoice';
 
 const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('fi-FI');
 async function call<T>(body: Record<string, unknown>): Promise<T> {
@@ -19,16 +19,18 @@ async function call<T>(body: Record<string, unknown>): Promise<T> {
 export function NetvisorInvoiceDialog({ installmentId, onClose }: { installmentId: string | null; onClose: () => void }) {
   const qc = useQueryClient();
   const [customerKey, setCustomerKey] = useState('');
+  const [addressKey, setAddressKey] = useState('');
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
-  const preview = useQuery({ queryKey: ['netvisor_invoice', installmentId, customerKey], enabled: !!installmentId, staleTime: 0, gcTime: 0, retry: false,
-    queryFn: () => call<NetvisorPreview>({ action: 'preview', installmentId, ...(customerKey ? { customerKey } : {}) }) });
+  const preview = useQuery({ queryKey: ['netvisor_invoice', installmentId, customerKey, addressKey], enabled: !!installmentId, staleTime: 0, gcTime: 0, retry: false,
+    queryFn: () => call<NetvisorPreview>({ action: 'preview', installmentId, ...(customerKey ? { customerKey } : {}), ...(addressKey ? { addressKey } : {}) }) });
   const refresh = () => Promise.all(['production_data', 'customer_register', 'billing_plan', 'flow_board', 'netvisor_transfers', 'netvisor_invoice'].map(k => qc.invalidateQueries({ queryKey: [k] })));
   const act = useMutation({
     mutationFn: (body: Record<string, unknown>) => call<NetvisorActionResult>(body),
     onSuccess: async (r) => { setResult(actionResultText(r)); await refresh(); },
     onError: () => setResult({ ok: false, text: 'Toimintoa ei voitu käynnistää. Yritä uudelleen.' }),
   });
-  const close = () => { if (act.isPending) return; setResult(null); setCustomerKey(''); onClose(); };
+  const close = () => { if (act.isPending) return; setResult(null); setCustomerKey(''); setAddressKey(''); onClose(); };
+  const cc = preview.data?.transfer ? null : preview.data?.customerCreate;
   const p = preview.data; const i = p?.invoice; const t = p?.transfer;
   const gaps = p ? [...p.blockers.map(b => blockerText(b, p)), ...(p.transferOpen ? [] : [TRANSFER_CLOSED_TEXT])] : [];
   return <Dialog open={!!installmentId} onOpenChange={o => { if (!o) close(); }}>
@@ -50,6 +52,16 @@ export function NetvisorInvoiceDialog({ installmentId, onClose }: { installmentI
             <dt className="text-muted-foreground">Viitteemme</dt><dd>{i.ourReference || '–'}</dd><dt className="text-muted-foreground">Viitteenne</dt><dd className="break-words">{i.yourReference || '–'}</dd>
             <dt className="text-muted-foreground">Viitenumero</dt><dd>{t?.reference ?? 'annetaan siirrossa'}</dd></dl>
         </div>
+        {cc && <section aria-labelledby="nv-new-customer" className="space-y-2 rounded-lg border border-l-4 border-l-keuda-blue bg-ws-tint p-3">
+          <h3 id="nv-new-customer" className="font-semibold text-keuda-blue">Asiakasta ei ole vielä Netvisorissa</h3>
+          <p className="text-muted-foreground">Asiakas perustetaan Netvisoriin näillä asiakaskortin tiedoilla ennen laskun siirtoa. Asiakasnumeron antaa Netvisor. Verkkolaskuosoite ja muut laskutusasetukset lisätään asiakkaalle Netvisorissa.</p>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1"><dt className="text-muted-foreground">Nimi</dt><dd className="break-words">{cc.draft.name || 'puuttuu'}</dd><dt className="text-muted-foreground">Y-tunnus</dt><dd>{cc.draft.businessId ?? 'puuttuu'}</dd>
+            <dt className="text-muted-foreground">Laskutusosoite</dt><dd className="break-words">{cc.draft.street ? `${cc.draft.street}, ${cc.draft.postalCode} ${cc.draft.city}` : 'puuttuu'}</dd></dl>
+          {cc.addresses.length > 1 && <div><label htmlFor="nv-address" className="text-xs text-muted-foreground">Laskutusosoite</label><select id="nv-address" className="mt-1 h-10 w-full rounded-md border border-input bg-background px-2" value={addressKey} onChange={e => { setResult(null); setAddressKey(e.target.value); }}><option value="">Valitse osoite</option>{cc.addresses.map(a => <option key={a.key} value={a.key}>{a.label}: {a.street}, {a.postalCode} {a.city}</option>)}</select></div>}
+          {cc.pending && <p role="status" className="text-destructive">Aiempi perustaminen jäi kesken. Uusi yritys tarkistaa ensin Netvisorista, syntyikö asiakas.</p>}
+          {p.isAdmin ? <div className="flex flex-wrap gap-2"><StepButton variant="outline" busy={act.isPending || preview.isFetching} missing={[...cc.blockers.map(customerBlockerText), ...(p.transferOpen ? [] : [TRANSFER_CLOSED_TEXT])]} onRun={() => act.mutate({ action: 'createCustomer', installmentId, hash: cc.hash, ...(addressKey ? { addressKey } : {}) })}><UserPlus className="mr-2 h-4 w-4" />Perusta asiakas Netvisoriin</StepButton></div>
+            : <p className="text-xs text-muted-foreground">Asiakkaan perustaa pääkäyttäjä.</p>}
+        </section>}
         <div className="overflow-x-auto"><table className="w-full min-w-[32rem] text-left"><thead><tr className="border-b text-xs text-muted-foreground"><th className="py-2 pr-2">Tuotekoodi</th><th className="pr-2">Kuvaus</th><th className="pr-2 text-right">Määrä</th><th className="pr-2 text-right">À (alv 0 %)</th><th className="text-right">Yhteensä (alv 0 %)</th></tr></thead>
           <tbody>{i.lines.map((l, n) => <tr key={n} className="border-b align-top"><td className="py-2 pr-2">{l.productCode ?? <span className="text-destructive">puuttuu</span>}</td><td className="break-words pr-2">{l.description}</td><td className="pr-2 text-right tabular-nums">{l.quantity.toLocaleString('fi-FI')}</td><td className="whitespace-nowrap pr-2 text-right tabular-nums">{Number.isFinite(l.unitNetCents) ? cents(l.unitNetCents) : '–'}</td><td className="whitespace-nowrap text-right tabular-nums">{Number.isFinite(l.netCents) ? cents(l.netCents) : '–'}</td></tr>)}</tbody></table></div>
         <dl className="ml-auto grid w-fit grid-cols-[auto_auto] gap-x-6 gap-y-1 text-right tabular-nums"><dt className="text-muted-foreground">Veroton</dt><dd>{cents(i.netCents)}</dd><dt className="text-muted-foreground">ALV {i.vatRate.toLocaleString('fi-FI')} %</dt><dd>{cents(i.vatCents)}</dd><dt className="font-semibold">Yhteensä</dt><dd className="font-semibold">{cents(i.grossCents)}</dd></dl>

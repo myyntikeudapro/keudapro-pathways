@@ -312,4 +312,7 @@
 - [x] Laskun esikatselu ja siirto työtilassa (Tuotanto → Laskutus ja sopimuslaskutuksen erät)
 - [x] Yksi keksitty koelasku Netvisorin testiyritykseen ja takaisinluku: testilasku 4, viite 199995, ei eroja (28.12.2026)
 - [ ] Oikeiden laskutuserien siirto: odottaa oikean laskutusyrityksen tunnuksia, vahvistettua tuotekoodilistaa ja omistajan erillistä lupaa
-- [ ] Asiakkaan perustaminen Netvisoriin työtilasta ja projektin seurantakohde laskulle: odottaa omistajan päätöstä
+- [x] Puuttuvan asiakkaan perustaminen Netvisoriin laskun esikatselusta (Y-tunnushaku ensin, pääkäyttäjä hyväksyy, ei kaksoisperustamista); kirjoitus suljettu samalla portilla kuin laskut (28.12.2026)
+- [ ] Koeasiakkaan perustaminen testiyritykseen ja takaisinluku: omistaja vastasi "Ei vielä" 28.12.2026, vaatii erillisen luvan
+- [ ] Verkkolaskuosoitteen ja -operaattorin tallennus asiakaskortille ja siirto Netvisoriin: odottaa omistajan päätöstä
+- [ ] Projektin seurantakohde laskulle: odottaa omistajan päätöstä

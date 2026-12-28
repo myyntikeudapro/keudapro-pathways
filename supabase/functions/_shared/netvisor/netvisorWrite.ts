@@ -1,16 +1,21 @@
-// The only write request to Netvisor in this project: one sales invoice to the pinned test host and test company.
-// Callers must hold either the release gate (real installments) or the owner's one-off trial approval.
+// The only write requests to Netvisor in this project: add one sales invoice, or add one missing customer, to the
+// pinned test host and test company. Nothing is ever edited or deleted there.
+// Callers must hold either the release gate (real installments and their customers) or the owner's one-off trial approval.
 import { hmacHex, NETVISOR_TEST_HOST, NETVISOR_TEST_ORGANISATION_ID, type NetvisorReadConfig } from './netvisor.ts';
 
 export type PostResult =
   | { kind: 'created'; key: string }
-  /** Netvisor answered and refused: nothing was created, so a corrected invoice may be sent. */
+  /** Netvisor answered and refused: nothing was created, so a corrected request may be sent. */
   | { kind: 'rejected'; error: string }
-  /** No usable answer: the invoice may or may not exist. Never send again without checking Netvisor. */
+  /** No usable answer: the record may or may not exist. Never send again without checking Netvisor. */
   | { kind: 'uncertain'; error: string };
 
-export async function postSalesInvoice(cfg: NetvisorReadConfig, xml: string, transactionId: string): Promise<PostResult> {
-  const url = `https://${NETVISOR_TEST_HOST}/salesinvoice.nv?method=add`;
+export const postSalesInvoice = (cfg: NetvisorReadConfig, xml: string, transactionId: string) => postAdd(cfg, 'salesinvoice.nv', xml, transactionId);
+/** Creates a customer. Call only after an exact business ID lookup found none and the pending row is written. */
+export const postCustomer = (cfg: NetvisorReadConfig, xml: string, transactionId: string) => postAdd(cfg, 'customer.nv', xml, transactionId);
+
+async function postAdd(cfg: NetvisorReadConfig, resource: 'salesinvoice.nv' | 'customer.nv', xml: string, transactionId: string): Promise<PostResult> {
+  const url = `https://${NETVISOR_TEST_HOST}/${resource}?method=add`;
   const timestamp = new Date().toISOString().replace('T', ' ').replace('Z', '').slice(0, 23);
   const timestampUnix = String(Math.floor(Date.now() / 1000));
   const org = NETVISOR_TEST_ORGANISATION_ID;

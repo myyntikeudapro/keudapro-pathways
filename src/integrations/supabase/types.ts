@@ -2094,6 +2094,66 @@ export type Database = {
           },
         ]
       }
+      crm_netvisor_customers: {
+        Row: {
+          created_at: string
+          created_by: string
+          environment: string
+          id: string
+          last_error: string | null
+          netvisor_code: string | null
+          netvisor_key: string | null
+          organisation_id: string
+          organization_id: string
+          payload_hash: string
+          snapshot: NonNullable<Json>
+          started_at: string
+          state: string
+          verified_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          environment: string
+          id?: string
+          last_error?: string | null
+          netvisor_code?: string | null
+          netvisor_key?: string | null
+          organisation_id: string
+          organization_id: string
+          payload_hash: string
+          snapshot: NonNullable<Json>
+          started_at?: string
+          state?: string
+          verified_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          environment?: string
+          id?: string
+          last_error?: string | null
+          netvisor_code?: string | null
+          netvisor_key?: string | null
+          organisation_id?: string
+          organization_id?: string
+          payload_hash?: string
+          snapshot?: NonNullable<Json>
+          started_at?: string
+          state?: string
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_netvisor_customers_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "crm_organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crm_netvisor_transfers: {
         Row: {
           checked_at: string | null
@@ -6587,6 +6647,28 @@ export type Database = {
           p_snapshot: Json
         }
         Returns: Json
+      }
+      crm_netvisor_customer_begin: {
+        Args: {
+          p_actor: string
+          p_environment: string
+          p_hash: string
+          p_organisation: string
+          p_organization: string
+          p_snapshot: Json
+        }
+        Returns: string
+      }
+      crm_netvisor_customer_finish: {
+        Args: {
+          p_actor: string
+          p_code: string
+          p_error: string
+          p_id: string
+          p_key: string
+          p_outcome: string
+        }
+        Returns: string
       }
       crm_netvisor_finish: {
         Args: {
