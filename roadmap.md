@@ -237,6 +237,7 @@
 ## Tuotteiden luonti pysäytetty (21.12.2026)
 - [x] Tietokanta hylkää uudet tuotteet ja uudet numerot kaikista kohdista (lisäys, CSV, kopio, tarjouksen aihio, Äly-ohjelmien aloitusryhmä); näkymien lisäystoiminnot pois käytöstä
 - [ ] Odottaa käyttäjältä: vahvistettu täsmäytyslista. Sen jälkeen tuonti olemassa olevilla Severa-koodeilla, enintään kuusi uutta numeroa, väliaikaisten numeroiden korvaus ja pysäytyksen purku
+- [ ] Odottaa käyttäjältä: kohdistusehdotuksen 28.12.2026 vahvistus (Tiedostot: Tuotekoodien_kohdistusehdotus_2026-12-28.xlsx); koodeja ei kirjata ennen sitä
 
 ## Asiakasrekisterin tuonti Severasta (21.12.2026)
 - [x] Vaihe A: aineistot ja nykyinen rekisteri tarkistettu, yhteenveto ja suositus annettu; mitään ei tuotu eikä muutettu
