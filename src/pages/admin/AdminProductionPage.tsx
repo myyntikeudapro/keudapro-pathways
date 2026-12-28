@@ -24,6 +24,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import NetvisorConnectionCheck from '@/components/admin/NetvisorConnectionCheck';
+import { BillingReadyList } from '@/components/admin/BillingReadyList';
 import { useProductionData } from '@/hooks/useProductionData';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -149,8 +150,8 @@ function StaffView({ userId }: { userId: string }) {
       <WorkList data={data} now={now} mineId={mine ? userId : undefined} team={team.data ?? []} email={email} open={openD} fixedView="aikajana" />
     </>}
     {osio === 'laskutus' && <>
-      <p className="text-sm text-muted-foreground">Sopimuksen mukaan laskutuspäivään tulleet avoimet erät. Maksutila merkitään käsin; laskuja ei lähetetä tästä työtilasta.</p>
-      {queueList(productionQueue(queueData, 'billingReady', now, mine ? userId : undefined), PRODUCTION_QUEUES.billingReady)}
+      <p className="text-sm text-muted-foreground">Sopimuksen mukaan laskutuspäivään tulleet avoimet erät. Netvisor-lasku näyttää erän laskun esikatselun; maksutila merkitään muuten käsin.</p>
+      <BillingReadyList rows={productionQueue(queueData, 'billingReady', now, mine ? userId : undefined)} label={PRODUCTION_QUEUES.billingReady} project={queueProject} ownerName={email} owner={id => <WorkspacePerson person={team.data?.find(m => m.id === id)} name={email(id)} size="xs" />} />
       {isAdmin && <NetvisorConnectionCheck />}
     </>}
   </>;

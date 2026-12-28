@@ -309,6 +309,7 @@
 
 ## Netvisor-laskujen siirto (28.12.2026)
 - [x] Siirtokirjanpito: yksi siirto laskutuserää kohden, viitenumerot, kaksoislähetyksen esto, takaisinluku
-- [ ] Laskun esikatselu ja siirto työtilassa (Tuotanto → Laskutus ja sopimuslaskutuksen erät)
-- [ ] Yksi keksitty koelasku Netvisorin testiyritykseen ja takaisinluku (omistajan lupa 28.12.2026)
+- [x] Laskun esikatselu ja siirto työtilassa (Tuotanto → Laskutus ja sopimuslaskutuksen erät)
+- [x] Yksi keksitty koelasku Netvisorin testiyritykseen ja takaisinluku: testilasku 4, viite 199995, ei eroja (28.12.2026)
 - [ ] Oikeiden laskutuserien siirto: odottaa oikean laskutusyrityksen tunnuksia, vahvistettua tuotekoodilistaa ja omistajan erillistä lupaa
+- [ ] Asiakkaan perustaminen Netvisoriin työtilasta ja projektin seurantakohde laskulle: odottaa omistajan päätöstä

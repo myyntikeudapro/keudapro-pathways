@@ -51,6 +51,7 @@ export function billingError(error: unknown): string {
   if (message.includes('BILLING_CHANGED')) return 'Toinen käyttäjä muutti tietoja. Lataa tallennettu suunnitelma ja tarkista valinta.';
   if (message.includes('OP_KEY_REUSED')) return 'Tallennustunnus on jo käytetty eri valintaan.';
   if (message.includes('BILLING_ALREADY_MARKED')) return 'Laskutuseriin on jo tehty käsin merkintöjä. Suunnitelmaa ei korvattu.';
+  if (message.includes('crm_netvisor_transfers')) return 'Erällä on Netvisor-siirto tehtynä tai kesken. Suunnitelmaa ei voi korvata.';
   if (message.includes('BILLING_NOT_DUE')) return 'Erä ei ole sopimuksen mukaan laskutusvalmis tai sopimus on muuttunut.';
   return 'Tallennus ei onnistunut. Tarkista summat, päivät ja käyttöoikeus.';
 }

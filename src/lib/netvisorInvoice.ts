@@ -1,0 +1,59 @@
+// Plain-language texts for the Netvisor invoice preview and transfer (netvisor-invoice function).
+import type { InvoiceBlocker, InvoiceDraft } from '../../supabase/functions/_shared/netvisor/invoice';
+
+export type NetvisorTransferRow = { id: string; state: 'pending' | 'verified' | 'manual_review'; reference: string; netvisor_key: string | null; netvisor_invoice_number: string | null; last_error: string | null; created_at: string; verified_at: string | null; environment: string };
+export type NetvisorPreview = {
+  invoice: InvoiceDraft; blockers: InvoiceBlocker[]; hash: string; version: number; transferOpen: boolean; isAdmin: boolean; environment: string; organisation: string;
+  candidates: { key: string; code: string; name: string }[]; missingProducts: string[]; transfer: NetvisorTransferRow | null; error?: string;
+};
+export type NetvisorActionResult = { outcome?: string; reference?: string; invoiceNumber?: string | null; error?: string | null; mismatches?: string[]; blockers?: InvoiceBlocker[] };
+
+export const TRANSFER_CLOSED_TEXT = 'Oikeiden laskujen siirto on vielä suljettu. Se avataan, kun oikean laskutusyrityksen Netvisor-tunnukset ja vahvistetut tuotekoodit ovat käytössä.';
+
+export function blockerText(b: InvoiceBlocker, p?: Pick<NetvisorPreview, 'missingProducts' | 'invoice'>): string {
+  switch (b) {
+    case 'PERSONAL_CASE': return 'Henkilökohtaista muutosturva-asiaa ei laskuteta työtilasta.';
+    case 'NO_PROJECT_NUMBER': return 'Projektinumero puuttuu. Lasku tarvitsee projektinumeron.';
+    case 'NO_BUSINESS_ID': return 'Asiakkaalta puuttuu suomalainen Y-tunnus. Lisää se asiakaskortille.';
+    case 'VAT_NOT_STANDARD': return 'Tilauksen ALV-käsittely ei ole yleinen 25,5 %. Tee tämä lasku Netvisorissa käsin.';
+    case 'KEUDA_INVOICES': return 'Tuotteen laskuttaa Keuda kuntayhtymä, ei KeudaPRO.';
+    case 'NO_PRODUCT_CODE': return 'Tuotekoodi puuttuu. Liitä tilaus tuotteeseen, jolla on tuotekoodi, tai anna laskurivityypille Netvisor-koodi.';
+    case 'INVALID_LINE': return 'Laskurivin määrä tai hinta ei ole kelvollinen senttitarkka summa.';
+    case 'ALREADY_INVOICED': return 'Erä on jo merkitty laskutetuksi tai maksetuksi.';
+    case 'ORDER_CANCELLED': return 'Tilaus tai koulutus on peruttu.';
+    case 'PLAN_CHANGED': return 'Sopimus tai laskutussuunnitelma on muuttunut. Vahvista suunnitelma uudelleen.';
+    case 'NOT_YET_DUE': return 'Erän laskutuspäivä ei ole vielä tullut.';
+    case 'NO_PLAN': return 'Laskutussuunnitelmaa ei ole vahvistettu.';
+    case 'NETVISOR_UNAVAILABLE': return 'Netvisoriin ei saatu yhteyttä, joten asiakasta ja tuotteita ei voitu tarkistaa. Yritä hetken kuluttua uudelleen.';
+    case 'NETVISOR_CUSTOMER_NOT_FOUND': return `Netvisorista ei löydy asiakasta Y-tunnuksella ${p?.invoice.customer.businessId ?? ''}. Perusta asiakas Netvisoriin tai tarkista Y-tunnus.`;
+    case 'NETVISOR_CUSTOMER_CHOOSE': return 'Netvisorissa on samalla Y-tunnuksella useita asiakkaita. Valitse laskutettava asiakas.';
+    case 'NETVISOR_PRODUCT_NOT_FOUND': return `Netvisorista ei löydy tuotetta koodilla ${p?.missingProducts.join(', ') ?? ''}.`;
+  }
+}
+
+export function transferStateText(t: Pick<NetvisorTransferRow, 'state' | 'reference' | 'netvisor_invoice_number' | 'last_error' | 'environment'>): { tone: 'ok' | 'warn'; text: string } {
+  const where = t.environment === 'test' ? 'Netvisorin testiyritykseen' : 'Netvisoriin';
+  if (t.state === 'verified') return { tone: 'ok', text: `Siirretty ${where}${t.netvisor_invoice_number ? ` · lasku ${t.netvisor_invoice_number}` : ''} · viite ${t.reference}` };
+  if (t.state === 'pending') return { tone: 'warn', text: `Siirto on kesken tai katkennut (viite ${t.reference}). Uutta laskua ei lähetetä ennen tarkistusta.` };
+  return { tone: 'warn', text: `Siirto pitää tarkistaa (viite ${t.reference})${t.last_error?.includes('MISMATCH') ? `: Netvisorin lasku poikkeaa lähetetystä (${t.last_error.split(': ')[1] ?? ''})` : ''}. Uutta laskua ei lähetetä ennen tarkistusta.` };
+}
+
+export function actionResultText(r: NetvisorActionResult): { ok: boolean; text: string } {
+  switch (r.outcome) {
+    case 'verified': return { ok: true, text: `Lasku on Netvisorissa lähettämättömänä${r.invoiceNumber ? ` (lasku ${r.invoiceNumber})` : ''} ja vastaa lähetettyä. Erä merkittiin laskutetuksi.` };
+    case 'rejected': return { ok: false, text: `Netvisor hylkäsi laskun, eikä mitään syntynyt${r.error ? `: ${r.error}` : ''}. Korjaa tieto ja yritä uudelleen.` };
+    case 'manual_review': return { ok: false, text: 'Siirron tulos jäi epäselväksi. Laskua ei lähetetä uudelleen ennen kuin tilanne on tarkistettu Netvisorista.' };
+    case 'closed': return { ok: false, text: TRANSFER_CLOSED_TEXT };
+    case 'changed': return { ok: false, text: 'Laskun tiedot muuttuivat esikatselun jälkeen. Tarkista esikatselu uudelleen.' };
+    case 'exists': return { ok: false, text: 'Tälle erälle on jo tehty siirto. Toista laskua ei lähetetä.' };
+    case 'blocked': return { ok: false, text: 'Laskua ei voi siirtää ennen kuin puutteet on korjattu.' };
+    case 'released': return { ok: true, text: 'Netvisorissa ei ole laskua tällä viitteellä. Erä vapautettiin uudelleen laskutettavaksi.' };
+    case 'invoice_exists': return { ok: false, text: 'Netvisorissa on lasku tällä viitteellä, joten erää ei vapautettu. Käytä Tarkista Netvisorista -toimintoa.' };
+    case 'not_in_netvisor': return { ok: false, text: 'Netvisorista ei löytynyt laskua tällä viitteellä. Jos laskua ei ole, vapauta erä uudelleen laskutettavaksi.' };
+    case 'not_unique': return { ok: false, text: 'Netvisorissa on useita laskuja samalla viitteellä. Tarkista ne Netvisorissa.' };
+    case 'mismatch': return { ok: false, text: `Netvisorin lasku poikkeaa lähetetystä: ${r.mismatches?.join(', ') ?? ''}. Korjaa lasku Netvisorissa ja tarkista uudelleen.` };
+    case 'unavailable': return { ok: false, text: 'Netvisor-tunnuksia ei ole tallennettu.' };
+    default: return { ok: false, text: 'Toiminto ei onnistunut. Yritä hetken kuluttua uudelleen.' };
+  }
+}
+export const cents = (c: number) => new Intl.NumberFormat('fi-FI', { style: 'currency', currency: 'EUR' }).format(c / 100);

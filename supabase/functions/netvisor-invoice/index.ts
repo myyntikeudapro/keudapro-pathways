@@ -10,10 +10,9 @@ import { netvisorTransferAllowed } from '../_shared/netvisor/releaseGate.ts';
 import { postSalesInvoice } from '../_shared/netvisor/netvisorWrite.ts';
 import { buildInvoice, buildSalesInvoiceXml, invoiceFingerprint, invoiceMismatches, referenceFor, addDays, vatCentsOf, NETVISOR_PAYMENT_TERM_DAYS, NETVISOR_VAT_RATE, type InvoiceBlocker, type InvoiceDraft, type ReadInvoice } from '../_shared/netvisor/invoice.ts';
 
-/** Owner approval 28.12.2026: one synthetic TESTI invoice to the test company, read back. Close again after it has run. */
-const TRIAL_OPEN = true;
+/** The owner-approved trial ran on 28.12.2026 (test invoice 4, reference 199995, read back without differences). A new trial needs a new approval. */
+const TRIAL_OPEN = false;
 const TRIAL_REFERENCE = referenceFor(19999);
-const TRIAL_PAYER = 'TESTI-KEUDAPRO-02 Koelasku';
 
 const uuid = z.string().uuid();
 const nvKey = z.string().regex(/^[1-9]\d{0,14}$/);
@@ -182,7 +181,7 @@ Deno.serve(async (req) => {
     const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Helsinki' }).format(new Date());
     const net = 10000;
     const draft = { date: today, paymentTermDays: NETVISOR_PAYMENT_TERM_DAYS, dueDate: addDays(today, NETVISOR_PAYMENT_TERM_DAYS), vatRate: NETVISOR_VAT_RATE, ourReference: 'Projekti TESTI', yourReference: 'TESTI Yhteyshenkilö', freeText: 'KeudaPRO Työtila – keksitty koelasku, ei oikea lasku', privateComment: 'KeudaPRO Työtila · koelähetys',
-      lines: [{ productCode: body.productCode, description: 'TESTI koelasku – Työtilan siirtokoe', quantity: 1, unitNetCents: net, netCents: net }], grossCents: net + vatCentsOf(net, NETVISOR_VAT_RATE), customer: { netvisorKey: body.customerKey, nameOverride: TRIAL_PAYER } };
+      lines: [{ productCode: body.productCode, description: 'TESTI koelasku – Työtilan siirtokoe', quantity: 1, unitNetCents: net, netCents: net }], grossCents: net + vatCentsOf(net, NETVISOR_VAT_RATE), customer: { netvisorKey: body.customerKey } };
     const existing = invoiceList(await netvisorReadRoot(cfg, 'salesinvoicelist.nv?listtype=draftandinvoice', tx())).filter(i => i.reference === TRIAL_REFERENCE);
     let key = existing[0]?.key ?? null; let sentNow = false;
     if (existing.length > 1) return json({ ...env, outcome: 'not_unique' });

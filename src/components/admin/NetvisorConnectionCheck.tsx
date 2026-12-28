@@ -27,7 +27,7 @@ export default function NetvisorConnectionCheck() {
         <PlugZap className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
         <div className="space-y-1">
           <h3 className="font-semibold">Netvisor-yhteys (testiyritys)</h3>
-          <p className="text-sm text-muted-foreground">Lukee tietoja Netvisorin testiyrityksestä Keuda Koulutuspalvelut Oy ISV Demo (4715299-2). Laskujen siirto on suljettu: mitään ei lähetetä eikä muuteta.</p>
+          <p className="text-sm text-muted-foreground">Lukee tietoja Netvisorin testiyrityksestä Keuda Koulutuspalvelut Oy ISV Demo (4715299-2). Nämä tarkistukset vain lukevat: mitään ei lähetetä eikä muuteta. Oikeiden laskujen siirto on vielä suljettu.</p>
         </div>
       </div>
       <div className="flex flex-wrap gap-2">

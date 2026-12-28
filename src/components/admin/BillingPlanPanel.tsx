@@ -9,6 +9,10 @@ import { useBillingPlan } from '@/hooks/useBillingPlan';
 import { BILLING_MODES, billingError, contractBilling, installmentErrors, type BillingMode, type BillingSnapshot } from '@/lib/contractBilling';
 import { money, projectNo } from '@/lib/crm';
 import { PAYMENT_LABEL } from '@/lib/productionStatus';
+import { useQuery } from '@tanstack/react-query';
+import { FileText } from 'lucide-react';
+import { NetvisorInvoiceDialog } from './NetvisorInvoiceDialog';
+import { transferStateText, type NetvisorTransferRow } from '@/lib/netvisorInvoice';
 
 export function BillingPlanPanel({ orderId, projectNumber }: { orderId: string; projectNumber?: number | null }) {
   const query = useBillingPlan(orderId);
@@ -22,6 +26,8 @@ function BillingPlanForm({ snapshot: s, projectNumber, reload }: { snapshot: Bil
   const [rows, setRows] = useState(s.plan?.mode === 'installments' ? s.installments.map(i => ({ amount: String(i.amount), due_on: i.due_on })) : [{ amount: String(s.order.total_net), due_on: s.order.starts_on ?? '' }]);
   const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [result, setResult] = useState('');
   const [command, setCommand] = useState<{ fingerprint: string; key: string } | null>(null);
+  const [invoiceFor, setInvoiceFor] = useState<string | null>(null);
+  const transfers = useQuery({ queryKey: ['netvisor_transfers', s.order.id], queryFn: async () => { const { data, error } = await supabase.from('crm_netvisor_transfers').select('id,installment_id,state,reference,netvisor_key,netvisor_invoice_number,last_error,created_at,verified_at,environment').eq('order_id', s.order.id); if (error) throw error; return data as (NetvisorTransferRow & { installment_id: string })[]; } });
   const saved = contractBilling(s.order, s.plan, s.installments, new Date(), s.cancelled);
   const input = rows.map(r => ({ amount: Number(r.amount.replace(',', '.')), due_on: r.due_on }));
   const selected = mode === 'installments' ? input : [];
@@ -46,7 +52,9 @@ function BillingPlanForm({ snapshot: s, projectNumber, reload }: { snapshot: Bil
     <div className="flex flex-wrap items-start justify-between gap-2"><h3 className="text-lg font-semibold text-keuda-blue">Sopimuslaskutus {projectNo(projectNumber)}</h3><span className="text-sm font-semibold">Tilaus {money(s.order.total_net)} (alv 0 %)</span></div>
     <p className={saved.state === 'review' ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>{saved.label}</p>
     {s.plan && <div className="space-y-2"><p className="text-sm font-medium">Tallennettu: {BILLING_MODES[s.plan.mode]} · versio {s.plan.version}</p>
-      {saved.rows.map(i => <div key={i.id} className="grid items-center gap-2 border-b py-2 sm:grid-cols-[2rem_1fr_1fr_minmax(12rem,2fr)]"><span className="text-sm">{i.seq}.</span><span className="text-sm">{i.due_on}</span><span className="text-sm tabular-nums">{money(i.amount)}</span><div><label htmlFor={`payment-${i.id}`} className="text-xs text-muted-foreground">Erän maksutila (käsin)</label><select id={`payment-${i.id}`} className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm" value={i.payment_status} disabled={busy} onChange={e => run('payment', i.id, e.target.value)}>{Object.entries(PAYMENT_LABEL).map(([value, label]) => <option key={value} value={value} disabled={value !== 'ei_laskutettu' && (i.due_on > s.today || saved.state === 'review' || s.cancelled)}>{label}</option>)}</select></div></div>)}
+      {saved.rows.map(i => <div key={i.id} className="grid items-center gap-2 border-b py-2 sm:grid-cols-[2rem_1fr_1fr_minmax(12rem,2fr)]"><span className="text-sm">{i.seq}.</span><span className="text-sm">{i.due_on}</span><span className="text-sm tabular-nums">{money(i.amount)}</span><div><label htmlFor={`payment-${i.id}`} className="text-xs text-muted-foreground">Erän maksutila (käsin)</label><select id={`payment-${i.id}`} className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm" value={i.payment_status} disabled={busy} onChange={e => run('payment', i.id, e.target.value)}>{Object.entries(PAYMENT_LABEL).map(([value, label]) => <option key={value} value={value} disabled={value !== 'ei_laskutettu' && (i.due_on > s.today || saved.state === 'review' || s.cancelled)}>{label}</option>)}</select></div>
+        <div className="flex flex-wrap items-center gap-2 sm:col-span-4">{(() => { const t = transfers.data?.find(x => x.installment_id === i.id); const st = t && transferStateText(t); return st ? <span className={`text-xs ${st.tone === 'ok' ? 'text-primary' : 'text-destructive'}`}>{st.text}</span> : null; })()}<Button size="sm" variant="outline" className="ml-auto" onClick={() => setInvoiceFor(i.id)}><FileText className="mr-2 h-4 w-4" />Netvisor-lasku</Button></div></div>)}
+      <NetvisorInvoiceDialog installmentId={invoiceFor} onClose={() => setInvoiceFor(null)} />
     </div>}
     {locked ? <p className="text-sm text-muted-foreground">Erissä on käsin tehtyjä laskutusmerkintöjä. Suunnitelmaa ei voi korvata.</p> : <>
       <div><label htmlFor={`billing-mode-${s.order.id}`} className="text-sm font-medium">Sopimuksen laskutustapa</label><select id={`billing-mode-${s.order.id}`} className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={mode} onChange={e => setMode(e.target.value as BillingMode | '')}><option value="">Laskutustapa vahvistamatta</option>{Object.entries(BILLING_MODES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
