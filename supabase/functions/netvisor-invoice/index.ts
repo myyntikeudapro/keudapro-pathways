@@ -42,7 +42,7 @@ async function load(admin: SupabaseClient, userDb: SupabaseClient, installmentId
   const { data: order } = await admin.from('crm_orders').select('id,lead_id,organization_id,contact_id,product_id,vat_rate,vat_basis,cancelled_at').eq('id', inst.order_id).maybeSingle();
   if (!order) return null;
   const [org, contact, product, lines, count, lead, transfer, plan, units, link] = await Promise.all([
-    admin.from('crm_organizations').select('id,name,business_id,country_code,registry_street,registry_postal_code,registry_city').eq('id', order.organization_id).maybeSingle(),
+    admin.from('crm_organizations').select('id,name,business_id,country_code,registry_street,registry_postal_code,registry_city,einvoice_address,einvoice_operator').eq('id', order.organization_id).maybeSingle(),
     admin.from('crm_contacts').select('name').eq('id', order.contact_id).maybeSingle(),
     order.product_id ? admin.from('cat_products').select('name,product_code,invoicer').eq('id', order.product_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
     admin.from('crm_order_lines').select('line_no,description,quantity,unit_price,line_type_id').eq('order_id', order.id).order('line_no'),
@@ -67,14 +67,14 @@ async function load(admin: SupabaseClient, userDb: SupabaseClient, installmentId
   return { ...built, version: p.plan?.version ?? 0, transfer: transfer.data, customerSource: { organization: org.data, units: units.data ?? [] }, link: link.data };
 }
 
-type Candidate = { key: string; code: string; name: string };
+type Candidate = { key: string; code: string; name: string; einvoiceAddress?: string; einvoiceOperator?: string };
 /** Read-only Netvisor checks: the customer by exact business ID and every product code. */
 async function findCustomers(cfg: NetvisorReadConfig, businessId: string) {
   const out: Candidate[] = [];
   for (const h of customerList(await netvisorReadRoot(cfg, `customerlist.nv?keyword=${businessId}`, tx())).slice(0, 15)) {
     if (!/^[1-9]\d{0,14}$/.test(h.key)) continue;
     const d = customerDetail(await netvisorReadRoot(cfg, `getcustomer.nv?id=${h.key}`, tx()));
-    if (d.key === h.key && normId(d.businessId) === normId(businessId)) out.push({ key: d.key, code: d.code, name: d.name });
+    if (d.key === h.key && normId(d.businessId) === normId(businessId)) out.push({ key: d.key, code: d.code, name: d.name, einvoiceAddress: d.einvoiceAddress, einvoiceOperator: d.einvoiceOperator });
   }
   return out;
 }
@@ -87,7 +87,10 @@ async function netvisorChecks(cfg: NetvisorReadConfig, invoice: InvoiceDraft, bl
     const pick = chosen && candidates.some(c => c.key === chosen) ? candidates.find(c => c.key === chosen) : candidates.length === 1 ? candidates[0] : undefined;
     if (!candidates.length) blockers.push('NETVISOR_CUSTOMER_NOT_FOUND');
     else if (!pick) blockers.push('NETVISOR_CUSTOMER_CHOOSE');
-    else invoice.customer = { ...invoice.customer, netvisorKey: pick.key, netvisorCode: pick.code, netvisorName: pick.name };
+    else {
+      invoice.customer = { ...invoice.customer, netvisorKey: pick.key, netvisorCode: pick.code, netvisorName: pick.name };
+      if (invoice.customer.einvoiceAddress && (normId(pick.einvoiceAddress ?? '') !== normId(invoice.customer.einvoiceAddress) || normId(pick.einvoiceOperator ?? '') !== normId(invoice.customer.einvoiceOperator ?? ''))) blockers.push('NETVISOR_EINVOICE_MISMATCH');
+    }
     for (const code of [...new Set(invoice.lines.map(l => l.productCode).filter((c): c is string => !!c))]) {
       const found = /^[\w\- ]{1,40}$/.test(code) && productList(await netvisorReadRoot(cfg, `productlist.nv?keyword=${code}`, tx())).filter(p => p.code === code).length === 1;
       if (!found) missingProducts.push(code);

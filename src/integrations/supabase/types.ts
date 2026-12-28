@@ -2836,6 +2836,8 @@ export type Database = {
           business_id: string | null
           country_code: string
           created_at: string
+          einvoice_address: string | null
+          einvoice_operator: string | null
           foreign_registration_id: string | null
           id: string
           name: string
@@ -2857,6 +2859,8 @@ export type Database = {
           business_id?: string | null
           country_code?: string
           created_at?: string
+          einvoice_address?: string | null
+          einvoice_operator?: string | null
           foreign_registration_id?: string | null
           id?: string
           name: string
@@ -2877,6 +2881,8 @@ export type Database = {
           business_id?: string | null
           country_code?: string
           created_at?: string
+          einvoice_address?: string | null
+          einvoice_operator?: string | null
           foreign_registration_id?: string | null
           id?: string
           name?: string
@@ -6470,6 +6476,18 @@ export type Database = {
         }
         Returns: Json
       }
+      crm_create_organization_billing: {
+        Args: {
+          p_business_id: string
+          p_contact: Json
+          p_einvoice_address: string
+          p_einvoice_operator: string
+          p_name: string
+          p_op_key: string
+          p_owner_id: string
+        }
+        Returns: Json
+      }
       crm_create_sales_work: {
         Args: {
           p_contact_name: string
@@ -6836,6 +6854,18 @@ export type Database = {
       crm_update_organization: {
         Args: {
           p_business_id: string
+          p_expected_updated_at: string
+          p_id: string
+          p_name: string
+          p_owner_id: string
+        }
+        Returns: Json
+      }
+      crm_update_organization_billing: {
+        Args: {
+          p_business_id: string
+          p_einvoice_address: string
+          p_einvoice_operator: string
           p_expected_updated_at: string
           p_id: string
           p_name: string

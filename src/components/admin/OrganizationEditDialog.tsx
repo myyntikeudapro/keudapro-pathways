@@ -29,7 +29,7 @@ export function OrganizationDialog({ open, onOpenChange, organization, locked = 
 
 function OrganizationForm({ organization: o, locked, focus, team, me, onSaved, onOpenExisting, onCancel }: { organization?: Organization; locked: boolean; focus?: 'owner' | 'businessId' | null; team: Team; me: string; onSaved: (id: string) => void; onOpenExisting: (id: string) => void; onCancel: () => void }) {
   const [key] = useState(() => crypto.randomUUID());
-  const [f, setF] = useState<OrganizationForm>({ name: o?.name ?? '', businessId: o?.business_id ?? '', ownerId: o?.owner_id ?? DEFAULT_ACCOUNT_OWNER_ID });
+  const [f, setF] = useState<OrganizationForm>({ name: o?.name ?? '', businessId: o?.business_id ?? '', ownerId: o?.owner_id ?? DEFAULT_ACCOUNT_OWNER_ID, einvoiceAddress: o?.einvoice_address ?? '', einvoiceOperator: o?.einvoice_operator ?? '' });
   const [c, setC] = useState<ContactForm>(EMPTY_CONTACT);
   const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [existing, setExisting] = useState<string | null>(null);
   useEffect(() => { if (focus) window.setTimeout(() => document.getElementById(focus === 'owner' ? 'org-owner' : 'org-bid')?.focus(), 50); }, [focus]);
@@ -55,6 +55,10 @@ function OrganizationForm({ organization: o, locked, focus, team, me, onSaved, o
         <div className="space-y-1"><Label htmlFor="org-bid">Y-tunnus</Label><Input id="org-bid" placeholder="1234567-8" disabled={locked} value={f.businessId} onChange={e => setF({ ...f, businessId: e.target.value })} /></div>
         <div className="sm:col-span-2"><Choice id="org-owner" label="Asiakkuusvastaava" value={f.ownerId || NONE} onChange={v => setF({ ...f, ownerId: v === NONE ? '' : v })} options={ownerOptions(team, me, f.ownerId || DEFAULT_ACCOUNT_OWNER_ID)} /></div>
       </div>
+      <section className="space-y-3 border-t pt-4"><h3 className="text-base font-semibold">Verkkolaskutus</h3><p className="text-sm text-muted-foreground">Anna verkkolaskuosoite ja välittäjätunnus yhdessä. Tiedot siirtyvät, kun asiakas perustetaan Netvisoriin ensimmäisen laskun yhteydessä. Olemassa olevan Netvisor-asiakkaan tietoja ei muuteta automaattisesti.</p><div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1"><Label htmlFor="org-einvoice">Verkkolaskuosoite (OVT / IBAN)</Label><Input id="org-einvoice" maxLength={50} value={f.einvoiceAddress} onChange={e => setF({ ...f, einvoiceAddress: e.target.value })} /></div>
+        <div className="space-y-1"><Label htmlFor="org-operator">Välittäjätunnus (operaattorin tunnus)</Label><Input id="org-operator" maxLength={50} value={f.einvoiceOperator} onChange={e => setF({ ...f, einvoiceOperator: e.target.value })} /></div>
+      </div></section>
       {!locked && <div className="space-y-2">{o ? <Button type="button" variant="outline" size="sm" onClick={startLookup} disabled={!registryLookupTerm(f.name, f.businessId)}><Search className="mr-2 h-4 w-4" />Hae viralliset tiedot (PRH / YTJ)</Button> : !lookup && <p className="flex items-center gap-1 text-xs text-muted-foreground"><Search className="h-3 w-3" />Kirjoita nimi tai Y-tunnus, niin yritys tunnistetaan automaattisesti virallisesta yritysrekisteristä (PRH / YTJ).</p>}
         {lookup && known.isSuccess && <RegistryResults query={lookup} known={known.data.filter(k => k.id !== o?.id)} selected={normalizeBusinessId(f.businessId)} onPick={co => setF({ ...f, name: co.name, businessId: co.businessId })} onPickExisting={k => onOpenExisting(k.id)} />}</div>}
       {locked && <p className="text-sm text-muted-foreground">Asiakkaalla on vahvistettu tilaus tai hyväksytty tarjous, joten nimi ja Y-tunnus on lukittu sopimushistorian säilyttämiseksi. Asiakkuusvastaavan voi vaihtaa.</p>}

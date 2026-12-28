@@ -14,7 +14,7 @@ describe('Netvisor customer creation', () => {
   it('builds the customer from the customer card with its business ID and only address', () => {
     const { draft, blockers } = buildCustomer(src());
     expect(blockers).toEqual([]);
-    expect(draft).toEqual({ organizationId: 'org', name: 'TESTI Oy', businessId: '1234567-1', street: 'Testikatu 1', postalCode: '04200', city: 'Kerava', country: 'FI' });
+    expect(draft).toEqual({ organizationId: 'org', name: 'TESTI Oy', businessId: '1234567-1', street: 'Testikatu 1', postalCode: '04200', city: 'Kerava', country: 'FI', einvoiceAddress: '', einvoiceOperator: '' });
   });
   it('requires a Finnish business ID and never invents a missing address', () => {
     expect(buildCustomer(src({ business_id: null })).blockers).toContain('NO_BUSINESS_ID');
@@ -65,5 +65,35 @@ describe('Netvisor customer creation', () => {
     expect(actionResultText({ outcome: 'customer_created', customerCode: '57' })).toEqual({ ok: true, text: expect.stringContaining('asiakasnumerolla 57') });
     expect(actionResultText({ outcome: 'customer_exists' }).text).toContain('Uutta ei perustettu');
     expect(actionResultText({ outcome: 'customer_uncertain' }).ok).toBe(false);
+  });
+});
+
+
+describe('customer e-invoicing details', () => {
+  const source = src({ einvoice_address: '003712345671', einvoice_operator: 'ndeaFIHH' });
+  it('includes both reviewed fields in the Netvisor customer XML', () => {
+    const { draft, blockers } = buildCustomer(source);
+    expect(blockers).toEqual([]);
+    expect(draft.einvoiceOperator).toBe('NDEAFIHH');
+    expect(buildCustomerXml(draft)).toContain('<customerfinvoicedetails><finvoiceaddress>003712345671</finvoiceaddress><finvoiceroutercode>NDEAFIHH</finvoiceroutercode></customerfinvoicedetails>');
+  });
+  it('requires the pair, rejects overlong or malformed fields, and never sends a partial pair', () => {
+    for (const fields of [{ einvoice_address: '003712345671' }, { einvoice_operator: 'NDEAFIHH' }, { einvoice_address: 'X'.repeat(51), einvoice_operator: 'NDEAFIHH' }, { einvoice_address: '<bad>', einvoice_operator: 'NDEAFIHH' }]) {
+      const { draft, blockers } = buildCustomer(src(fields));
+      expect(blockers).toContain('INVALID_EINVOICE');
+      expect(() => buildCustomerXml(draft)).toThrow('NETVISOR_CUSTOMER_EINVOICE_INVALID');
+    }
+  });
+  it('invalidates approval when the address or operator changes', () => {
+    const d = buildCustomer(source).draft;
+    expect(customerFingerprint(d)).not.toBe(customerFingerprint({ ...d, einvoiceAddress: '003799999999' }));
+    expect(customerFingerprint(d)).not.toBe(customerFingerprint({ ...d, einvoiceOperator: 'DABAFIHH' }));
+  });
+  it('checks the e-invoicing pair on customer readback', () => {
+    const d = buildCustomer(source).draft;
+    const actual = { name: d.name, businessId: d.businessId!, address: d.street, postalCode: d.postalCode, city: d.city, einvoiceAddress: d.einvoiceAddress, einvoiceOperator: d.einvoiceOperator };
+    expect(customerMismatches(actual, d)).toEqual([]);
+    expect(customerMismatches({ ...actual, einvoiceOperator: '' }, d)).toEqual(['verkkolaskutiedot']);
+    expect(customerMismatches({ ...actual, einvoiceAddress: '003799999999' }, d)).toEqual(['verkkolaskutiedot']);
   });
 });

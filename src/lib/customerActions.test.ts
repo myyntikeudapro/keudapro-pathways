@@ -42,3 +42,18 @@ describe('error texts', () => {
   it('maps the history lock', () => expect(registerErrorText({ message: 'ORGANIZATION_HISTORY_LOCKED' })).toMatch(/Asiakkuusvastaavan voi vaihtaa/));
   it('reads the existing id from details', () => expect(existingId({ details: '9d52bb29-5c1d-41f7-ad97-a406deb9efdc' })).toBe('9d52bb29-5c1d-41f7-ad97-a406deb9efdc'));
 });
+
+
+describe('customer card e-invoicing validation', () => {
+  const f = { name: 'TESTI Oy', businessId: '1755463-2' };
+  it('accepts empty optional details or a complete address and operator', () => {
+    expect(organizationFormErrors(f)).toEqual([]);
+    expect(organizationFormErrors({ ...f, einvoiceAddress: '003717554632', einvoiceOperator: 'NDEAFIHH' })).toEqual([]);
+  });
+  it('requires both fields and rejects overlong or malformed details', () => {
+    expect(organizationFormErrors({ ...f, einvoiceAddress: '003717554632' })).toContain('verkkolaskuosoite ja välittäjätunnus yhdessä');
+    expect(organizationFormErrors({ ...f, einvoiceOperator: 'NDEAFIHH' })).toContain('verkkolaskuosoite ja välittäjätunnus yhdessä');
+    expect(organizationFormErrors({ ...f, einvoiceAddress: 'A'.repeat(51), einvoiceOperator: 'NDEAFIHH' })).not.toEqual([]);
+    expect(organizationFormErrors({ ...f, einvoiceAddress: '0037 123', einvoiceOperator: 'NDEAFIHH' })).not.toEqual([]);
+  });
+});

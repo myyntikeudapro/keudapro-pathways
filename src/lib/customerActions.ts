@@ -7,16 +7,19 @@ export const DEFAULT_ACCOUNT_OWNER_NAME = 'Heikki Kallunki';
 const db = supabase as any;
 // All register writes go through role-checked, idempotent database commands; nothing here matches by name.
 
-export type OrganizationForm = { name: string; businessId: string; ownerId: string };
+export type OrganizationForm = { name: string; businessId: string; ownerId: string; einvoiceAddress?: string; einvoiceOperator?: string };
 export type ContactForm = { name: string; email: string; phone: string; job_title: string; roles: string[]; is_key_person: boolean };
 export const EMPTY_CONTACT: ContactForm = { name: '', email: '', phone: '', job_title: '', roles: [], is_key_person: false };
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-export function organizationFormErrors(f: Pick<OrganizationForm, 'name' | 'businessId'>): string[] {
+export function organizationFormErrors(f: Pick<OrganizationForm, 'name' | 'businessId' | 'einvoiceAddress' | 'einvoiceOperator'>): string[] {
   const e: string[] = [];
   if (!f.name.trim()) e.push('nimi');
   else if (f.name.trim().length > 200) e.push('nimi on liian pitkä');
   if (!normalizeBusinessId(f.businessId)) e.push('kelvollinen Y-tunnus');
+  const a = f.einvoiceAddress?.trim() ?? ''; const b = f.einvoiceOperator?.trim() ?? '';
+  if (!!a !== !!b) e.push('verkkolaskuosoite ja välittäjätunnus yhdessä');
+  if ((a && !/^[A-Za-z0-9]{1,50}$/.test(a)) || (b && !/^[A-Za-z0-9]{1,50}$/.test(b))) e.push('verkkolaskutiedot: enintään 50 kirjainta tai numeroa, ei välilyöntejä');
   return e;
 }
 
@@ -80,13 +83,13 @@ const must = <T,>(r: { data: T; error: any }) => { if (r.error) throw r.error; r
 const contactPayload = (c: ContactForm) => ({ ...c, name: c.name.trim(), email: c.email.trim(), phone: c.phone.trim(), job_title: c.job_title.trim() });
 
 export async function createOrganization(f: OrganizationForm, contact: ContactForm | null, opKey: string) {
-  return must(await db.rpc('crm_create_organization', { p_name: f.name.trim(), p_business_id: f.businessId.trim(), p_owner_id: f.ownerId || null, p_contact: contact && (contact.name.trim() || contact.email.trim()) ? contactPayload(contact) : null, p_op_key: opKey })) as { organization_id: string; contact_id: string | null };
+  return must(await db.rpc('crm_create_organization_billing', { p_name: f.name.trim(), p_business_id: f.businessId.trim(), p_owner_id: f.ownerId || null, p_contact: contact && (contact.name.trim() || contact.email.trim()) ? contactPayload(contact) : null, p_op_key: opKey, p_einvoice_address: f.einvoiceAddress?.trim() || null, p_einvoice_operator: f.einvoiceOperator?.trim() || null })) as { organization_id: string; contact_id: string | null };
 }
 export async function createContact(organizationId: string, c: ContactForm, opKey: string) {
   return must(await db.rpc('crm_create_contact', { p_organization_id: organizationId, p: contactPayload(c), p_op_key: opKey })) as { contact_id: string };
 }
 export async function updateOrganization(id: string, expectedUpdatedAt: string, f: OrganizationForm) {
-  return must(await db.rpc('crm_update_organization', { p_id: id, p_expected_updated_at: expectedUpdatedAt, p_name: f.name.trim(), p_business_id: f.businessId.trim(), p_owner_id: f.ownerId || null })) as { id: string; updated_at: string };
+  return must(await db.rpc('crm_update_organization_billing', { p_id: id, p_expected_updated_at: expectedUpdatedAt, p_name: f.name.trim(), p_business_id: f.businessId.trim(), p_owner_id: f.ownerId || null, p_einvoice_address: f.einvoiceAddress?.trim() || null, p_einvoice_operator: f.einvoiceOperator?.trim() || null })) as { id: string; updated_at: string };
 }
 export async function createCustomerSalesWork(i: { organizationId: string; contactId: string; title: string; service: string; value: number | null; ownerId: string; opKey: string }) {
   return must(await db.rpc('crm_create_customer_sales_work', { p_organization_id: i.organizationId, p_contact_id: i.contactId || null, p_title: i.title.trim(), p_service_key: i.service, p_deal_value: i.value, p_owner_id: i.ownerId || null, p_op_key: i.opKey })) as string;

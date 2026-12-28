@@ -30,6 +30,7 @@ export function blockerText(b: InvoiceBlocker, p?: Pick<NetvisorPreview, 'missin
     case 'NETVISOR_UNAVAILABLE': return 'Netvisoriin ei saatu yhteyttä, joten asiakasta ja tuotteita ei voitu tarkistaa. Yritä hetken kuluttua uudelleen.';
     case 'NETVISOR_CUSTOMER_NOT_FOUND': return `Netvisorista ei löydy asiakasta Y-tunnuksella ${p?.invoice.customer.businessId ?? ''}. Tarkista Y-tunnus tai perusta asiakas alla näkyvillä tiedoilla.`;
     case 'NETVISOR_CUSTOMER_CHOOSE': return 'Netvisorissa on samalla Y-tunnuksella useita asiakkaita. Valitse laskutettava asiakas.';
+    case 'NETVISOR_EINVOICE_MISMATCH': return 'Asiakaskortin verkkolaskutiedot poikkeavat Netvisorista. Tarkista ja korjaa tiedot työtilassa tai Netvisorissa ennen laskunsiirtoa; olemassa olevaa asiakasta ei päivitetä automaattisesti.';
     case 'NETVISOR_PRODUCT_NOT_FOUND': return `Netvisorista ei löydy tuotetta koodilla ${p?.missingProducts.join(', ') ?? ''}.`;
   }
 }
@@ -39,6 +40,7 @@ export function customerBlockerText(b: CustomerBlocker): string {
     case 'NO_NAME': return 'Asiakkaan nimi puuttuu.';
     case 'NO_BUSINESS_ID': return 'Asiakkaalta puuttuu suomalainen Y-tunnus. Lisää se asiakaskortille.';
     case 'NO_ADDRESS': return 'Asiakkaalta puuttuu laskutusosoite. Lisää katuosoite, postinumero ja postitoimipaikka asiakaskortin yksikölle.';
+    case 'INVALID_EINVOICE': return 'Anna verkkolaskuosoite ja välittäjätunnus yhdessä (enintään 50 kirjainta tai numeroa, ei välilyöntejä).';
     case 'CHOOSE_ADDRESS': return 'Asiakkaalla on useita osoitteita. Valitse laskutusosoite.';
   }
 }

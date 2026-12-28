@@ -6,13 +6,13 @@ export const NETVISOR_VAT_RATE = 25.5;
 export type InvoiceBlocker =
   | 'PERSONAL_CASE' | 'NO_PROJECT_NUMBER' | 'NO_BUSINESS_ID' | 'VAT_NOT_STANDARD' | 'KEUDA_INVOICES' | 'NO_PRODUCT_CODE' | 'INVALID_LINE'
   | 'ALREADY_INVOICED' | 'ORDER_CANCELLED' | 'PLAN_CHANGED' | 'NOT_YET_DUE' | 'NO_PLAN'
-  | 'NETVISOR_UNAVAILABLE' | 'NETVISOR_CUSTOMER_NOT_FOUND' | 'NETVISOR_CUSTOMER_CHOOSE' | 'NETVISOR_PRODUCT_NOT_FOUND';
+  | 'NETVISOR_UNAVAILABLE' | 'NETVISOR_CUSTOMER_NOT_FOUND' | 'NETVISOR_CUSTOMER_CHOOSE' | 'NETVISOR_PRODUCT_NOT_FOUND' | 'NETVISOR_EINVOICE_MISMATCH';
 
 export type InvoiceLine = { productCode: string | null; description: string; quantity: number; unitNetCents: number; netCents: number };
 export type InvoiceDraft = {
   installmentId: string; orderId: string; projectNumber: number | null; seq: number; installmentCount: number;
   date: string; paymentTermDays: number; dueDate: string; vatRate: number;
-  customer: { organizationId: string; name: string; businessId: string | null; netvisorKey: string | null; netvisorCode: string | null; netvisorName: string | null };
+  customer: { organizationId: string; name: string; businessId: string | null; netvisorKey: string | null; netvisorCode: string | null; netvisorName: string | null; einvoiceAddress?: string; einvoiceOperator?: string };
   ourReference: string; yourReference: string; freeText: string; privateComment: string;
   lines: InvoiceLine[]; netCents: number; vatCents: number; grossCents: number;
 };
@@ -20,7 +20,7 @@ export type InvoiceSource = {
   installment: { id: string; seq: number; amount: number | string; due_on: string; payment_status: string };
   installmentCount: number;
   order: { id: string; vat_rate: number | string; vat_basis: string; cancelled_at: string | null };
-  organization: { id: string; name: string; business_id: string | null; country_code?: string | null };
+  organization: { id: string; name: string; business_id: string | null; country_code?: string | null; einvoice_address?: string | null; einvoice_operator?: string | null };
   contactName: string | null;
   product: { product_code: string | null; invoicer: string | null; name: string } | null;
   lines: { description: string; quantity: number | string; unit_price: number | string; typeCode: string | null }[];
@@ -68,7 +68,7 @@ export function buildInvoice(s: InvoiceSource): { invoice: InvoiceDraft; blocker
   return { blockers, invoice: {
     installmentId: s.installment.id, orderId: s.order.id, projectNumber: s.projectNumber, seq: s.installment.seq, installmentCount: s.installmentCount,
     date: s.plan.today, paymentTermDays: NETVISOR_PAYMENT_TERM_DAYS, dueDate: addDays(s.plan.today, NETVISOR_PAYMENT_TERM_DAYS), vatRate: NETVISOR_VAT_RATE,
-    customer: { organizationId: s.organization.id, name: s.organization.name, businessId: s.organization.business_id?.trim() || null, netvisorKey: null, netvisorCode: null, netvisorName: null },
+    customer: { organizationId: s.organization.id, name: s.organization.name, businessId: s.organization.business_id?.trim() || null, netvisorKey: null, netvisorCode: null, netvisorName: null, einvoiceAddress: s.organization.einvoice_address ?? '', einvoiceOperator: s.organization.einvoice_operator ?? '' },
     ourReference: project, yourReference: clean(s.contactName ?? '').slice(0, 200),
     freeText: s.installmentCount > 1 ? `${project} · laskutuserä ${s.installment.seq}/${s.installmentCount}` : project,
     privateComment: `KeudaPRO Työtila · ${project} · erä ${s.installment.seq}/${s.installmentCount}`,
@@ -129,7 +129,7 @@ export function invoiceMismatches(actual: ReadInvoice, sent: Pick<InvoiceDraft, 
 
 /** Stable text of the previewed content, so the invoice sent is exactly the invoice a person looked at. */
 export function invoiceFingerprint(i: InvoiceDraft) {
-  return JSON.stringify([i.installmentId, i.date, i.paymentTermDays, i.vatRate, i.customer.organizationId, i.customer.businessId, i.customer.netvisorKey, i.ourReference, i.yourReference, i.freeText, i.lines.map(l => [l.productCode, l.description, l.quantity, l.unitNetCents]), i.grossCents]);
+  return JSON.stringify([i.installmentId, i.date, i.paymentTermDays, i.vatRate, i.customer.organizationId, i.customer.businessId, i.customer.netvisorKey, i.customer.einvoiceAddress ?? '', i.customer.einvoiceOperator ?? '', i.ourReference, i.yourReference, i.freeText, i.lines.map(l => [l.productCode, l.description, l.quantity, l.unitNetCents]), i.grossCents]);
 }
 
 /** Reference number for a base number, check digit included. */

@@ -314,5 +314,5 @@
 - [ ] Oikeiden laskutuserien siirto: odottaa oikean laskutusyrityksen tunnuksia, vahvistettua tuotekoodilistaa ja omistajan erillistä lupaa
 - [x] Puuttuvan asiakkaan perustaminen Netvisoriin laskun esikatselusta (Y-tunnushaku ensin, pääkäyttäjä hyväksyy, ei kaksoisperustamista); kirjoitus suljettu samalla portilla kuin laskut (28.12.2026)
 - [ ] Koeasiakkaan perustaminen testiyritykseen ja takaisinluku: omistaja vastasi "Ei vielä" 28.12.2026, vaatii erillisen luvan
-- [ ] Verkkolaskuosoitteen ja -operaattorin tallennus asiakaskortille ja siirto Netvisoriin: odottaa omistajan päätöstä
+- [x] Verkkolaskuosoite ja välittäjätunnus asiakaskortille ja asiakkaan perustamisen esikatseluun/siirtoon; pari- ja pituusvalidointi, muuttuneen hyväksynnän esto, olemassa olevan Netvisor-asiakkaan poikkeama estää siirron. 77 testiä ja selainkoe simuloidulla tallennuksella; tarkastus puhdas. Oikeaa tallennus–Netvisor-siirtoa ei kokeiltu eikä mitään lähetetty (28.12.2026).
 - [ ] Projektin seurantakohde laskulle: odottaa omistajan päätöstä
