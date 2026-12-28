@@ -1,0 +1,202 @@
+// Netvisor sales invoices for billing installments: preview for staff, transfer and its follow-up for admins only.
+// Host and company stay pinned to the ISV test company (see _shared/netvisor). Real installments are sent only while
+// releaseGate.ts is open; the one-off synthetic trial has its own switch below and touches no workspace record.
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { z } from 'npm:zod@3.25.76';
+import { NETVISOR_TEST_HOST, NETVISOR_TEST_ORGANISATION_ID, netvisorReadRoot, readNetvisorReadConfig, type NetvisorReadConfig } from '../_shared/netvisor/netvisor.ts';
+import { customerDetail, customerList, invoiceDetail, invoiceList, productList } from '../_shared/netvisor/netvisorReadback.ts';
+import { netvisorTransferAllowed } from '../_shared/netvisor/releaseGate.ts';
+import { postSalesInvoice } from '../_shared/netvisor/netvisorWrite.ts';
+import { buildInvoice, buildSalesInvoiceXml, invoiceFingerprint, invoiceMismatches, referenceFor, addDays, vatCentsOf, NETVISOR_PAYMENT_TERM_DAYS, NETVISOR_VAT_RATE, type InvoiceBlocker, type InvoiceDraft, type ReadInvoice } from '../_shared/netvisor/invoice.ts';
+
+/** Owner approval 28.12.2026: one synthetic TESTI invoice to the test company, read back. Close again after it has run. */
+const TRIAL_OPEN = true;
+const TRIAL_REFERENCE = referenceFor(19999);
+const TRIAL_PAYER = 'TESTI-KEUDAPRO-02 Koelasku';
+
+const uuid = z.string().uuid();
+const nvKey = z.string().regex(/^[1-9]\d{0,14}$/);
+const Body = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('preview'), installmentId: uuid, customerKey: nvKey.optional() }).strict(),
+  z.object({ action: z.literal('transfer'), installmentId: uuid, customerKey: nvKey, hash: z.string().regex(/^[0-9a-f]{64}$/), expectedVersion: z.number().int().min(1) }).strict(),
+  z.object({ action: z.literal('reconcile'), transferId: uuid }).strict(),
+  z.object({ action: z.literal('release'), transferId: uuid }).strict(),
+  z.object({ action: z.literal('overview') }).strict(),
+  z.object({ action: z.literal('trial'), customerKey: nvKey, productCode: z.string().regex(/^[\w\-]{1,40}$/) }).strict(),
+]);
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+const sha256 = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+const tx = () => crypto.randomUUID();
+const normId = (s: string) => s.replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+const toRead = (root: unknown): ReadInvoice => { const d = invoiceDetail(root); return { key: d.key, number: d.number, reference: d.reference, amountCents: d.amountCents, dueDate: d.dueDate, customerKey: d.customer.key, lines: d.lines }; };
+
+async function load(admin: SupabaseClient, userDb: SupabaseClient, installmentId: string) {
+  const { data: inst } = await admin.from('crm_billing_installments').select('id,order_id,seq,amount,due_on,payment_status').eq('id', installmentId).maybeSingle();
+  if (!inst) return null;
+  const { data: order } = await admin.from('crm_orders').select('id,lead_id,organization_id,contact_id,product_id,vat_rate,vat_basis,cancelled_at').eq('id', inst.order_id).maybeSingle();
+  if (!order) return null;
+  const [org, contact, product, lines, count, lead, transfer, plan] = await Promise.all([
+    admin.from('crm_organizations').select('id,name,business_id,country_code').eq('id', order.organization_id).maybeSingle(),
+    admin.from('crm_contacts').select('name').eq('id', order.contact_id).maybeSingle(),
+    order.product_id ? admin.from('cat_products').select('name,product_code,invoicer').eq('id', order.product_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    admin.from('crm_order_lines').select('line_no,description,quantity,unit_price,line_type_id').eq('order_id', order.id).order('line_no'),
+    admin.from('crm_billing_installments').select('id', { count: 'exact', head: true }).eq('order_id', order.id),
+    admin.from('booking_requests').select('project_number,mt_personal').eq('id', order.lead_id).maybeSingle(),
+    admin.from('crm_netvisor_transfers').select('id,state,reference,netvisor_key,netvisor_invoice_number,last_error,created_at,verified_at,environment').eq('installment_id', inst.id).maybeSingle(),
+    // The caller's own token: the contract's billing readiness comes from the same function the workspace uses.
+    userDb.rpc('crm_read_billing_plan', { p_order_id: order.id }),
+  ]);
+  if (!org.data || org.error || lines.error || lead.error || transfer.error || plan.error || count.error) throw new Error('NETVISOR_SOURCE_READ_FAILED');
+  const typeIds = [...new Set((lines.data ?? []).map(l => l.line_type_id).filter(Boolean))];
+  const types = typeIds.length ? (await admin.from('crm_billing_line_types').select('id,netvisor_product_code').in('id', typeIds)).data ?? [] : [];
+  const p = plan.data as { plan: { version: number } | null; stale: boolean; cancelled: boolean; today: string };
+  const built = buildInvoice({
+    installment: inst, installmentCount: count.count ?? 0, order, organization: org.data, contactName: contact.data?.name ?? null, product: product.data,
+    lines: (lines.data ?? []).map(l => ({ description: l.description, quantity: l.quantity, unit_price: l.unit_price, typeCode: types.find(t => t.id === l.line_type_id)?.netvisor_product_code ?? null })),
+    projectNumber: lead.data?.project_number ?? null, personal: !!lead.data?.mt_personal,
+    plan: { exists: !!p.plan, stale: p.stale, cancelled: p.cancelled, today: p.today },
+  });
+  return { ...built, version: p.plan?.version ?? 0, transfer: transfer.data };
+}
+
+type Candidate = { key: string; code: string; name: string };
+/** Read-only Netvisor checks: the customer by exact business ID and every product code. */
+async function netvisorChecks(cfg: NetvisorReadConfig, invoice: InvoiceDraft, blockers: InvoiceBlocker[], chosen?: string) {
+  let candidates: Candidate[] = []; const missingProducts: string[] = [];
+  if (!invoice.customer.businessId) return { candidates, missingProducts };
+  try {
+    const hits = customerList(await netvisorReadRoot(cfg, `customerlist.nv?keyword=${invoice.customer.businessId}`, tx())).slice(0, 15);
+    for (const h of hits) {
+      if (!/^[1-9]\d{0,14}$/.test(h.key)) continue;
+      const d = customerDetail(await netvisorReadRoot(cfg, `getcustomer.nv?id=${h.key}`, tx()));
+      if (d.key === h.key && normId(d.businessId) === normId(invoice.customer.businessId)) candidates.push({ key: d.key, code: d.code, name: d.name });
+    }
+    const pick = chosen ? candidates.find(c => c.key === chosen) : candidates.length === 1 ? candidates[0] : undefined;
+    if (!candidates.length) blockers.push('NETVISOR_CUSTOMER_NOT_FOUND');
+    else if (!pick) blockers.push('NETVISOR_CUSTOMER_CHOOSE');
+    else invoice.customer = { ...invoice.customer, netvisorKey: pick.key, netvisorCode: pick.code, netvisorName: pick.name };
+    for (const code of [...new Set(invoice.lines.map(l => l.productCode).filter((c): c is string => !!c))]) {
+      const found = /^[\w\- ]{1,40}$/.test(code) && productList(await netvisorReadRoot(cfg, `productlist.nv?keyword=${code}`, tx())).filter(p => p.code === code).length === 1;
+      if (!found) missingProducts.push(code);
+    }
+    if (missingProducts.length) blockers.push('NETVISOR_PRODUCT_NOT_FOUND');
+  } catch { blockers.push('NETVISOR_UNAVAILABLE'); }
+  return { candidates, missingProducts };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') return json({ error: 'Vain POST' }, 405);
+  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
+  if (!token) return json({ error: 'Kirjautuminen vaaditaan' }, 401);
+  const url = Deno.env.get('SUPABASE_URL')!;
+  const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  const { data: claims, error: authError } = await admin.auth.getClaims(token);
+  const userId = claims?.claims?.sub;
+  if (authError || !userId) return json({ error: 'Kirjautuminen vaaditaan' }, 401);
+  const { data: roles } = await admin.from('user_roles').select('role').eq('user_id', userId).in('role', ['admin', 'editor']);
+  if (!roles?.length) return json({ error: 'Vain henkilökunta' }, 403);
+  const isAdmin = roles.some(r => r.role === 'admin');
+  const parsed = Body.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400);
+  const body = parsed.data;
+  if (body.action !== 'preview' && !isAdmin) return json({ error: 'Vain pääkäyttäjä' }, 403);
+
+  const env = { host: NETVISOR_TEST_HOST, organisation: NETVISOR_TEST_ORGANISATION_ID, environment: 'test' as const, transferOpen: netvisorTransferAllowed(), isAdmin };
+  const { cfg } = readNetvisorReadConfig((k) => Deno.env.get(k), fetch);
+  const userDb = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${token}` } } });
+  const finish = (id: string, outcome: string, key: string | null, number: string | null, error: string | null) =>
+    admin.rpc('crm_netvisor_finish', { p_transfer: id, p_actor: userId, p_outcome: outcome, p_key: key, p_number: number, p_error: error });
+
+  try {
+    if (body.action === 'preview' || body.action === 'transfer') {
+      const src = await load(admin, userDb, body.installmentId);
+      if (!src) return json({ ...env, error: 'NETVISOR_INSTALLMENT_NOT_FOUND' }, 404);
+      const { invoice, blockers } = src;
+      const hardLocal = blockers.some(b => ['PERSONAL_CASE', 'NO_BUSINESS_ID'].includes(b));
+      const checks = src.transfer || hardLocal ? { candidates: [] as Candidate[], missingProducts: [] as string[] }
+        : cfg ? await netvisorChecks(cfg, invoice, blockers, body.customerKey) : (blockers.push('NETVISOR_UNAVAILABLE'), { candidates: [], missingProducts: [] });
+      const hash = await sha256(invoiceFingerprint(invoice));
+      if (body.action === 'preview') return json({ ...env, invoice, blockers, hash, version: src.version, candidates: checks.candidates, missingProducts: checks.missingProducts, transfer: src.transfer });
+
+      if (src.transfer) return json({ ...env, outcome: 'exists', transfer: src.transfer });
+      if (!env.transferOpen) return json({ ...env, outcome: 'closed' });
+      if (!cfg) return json({ ...env, outcome: 'blocked', blockers: ['NETVISOR_UNAVAILABLE'] });
+      if (blockers.length) return json({ ...env, outcome: 'blocked', blockers });
+      if (hash !== body.hash || src.version !== body.expectedVersion) return json({ ...env, outcome: 'changed' });
+      const begun = await admin.rpc('crm_netvisor_begin', { p_installment: body.installmentId, p_actor: userId, p_expected_version: body.expectedVersion, p_snapshot: invoice, p_hash: hash, p_environment: env.environment, p_organisation: env.organisation });
+      if (begun.error) { const m = begun.error.message.match(/NETVISOR_[A-Z_]+/)?.[0] ?? 'NETVISOR_BEGIN_FAILED'; return json({ ...env, outcome: m === 'NETVISOR_TRANSFER_EXISTS' ? 'exists' : m === 'NETVISOR_BILLING_CHANGED' || m === 'NETVISOR_NOT_DUE' ? 'changed' : 'blocked', error: m }); }
+      const { id, reference } = begun.data as { id: string; reference: string };
+      // From here the pending row exists: every path below must record an outcome, and an unrecorded one keeps blocking.
+      let outcome = 'manual_review'; let key: string | null = null; let number: string | null = null; let error: string | null = 'NETVISOR_NO_RESPONSE'; let mismatches: string[] = [];
+      try {
+        const sent = await postSalesInvoice(cfg, buildSalesInvoiceXml(invoice, reference), id);
+        if (sent.kind === 'rejected') { outcome = 'rejected'; error = sent.error; }
+        else if (sent.kind === 'uncertain') { error = sent.error; }
+        else {
+          key = sent.key; error = 'NETVISOR_READBACK_FAILED';
+          const actual = toRead(await netvisorReadRoot(cfg, `getsalesinvoice.nv?netvisorkey=${key}`, tx()));
+          mismatches = actual.key === key ? invoiceMismatches(actual, invoice, reference) : ['tunniste'];
+          if (mismatches.length) error = `NETVISOR_READBACK_MISMATCH: ${mismatches.join(', ')}`;
+          else { outcome = 'verified'; number = actual.number; error = null; }
+        }
+      } catch { /* outcome stays manual_review */ }
+      const saved = await finish(id, outcome, key, number, error);
+      if (saved.error) { console.error('netvisor-invoice: outcome not recorded'); return json({ ...env, outcome: 'manual_review', reference, error: 'NETVISOR_OUTCOME_NOT_RECORDED' }); }
+      return json({ ...env, outcome, reference, netvisorKey: key, invoiceNumber: number, error, mismatches });
+    }
+
+    if (body.action === 'reconcile' || body.action === 'release') {
+      if (!cfg) return json({ ...env, outcome: 'unavailable' });
+      const { data: t } = await admin.from('crm_netvisor_transfers').select('id,state,reference,snapshot,netvisor_key').eq('id', body.transferId).maybeSingle();
+      if (!t) return json({ ...env, outcome: 'not_found' }, 404);
+      if (t.state === 'verified') return json({ ...env, outcome: 'verified' });
+      const hits = invoiceList(await netvisorReadRoot(cfg, 'salesinvoicelist.nv?listtype=draftandinvoice', tx())).filter(i => i.reference === t.reference || (t.netvisor_key && i.key === t.netvisor_key));
+      if (body.action === 'release') {
+        // Freed only when Netvisor itself shows no invoice with this reference.
+        if (hits.length) return json({ ...env, outcome: 'invoice_exists', reference: t.reference });
+        const r = await finish(t.id, 'released', null, null, 'released after check');
+        return json({ ...env, outcome: r.error ? 'failed' : 'released', reference: t.reference });
+      }
+      if (hits.length !== 1) return json({ ...env, outcome: hits.length ? 'not_unique' : 'not_in_netvisor', reference: t.reference });
+      const actual = toRead(await netvisorReadRoot(cfg, `getsalesinvoice.nv?netvisorkey=${hits[0].key}`, tx()));
+      const mismatches = actual.key === hits[0].key ? invoiceMismatches(actual, t.snapshot as InvoiceDraft, t.reference) : ['tunniste'];
+      const r = mismatches.length ? await finish(t.id, 'manual_review', actual.key, null, `NETVISOR_READBACK_MISMATCH: ${mismatches.join(', ')}`) : await finish(t.id, 'verified', actual.key, actual.number, null);
+      if (r.error) return json({ ...env, outcome: 'failed' });
+      return json({ ...env, outcome: mismatches.length ? 'mismatch' : 'verified', reference: t.reference, invoiceNumber: actual.number, mismatches });
+    }
+
+    // Test company only below: its own synthetic customers and products, never workspace data.
+    if (!cfg) return json({ ...env, outcome: 'unavailable' });
+    if (body.action === 'overview') {
+      const customers = customerList(await netvisorReadRoot(cfg, 'customerlist.nv', tx())).slice(0, 50);
+      const products = productList(await netvisorReadRoot(cfg, 'productlist.nv', tx())).slice(0, 50);
+      const invoices = invoiceList(await netvisorReadRoot(cfg, 'salesinvoicelist.nv?listtype=draftandinvoice', tx())).slice(0, 50);
+      return json({ ...env, customers, products, invoices, trialOpen: TRIAL_OPEN, trialReference: TRIAL_REFERENCE });
+    }
+    // trial: one fixed synthetic invoice; the reference makes a second send impossible while the first exists.
+    if (!TRIAL_OPEN) return json({ ...env, outcome: 'closed' });
+    const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Helsinki' }).format(new Date());
+    const net = 10000;
+    const draft = { date: today, paymentTermDays: NETVISOR_PAYMENT_TERM_DAYS, dueDate: addDays(today, NETVISOR_PAYMENT_TERM_DAYS), vatRate: NETVISOR_VAT_RATE, ourReference: 'Projekti TESTI', yourReference: 'TESTI Yhteyshenkilö', freeText: 'KeudaPRO Työtila – keksitty koelasku, ei oikea lasku', privateComment: 'KeudaPRO Työtila · koelähetys',
+      lines: [{ productCode: body.productCode, description: 'TESTI koelasku – Työtilan siirtokoe', quantity: 1, unitNetCents: net, netCents: net }], grossCents: net + vatCentsOf(net, NETVISOR_VAT_RATE), customer: { netvisorKey: body.customerKey, nameOverride: TRIAL_PAYER } };
+    const existing = invoiceList(await netvisorReadRoot(cfg, 'salesinvoicelist.nv?listtype=draftandinvoice', tx())).filter(i => i.reference === TRIAL_REFERENCE);
+    let key = existing[0]?.key ?? null; let sentNow = false;
+    if (existing.length > 1) return json({ ...env, outcome: 'not_unique' });
+    if (!key) {
+      const sent = await postSalesInvoice(cfg, buildSalesInvoiceXml(draft, TRIAL_REFERENCE), tx());
+      if (sent.kind !== 'created') return json({ ...env, outcome: sent.kind, error: sent.error });
+      key = sent.key; sentNow = true;
+    }
+    const actual = toRead(await netvisorReadRoot(cfg, `getsalesinvoice.nv?netvisorkey=${key}`, tx()));
+    const detail = invoiceDetail(await netvisorReadRoot(cfg, `getsalesinvoice.nv?netvisorkey=${key}`, tx()));
+    return json({ ...env, outcome: 'read', sentNow, mismatches: invoiceMismatches(actual, draft, TRIAL_REFERENCE), invoice: { ...actual, status: detail.status, payer: detail.customer.name } });
+  } catch (e) {
+    const m = e instanceof Error ? e.message : '';
+    console.error('netvisor-invoice failed:', m.startsWith('NETVISOR_') ? m : 'error');
+    return json({ ...env, outcome: 'error', error: m.startsWith('NETVISOR_') ? m : 'NETVISOR_CONNECTION_ERROR' });
+  }
+});

@@ -1,0 +1,48 @@
+// The only write request to Netvisor in this project: one sales invoice to the pinned test host and test company.
+// Callers must hold either the release gate (real installments) or the owner's one-off trial approval.
+import { hmacHex, NETVISOR_TEST_HOST, NETVISOR_TEST_ORGANISATION_ID, type NetvisorReadConfig } from './netvisor.ts';
+
+export type PostResult =
+  | { kind: 'created'; key: string }
+  /** Netvisor answered and refused: nothing was created, so a corrected invoice may be sent. */
+  | { kind: 'rejected'; error: string }
+  /** No usable answer: the invoice may or may not exist. Never send again without checking Netvisor. */
+  | { kind: 'uncertain'; error: string };
+
+export async function postSalesInvoice(cfg: NetvisorReadConfig, xml: string, transactionId: string): Promise<PostResult> {
+  const url = `https://${NETVISOR_TEST_HOST}/salesinvoice.nv?method=add`;
+  const timestamp = new Date().toISOString().replace('T', ' ').replace('Z', '').slice(0, 23);
+  const timestampUnix = String(Math.floor(Date.now() / 1000));
+  const org = NETVISOR_TEST_ORGANISATION_ID;
+  const mac = await hmacHex(`${cfg.customerKey}&${cfg.partnerKey}`, [url, cfg.sender, cfg.customerId, timestamp, 'FI', org, transactionId, timestampUnix, cfg.customerKey, cfg.partnerKey].join('&'));
+  let res: Response; let text: string;
+  try {
+    res = await cfg.fetch(url, {
+      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30000), body: xml,
+      headers: {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'X-Netvisor-Authentication-Sender': cfg.sender,
+        'X-Netvisor-Authentication-CustomerId': cfg.customerId,
+        'X-Netvisor-Authentication-PartnerId': cfg.partnerId,
+        'X-Netvisor-Authentication-Timestamp': timestamp,
+        'X-Netvisor-Authentication-TimestampUnix': timestampUnix,
+        'X-Netvisor-Authentication-UseHTTPResponseStatusCodes': '1',
+        'X-Netvisor-Authentication-TransactionId': transactionId,
+        'X-Netvisor-Interface-Language': 'FI',
+        'X-Netvisor-Organisation-ID': org,
+        'X-Netvisor-Authentication-MAC': mac,
+        'X-Netvisor-Authentication-MACHashCalculationAlgorithm': 'HMACSHA256',
+      },
+    });
+    text = await res.text();
+  } catch { return { kind: 'uncertain', error: 'NETVISOR_NO_RESPONSE' }; }
+  const ok = /<Status>\s*OK\s*<\/Status>/i.test(text);
+  const key = text.match(/<InsertedDataIdentifier>\s*(\d+)\s*<\/InsertedDataIdentifier>/)?.[1] ?? null;
+  if (res.ok && ok && key) return { kind: 'created', key };
+  const failed = /<Status>\s*FAILED\s*<\/Status>/i.test(text);
+  // Netvisor's own short reason, with anything that looks like an address or a long number removed.
+  const raw = (text.match(/<Status>\s*FAILED\s*<\/Status>\s*<Status>([^<]{0,300})<\/Status>/i)?.[1] ?? text.match(/<Status>\s*FAILED\s*<\/Status>\s*([^<]{1,300})/i)?.[1] ?? '').trim();
+  const safe = raw.replace(/[\w.+-]+@[\w.-]+/g, '[poistettu]').replace(/\d{7,}/g, '[poistettu]').slice(0, 180);
+  if (failed && res.status < 500) return { kind: 'rejected', error: safe || `HTTP ${res.status}` };
+  return { kind: 'uncertain', error: res.status >= 500 ? `HTTP ${res.status}` : 'NETVISOR_ANSWER_UNCLEAR' };
+}

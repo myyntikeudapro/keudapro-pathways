@@ -49,3 +49,10 @@ export function matchInvoice(actual: InvoiceReadback, expected: { reference: str
   if (actual.lines.length !== expected.lines.length || expected.lines.some((e, index) => { const a = actual.lines[index]; return !a || a.productCode !== e.productCode || a.quantity !== e.quantity || a.unitNetCents !== e.unitNetCents || a.vatRate !== e.vatRate || a.vatCode !== 'KOMY'; })) mismatches.push('lines');
   return { ok: mismatches.length === 0, mismatches };
 }
+/** Product codes of a product list answer. */
+export function productCodes(root: any): string[] {
+  return array(root.ProductList?.Product ?? root.Productlist?.Product).map(p => value(p.ProductCode)).filter(Boolean);
+}
+export function productList(root: any) {
+  return array(root.ProductList?.Product ?? root.Productlist?.Product).map(p => ({ code: value(p.ProductCode), name: value(p.Name) }));
+}

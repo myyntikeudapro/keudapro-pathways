@@ -306,3 +306,9 @@
 - [ ] Kevyt käyttöönottotapa siirtyville projekteille: jätetty tässä vaiheessa tekemättä (käyttäjän päätös)
 - [ ] Netvisor-rajapinta: laskutus Työtilasta Netvisoriin 1.1.2027 alkaen, seuraava työ
 - [ ] Viimeinen täsmäytys (Severan viennit 30.–31.12.) ja julkaisu: lopuksi
+
+## Netvisor-laskujen siirto (28.12.2026)
+- [x] Siirtokirjanpito: yksi siirto laskutuserää kohden, viitenumerot, kaksoislähetyksen esto, takaisinluku
+- [ ] Laskun esikatselu ja siirto työtilassa (Tuotanto → Laskutus ja sopimuslaskutuksen erät)
+- [ ] Yksi keksitty koelasku Netvisorin testiyritykseen ja takaisinluku (omistajan lupa 28.12.2026)
+- [ ] Oikeiden laskutuserien siirto: odottaa oikean laskutusyrityksen tunnuksia, vahvistettua tuotekoodilistaa ja omistajan erillistä lupaa

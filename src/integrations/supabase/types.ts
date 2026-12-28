@@ -2094,6 +2094,82 @@ export type Database = {
           },
         ]
       }
+      crm_netvisor_transfers: {
+        Row: {
+          checked_at: string | null
+          created_at: string
+          created_by: string
+          environment: string
+          id: string
+          installment_id: string
+          last_error: string | null
+          netvisor_invoice_number: string | null
+          netvisor_key: string | null
+          order_id: string
+          organisation_id: string
+          payload_hash: string
+          project_number: number | null
+          reference: string
+          snapshot: NonNullable<Json>
+          state: string
+          verified_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at?: string | null
+          created_at?: string
+          created_by: string
+          environment: string
+          id?: string
+          installment_id: string
+          last_error?: string | null
+          netvisor_invoice_number?: string | null
+          netvisor_key?: string | null
+          order_id: string
+          organisation_id: string
+          payload_hash: string
+          project_number?: number | null
+          reference: string
+          snapshot: NonNullable<Json>
+          state?: string
+          verified_at?: string | null
+        }
+        Update: {
+          checked_at?: string | null
+          created_at?: string
+          created_by?: string
+          environment?: string
+          id?: string
+          installment_id?: string
+          last_error?: string | null
+          netvisor_invoice_number?: string | null
+          netvisor_key?: string | null
+          order_id?: string
+          organisation_id?: string
+          payload_hash?: string
+          project_number?: number | null
+          reference?: string
+          snapshot?: NonNullable<Json>
+          state?: string
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_netvisor_transfers_installment_id_fkey"
+            columns: ["installment_id"]
+            isOneToOne: true
+            referencedRelation: "crm_billing_installments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_netvisor_transfers_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "crm_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crm_notifications: {
         Row: {
           created_at: string
@@ -6500,6 +6576,30 @@ export type Database = {
         }
         Returns: Json
       }
+      crm_netvisor_begin: {
+        Args: {
+          p_actor: string
+          p_environment: string
+          p_expected_version: number
+          p_hash: string
+          p_installment: string
+          p_organisation: string
+          p_snapshot: Json
+        }
+        Returns: Json
+      }
+      crm_netvisor_finish: {
+        Args: {
+          p_actor: string
+          p_error: string
+          p_key: string
+          p_number: string
+          p_outcome: string
+          p_transfer: string
+        }
+        Returns: string
+      }
+      crm_netvisor_reference: { Args: { p_base: number }; Returns: string }
       crm_normalize_business_id: { Args: { p: string }; Returns: string }
       crm_offer_change_version: {
         Args: { p_expected: number; p_op_key: string; p_version: string }
