@@ -325,6 +325,6 @@
 - [x] Uuden tuotteen hyväksyttävä Netvisor-perustaminen ja takaisinluku, pending-kirjaus ja kaksoisperustamisen esto; sama suljettu kirjoitusportti kuin asiakkailla ja laskuilla.
 - [x] Rivikohtainen ALV-valinta voimassa olevista kannoista; erilliset ALV-summat, hyväksyntähajautus ja takaisinluvun vertailu.
 - [x] Verohallinnon verokantasivun luku, vertailuloki ja pääkäyttäjän vahvistama päivitys; ensimmäisen vuosikäynnin tarkistus ilman ajastettua kyselyä.
-- [x] 54 sääntötestiä; pääkäyttäjän lukuajot Netvisorista ja Verohallinnosta; peruttu keksityn tuotteen tietokantakoe; kirjautunut selainkoe koodin hyväksynnälle, suljetulle perustamiselle ja ALV-vaihdolle (ulkoiset tuoteluontivastaukset simuloitu); kooditarkastus ilman vakavia löydöksiä.
+- [x] 87 sääntö- ja regressiotestiä; pääkäyttäjän lukuajot Netvisorista ja Verohallinnosta; peruttu keksityn tuotteen tietokantakoe; kirjautunut selainkoe koodin hyväksynnälle, suljetulle perustamiselle ja ALV-vaihdolle (ulkoiset tuoteluontivastaukset simuloitu); kooditarkastus ilman vakavia löydöksiä.
 - [ ] Uusien tuotteiden lopullisten numeroiden hyväksyntä: odottaa omistajan hyväksyntää oikean Netvisor-yrityksen tuotehaun jälkeen (nykyinen haku testiyrityksestä).
 - [ ] Oikean tuotteen perustaminen Netvisoriin ja ensimmäinen oikea lasku: odottaa tuotantotunnuksia ja erillistä siirron avaamislupaa; kirjoitus suljettu. Mitään ei julkaistu.
