@@ -1,6 +1,5 @@
 import { contractBilling, type BillingOrder, type BillingPlan, type BillingInstallment } from './contractBilling';
-import { NETVISOR_PAYMENT_TERM_DAYS } from '../../supabase/functions/_shared/netvisor/invoice';
-export type QueueOrder = BillingOrder & { organization_id?: string; lead_id?: string; service_key?: string; cancelled_at?: string | null; product_id?: string | null; vat_rate?: number | string | null; vat_basis?: string | null };
+export type QueueOrder = BillingOrder & { organization_id?: string; lead_id?: string; service_key?: string; cancelled_at?: string | null; product_id?: string | null; vat_rate?: number | string | null; vat_basis?: string | null; payment_terms?: string | null };
 export type QueueProduct = { id: string; name: string; product_code: string | null };
 export type ActiveManualInvoice = { installment_id: string; invoice_number: string; invoice_date: string };
 /** Shown instead of a value the workspace does not have. Nothing is filled in on the user's behalf. */
@@ -16,7 +15,8 @@ export function invoiceFacts(o: QueueOrder, d: Pick<BillingQueueData, 'projectNu
     productCode: product?.product_code?.trim() || MISSING,
     productName: product?.name ?? null,
     vat: Number.isFinite(rate) && basis ? `${rate.toLocaleString('fi-FI')} % (${basis})` : MISSING,
-    paymentTerm: `${NETVISOR_PAYMENT_TERM_DAYS} päivää netto`,
+    // The term agreed on the order itself, never a general default.
+    paymentTerm: o.payment_terms?.trim() || MISSING,
   };
 }
 export type InvoiceFacts = ReturnType<typeof invoiceFacts>;

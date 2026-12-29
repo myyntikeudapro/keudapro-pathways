@@ -4,7 +4,7 @@ import { orderBillingQueue, invoiceFacts, MISSING, type BillingQueueData } from 
 
 const now = new Date('2026-12-29T12:00:00Z');
 const base = (): BillingQueueData => ({
-  orders: [{ id: 'o', organization_id: 'org', owner_id: 'owner', service_key: 'osaaminen', total_net: 900, starts_on: '2026-11-26', ends_on: '2026-12-10', product_id: 'p', vat_rate: 25.5, vat_basis: 'yleinen' }],
+  orders: [{ id: 'o', organization_id: 'org', owner_id: 'owner', service_key: 'osaaminen', total_net: 900, starts_on: '2026-11-26', ends_on: '2026-12-10', product_id: 'p', vat_rate: 25.5, vat_basis: 'yleinen', payment_terms: '14 päivää netto' }],
   billingPlans: [{ order_id: 'o', mode: 'start', version: 3, total_net: 900, starts_on: '2026-11-26', ends_on: '2026-12-10' }],
   billingInstallments: [{ id: 'i', order_id: 'o', seq: 1, amount: 900, due_on: '2026-11-26', payment_status: 'ei_laskutettu' }],
   deliveries: [], projectNumbers: { o: 2002 }, products: [{ id: 'p', name: 'Ensiapukoulutus EA1', product_code: '41' }],
@@ -58,6 +58,8 @@ describe('invoice facts on the billing-ready row', () => {
     expect(invoiceFacts(o, { ...d, projectNumbers: {} }).projectNumber).toBe(MISSING);
     expect(invoiceFacts({ ...o, vat_rate: null }, d).vat).toBe(MISSING);
     expect(invoiceFacts({ ...o, vat_basis: null }, d).vat).toBe(MISSING);
+    expect(invoiceFacts({ ...o, payment_terms: ' ' }, d).paymentTerm).toBe(MISSING);
+    expect(invoiceFacts({ ...o, payment_terms: '30 päivää netto' }, d).paymentTerm).toBe('30 päivää netto');
   });
   it('a tax-free order shows its own rate and basis, not the default', () => expect(invoiceFacts({ ...base().orders![0], vat_rate: 0, vat_basis: 'koulutus_veroton' }, base()).vat).toBe('0 % (veroton koulutuspalvelu)'));
   it('carries a still valid invoice number of a returned installment and does not change which rows are due', () => {
