@@ -1,4 +1,6 @@
 ## Netvisor-käyttöönotto vaiheittain (29.12.2026, jokainen vaihe omistajan hyväksynnällä)
+- [x] Netvisorin validointilomake lähetetty 29.12.2026: käyttäjä vahvisti vaiheen valmiiksi ja SurveyPalin kiitosnäkymä vahvistaa kyselyn päättymisen.
+- [ ] Netvisorin validointipäätös, tuotannon kumppanitunnukset ja rajapintaoikeuksien ohjeet: odottaa Netvisorin vastausta; lomakkeen lähetys ei vielä ole validointihyväksyntä.
 - [x] Vaihe 1: käsin kirjattu laskunumero ja palautuksen esto; luonnos hyväksytty työtilaan, ei julkaistu
 - [x] Vaihe 2: ketjukoe testiyhtiöön ajettu 29.12.2026 (asiakas 3, tuote 999001, koelasku 5 / viite 199982); asiakas ja lasku täsmäävät, tuotekortin luku estetty (403), yksikköhinnan puute korjattu; kytkin suljettu
 - [ ] Tuotekortin lukuoikeus Netvisorissa (getproduct) ja työtilan siirtokirjausten koe oikeaa vastausta vasten: odottaa omistajan päätöstä
