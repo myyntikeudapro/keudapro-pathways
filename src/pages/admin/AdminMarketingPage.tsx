@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { MarketingAgents } from '@/components/admin/MarketingAgents';
+import { MarketingAudiences } from '@/components/admin/MarketingAudiences';
 import { reviewFigures } from '@/lib/marketingReview';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Loader2, RefreshCw, Layers, CalendarDays, BarChart3, Inbox, Users, Eye, Target, Clock, GraduationCap } from "lucide-react";
@@ -119,7 +120,7 @@ const AREA_TITLES: Record<WorkspaceArea, string> = { sales: 'Myynti', marketing:
 const AREA_PATHS: Record<WorkspaceArea, string> = { sales: SALES_PATH, marketing: MARKETING_PATH, settings: SETTINGS_PATH };
 const TAB_LABELS: Record<WorkspaceArea, [string, string][]> = {
   sales: [['leads', 'Myyntiputki'], ['daily', 'Päivän työlista'], ['offers', 'Tarjoukset'], ['tasks', 'Tehtävät'], ['sales', 'Tulokset ja tavoitteet']],
-  marketing: [['overview', 'Yleiskuva'], ['campaigns', 'Kampanjalinkit'], ['apurit', 'Apurit']],
+  marketing: [['overview', 'Yleiskuva'], ['kohderyhmat', 'Kohderyhmät'], ['campaigns', 'Kampanjalinkit'], ['apurit', 'Apurit']],
   settings: [['goals', 'Tavoitteet ja asiakasjako'], ['users', 'Käyttäjät'], ['email', 'Sähköpostiautomaatiot']],
 };
 
@@ -320,7 +321,7 @@ export default function AdminMarketingPage({ area = 'marketing' }: { area?: Work
       <main className="container mx-auto px-4 py-5 sm:py-6">
         <Tabs value={tab} onValueChange={(v) => setParam("tab", v)}>
           {area==='sales'&&!params.has('jono')&&<SalesKpis kpis={kpis} loading={leads.isLoading||offers.isLoading||tasks.isLoading} onAttention={()=>setParam('tab','daily')}/>}
-          <TabsList className={`mb-5 grid w-full h-auto p-1 bg-background border shadow-sm ${area==='sales'?'grid-cols-2 sm:grid-cols-5':area==='settings'?'grid-cols-1 sm:grid-cols-3':'grid-cols-3'}`}>
+          <TabsList className={`mb-5 grid w-full h-auto p-1 bg-background border shadow-sm ${area==='sales'?'grid-cols-2 sm:grid-cols-5':area==='settings'?'grid-cols-1 sm:grid-cols-3':'grid-cols-2 sm:grid-cols-4'}`}>
             {TAB_LABELS[area].map(([value, text]) => <TabsTrigger key={value} value={value} className="py-2 data-[state=active]:bg-keuda-blue data-[state=active]:text-primary-foreground">{text}</TabsTrigger>)}
           </TabsList>
           {(events.isError||leads.isError||tasks.isError||team.isError||campaigns.isError||offers.isError)&&<p role="alert" className="border border-destructive bg-background text-destructive p-3 rounded-lg mb-4 text-sm">Kaikkia tietoja ei saatu haettua. Puuttuvia tietoja ei voi tulkita nollatulokseksi. Kokeile Päivitä.</p>}
@@ -388,6 +389,7 @@ export default function AdminMarketingPage({ area = 'marketing' }: { area?: Work
           </TabsContent>
           <TabsContent value="tasks"><TasksPanel tasks={tasks.data??[]} leads={allServiceLeads} team={team.data??[]} me={{id:user.id,email:user.email??''}} onSaved={saved}/></TabsContent>
           <TabsContent value="sales" className="space-y-6"><SalesPanel leads={allServiceLeads} since={since} outsideLeadIds={outsideSales}/><section className="border-t pt-4"><SalesGoalsPanel editable={false} leads={leads.data??[]} team={team.data??[]} userId={user.id} service={service} unavailable={leads.isLoading||leads.isError||team.isError}/></section><section className="border-t pt-4 space-y-3"><h2 className="font-semibold">Markkinoinnin tuotto</h2><p className="text-xs text-muted-foreground">Mainoskulut ja kaupat valitulta ajalta. Tuotto perustuu vahvistettuun myyntiin ja tallennettuun kampanjakohdistukseen, ei klikkauksiin.</p>{adRows.map(r=>{const result=campaignReturn(allServiceLeads,since,r.platform,mapped.filter(c=>matchesAd(c,r)).map(c=>c.utm_campaign));return <div key={`${r.platform}-${r.campaign_id??r.campaign}`} className="border-b py-3"><h3 className="font-semibold text-sm break-words">{r.campaign}</h3><p className="text-sm">Kulut {eur(r.spend)} · {result.count} kauppaa · Myynti {eur(result.revenue)} · ROAS {r.spend>0&&!result.missing?(result.revenue/r.spend).toFixed(2):'–'}{result.missing?` · ${result.missing} kauppaa ilman arvoa`:''}</p></div>;})}<p className="text-sm text-muted-foreground">{allServiceLeads.filter(l=>l.status==='koulutukseen'&&l.sale_closed_at&&l.sale_closed_at>=since&&!adRows.some(r=>paidPlatform(l.utm_source,l.utm_medium)===r.platform&&mapped.some(c=>matchesAd(c,r)&&c.utm_campaign===l.utm_campaign))).length} kauppaa ilman vahvistettua mainoskampanjakohdistusta.</p>{(!metaOk||!googleOk)&&<p role="alert" className="text-destructive text-sm">Kaikkien mainosalustojen kulut eivät ole saatavilla.</p>}</section></TabsContent>
+          <TabsContent value="kohderyhmat" className="mt-0">{area==='marketing'&&tab==='kohderyhmat'&&<MarketingAudiences />}</TabsContent>
           <TabsContent value="campaigns"><CampaignPanel campaigns={mapped} ads={ads.data?.rows??[]} service={service} onSaved={saved}/></TabsContent>
 
           <TabsContent value="users" className="mt-0"><UsersPanel /></TabsContent>

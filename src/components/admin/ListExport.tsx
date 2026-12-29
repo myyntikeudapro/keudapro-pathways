@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { EXPORT_FORMATS, downloadListExport, exportFileName, makeListExport, type ExportFormat } from '@/lib/listExport';
 
 /** The one export tool of every workspace list: the rows the list shows now, as Excel, PDF or CSV. Never changes data. */
-export function ListExport({ title, headers, rows, criteria, size = 'sm', className }: { title: string; headers: string[]; rows: () => unknown[][]; criteria?: string; size?: 'sm' | 'default'; className?: string }) {
+export function ListExport({ title, headers, rows, criteria, size = 'sm', className }: { title: string; headers: string[]; rows: () => unknown[][] | Promise<unknown[][]>; criteria?: string; size?: 'sm' | 'default'; className?: string }) {
   const [open, setOpen] = useState(false);
   const [format, setFormat] = useState<ExportFormat>('xlsx');
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
@@ -14,7 +14,7 @@ export function ListExport({ title, headers, rows, criteria, size = 'sm', classN
   const prepare = async () => {
     setBusy(true); reset();
     try {
-      const now = new Date(); const table = rows().map(r => r.map(c => c === null || c === undefined ? '' : String(c)));
+      const now = new Date(); const table = (await rows()).map(r => r.map(c => c === null || c === undefined ? '' : String(c)));
       if (!table.length) { setError('Listassa ei ole rivejä tällä rajauksella. Tyhjää tiedostoa ei muodosteta.'); return; }
       setReady({ blob: await makeListExport(format, { title, headers, rows: table, criteria }, now), name: exportFileName(title, format, now), count: table.length });
     } catch { setError('Tiedostoa ei voitu muodostaa. Yritä uudelleen. Tyhjää tai osittaista tiedostoa ei ladata.'); }

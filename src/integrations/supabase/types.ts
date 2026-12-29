@@ -4857,6 +4857,160 @@ export type Database = {
         }
         Relationships: []
       }
+      mkt_audience_contacts: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          email: string
+          first_name: string | null
+          id: string
+          import_batch: string | null
+          last_name: string | null
+          marketing_status: string
+          organization: string | null
+          phone: string | null
+          source: string
+          status_changed_at: string | null
+          status_changed_by: string | null
+          status_note: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          email: string
+          first_name?: string | null
+          id?: string
+          import_batch?: string | null
+          last_name?: string | null
+          marketing_status?: string
+          organization?: string | null
+          phone?: string | null
+          source?: string
+          status_changed_at?: string | null
+          status_changed_by?: string | null
+          status_note?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          email?: string
+          first_name?: string | null
+          id?: string
+          import_batch?: string | null
+          last_name?: string | null
+          marketing_status?: string
+          organization?: string | null
+          phone?: string | null
+          source?: string
+          status_changed_at?: string | null
+          status_changed_by?: string | null
+          status_note?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      mkt_audience_import_staging: {
+        Row: {
+          audience_key: string
+          email: string
+          first_name: string | null
+          last_name: string | null
+          phone: string | null
+          source_list: string
+        }
+        ComputedFields: never
+        Insert: {
+          audience_key: string
+          email: string
+          first_name?: string | null
+          last_name?: string | null
+          phone?: string | null
+          source_list: string
+        }
+        Update: {
+          audience_key?: string
+          email?: string
+          first_name?: string | null
+          last_name?: string | null
+          phone?: string | null
+          source_list?: string
+        }
+        Relationships: []
+      }
+      mkt_audience_members: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          audience_id: string
+          contact_id: string
+          import_batch: string | null
+          source_lists: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          audience_id: string
+          contact_id: string
+          import_batch?: string | null
+          source_lists?: string[]
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          audience_id?: string
+          contact_id?: string
+          import_batch?: string | null
+          source_lists?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mkt_audience_members_audience_id_fkey"
+            columns: ["audience_id"]
+            isOneToOne: false
+            referencedRelation: "mkt_audiences"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mkt_audience_members_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "mkt_audience_contacts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mkt_audiences: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          key: string
+          name: string
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          key: string
+          name: string
+          sort?: number
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          key?: string
+          name?: string
+          sort?: number
+        }
+        Relationships: []
+      }
       mkt_drafts: {
         Row: {
           approved_at: string | null
@@ -7428,6 +7582,40 @@ export type Database = {
       is_ai_talent_admin: { Args: { _user_id: string }; Returns: boolean }
       is_editor_or_admin: { Args: { _user_id: string }; Returns: boolean }
       mkt_ai_consume: { Args: { p_user: string }; Returns: boolean }
+      mkt_audience_contact_save: {
+        Args: {
+          p_audiences: string[]
+          p_email: string
+          p_first_name: string
+          p_id: string
+          p_last_name: string
+          p_organization: string
+          p_phone: string
+        }
+        Returns: string
+      }
+      mkt_audience_contact_status: {
+        Args: { p_id: string; p_note: string; p_status: string }
+        Returns: undefined
+      }
+      mkt_audience_import: {
+        Args: { p_actor: string; p_batch: string }
+        Returns: Json
+      }
+      mkt_audience_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          audience_id: string
+          confirmed: number
+          description: string
+          key: string
+          name: string
+          opted_out: number
+          sort: number
+          total: number
+          unverified: number
+        }[]
+      }
       mkt_save_draft: {
         Args: {
           p_audience: string

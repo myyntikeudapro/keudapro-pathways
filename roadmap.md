@@ -328,3 +328,8 @@
 - [x] 87 sääntö- ja regressiotestiä; pääkäyttäjän lukuajot Netvisorista ja Verohallinnosta; peruttu keksityn tuotteen tietokantakoe; kirjautunut selainkoe koodin hyväksynnälle, suljetulle perustamiselle ja ALV-vaihdolle (ulkoiset tuoteluontivastaukset simuloitu); kooditarkastus ilman vakavia löydöksiä.
 - [ ] Uusien tuotteiden lopullisten numeroiden hyväksyntä: odottaa omistajan hyväksyntää oikean Netvisor-yrityksen tuotehaun jälkeen (nykyinen haku testiyrityksestä).
 - [ ] Oikean tuotteen perustaminen Netvisoriin ja ensimmäinen oikea lasku: odottaa tuotantotunnuksia ja erillistä siirron avaamislupaa; kirjoitus suljettu. Mitään ei julkaistu.
+
+## Markkinoinnin kohderyhmät (29.12.2026)
+- [x] Kuusi kohderyhmää ja erillinen yhteystietovaranto; tuotu 4 748 eri osoitetta (7 listaa + 78 turvallisuuspäällikköohjelmien osallistujaa), kaikki tilassa Ei varmennettu
+- [x] Markkinointi → Kohderyhmät: ryhmät, haku, rajaus, lisäys ja muokkaus, markkinointiluvan kirjaus, Vie listaus; selainkoe ja 4 testiä
+- [ ] Markkinointilupien perusteiden kirjaus ryhmittäin ja uutiskirjeiden lähetystapa: odottaa omistajan päätöstä
