@@ -1,6 +1,7 @@
 ## Netvisor-käyttöönotto vaiheittain (29.12.2026, jokainen vaihe omistajan hyväksynnällä)
 - [x] Vaihe 1: käsin kirjattu laskunumero ja palautuksen esto; luonnos hyväksytty työtilaan, ei julkaistu
-- [ ] Vaihe 2: koelähetys testiyhtiöön keksityllä aineistolla, koko ketju (asiakas, tuote, lasku, takaisinluku); ehdotus tehty, odottaa omistajan hyväksyntää toteutustavalle
+- [x] Vaihe 2: ketjukoe testiyhtiöön ajettu 29.12.2026 (asiakas 3, tuote 999001, koelasku 5 / viite 199982); asiakas ja lasku täsmäävät, tuotekortin luku estetty (403), yksikköhinnan puute korjattu; kytkin suljettu
+- [ ] Tuotekortin lukuoikeus Netvisorissa (getproduct) ja työtilan siirtokirjausten koe oikeaa vastausta vasten: odottaa omistajan päätöstä
 - [ ] Vaihe 3: tuotantoyhteyden avaus (Keuda Koulutuspalvelut Oy); odottaa vaiheen 2 täsmäävää tulosta, tunnuksia ja omistajan lupaa
 
 ## Asiakkuusjohtaja, vaihe 1: lukeva avustaja (22.12.2026, kehitysluonnos, oma testitietokanta)

@@ -48,6 +48,7 @@ describe('creating a product in Netvisor', () => {
     const { draft } = buildProduct(product({ name: 'A & B <x>' }), 'Sote', 25.5);
     const xml = buildProductXml(draft);
     expect(xml).toContain('<productcode>602</productcode>'); expect(xml).toContain('<productgroup>Sote</productgroup>');
+    expect(xml).toContain('<unitprice type="net">0</unitprice>');
     expect(xml).toContain('<name>A &amp; B &lt;x&gt;</name>'); expect(xml).toContain('<defaultvatpercentage>25.5</defaultvatpercentage>');
     expect(xml).toContain('<issalesproduct>1</issalesproduct>');
     expect(() => buildProductXml({ ...draft, code: '561' })).toThrow('NETVISOR_PRODUCT_INVALID');

@@ -18,8 +18,10 @@ import { buildInvoice, buildSalesInvoiceXml, invoiceFingerprint, invoiceMismatch
 const TRIAL_OPEN = false;
 const TRIAL_REFERENCE = referenceFor(19999);
 /** Chain trial (stage 2 of taking Netvisor into use): one invented customer, product and invoice in the test company, each read back.
- *  Fixed content, no client input and no workspace record. Opened only for the owner-approved run, then closed again. */
-const TRIAL_CHAIN_OPEN = true;
+ *  Fixed content, no client input and no workspace record. The owner-approved run was on 29.12.2026: customer 3, product 999001 (key 8)
+ *  and test invoice 5 (reference 199982) were created and read back without differences; the product card read (getproduct.nv) was refused
+ *  with 403, so product group and VAT were not compared. A new run needs a new approval. */
+const TRIAL_CHAIN_OPEN = false;
 const CHAIN_REFERENCE = referenceFor(19998);
 // 9999999-2 has a valid check digit but lies far above every issued business ID, so it is no real company.
 const CHAIN_CUSTOMER: XmlCustomer = { name: 'TESTI Koeasiakas Oy (Työtilan siirtokoe)', businessId: '9999999-2', street: 'Testikatu 1', postalCode: '04200', city: 'Kerava', country: 'FI', einvoiceAddress: '003799999992', einvoiceOperator: '003721291126' };
@@ -294,8 +296,16 @@ Deno.serve(async (req) => {
         if (sent.kind !== 'created') return stop(`product_${sent.kind}`, sent.error);
         productKey = sent.key; productNew = true;
       }
-      const pd = productDetail(await netvisorReadRoot(cfg, `getproduct.nv?id=${productKey}`, tx()));
-      steps.product = { sentNow: productNew, key: productKey, code: pd.code, name: pd.name, group: pd.group, vatRate: pd.vatRate, mismatches: pd.key === productKey ? productMismatches(pd, CHAIN_PRODUCT) : ['tunniste'] };
+      // The product card read (getproduct.nv) was refused in the 29.12.2026 run: fall back to the product list, which shows code and name only.
+      try {
+        const pd = productDetail(await netvisorReadRoot(cfg, `getproduct.nv?id=${productKey}`, tx()));
+        steps.product = { sentNow: productNew, key: productKey, code: pd.code, name: pd.name, group: pd.group, vatRate: pd.vatRate, mismatches: pd.key === productKey ? productMismatches(pd, CHAIN_PRODUCT) : ['tunniste'] };
+      } catch (e) {
+        const listed = productList(await netvisorReadRoot(cfg, 'productlist.nv', tx())).filter(p => p.key === productKey);
+        const one = listed.length === 1 ? listed[0] : null;
+        steps.product = { sentNow: productNew, key: productKey, code: one?.code ?? null, name: one?.name ?? null, detailRead: e instanceof Error && e.message.startsWith('NETVISOR_') ? e.message : 'failed',
+          mismatches: !one ? ['tunniste'] : [...(one.code !== CHAIN_PRODUCT.code ? ['tuotekoodi'] : []), ...(sameProductName(one.name, CHAIN_PRODUCT.name) ? [] : ['nimi'])], unchecked: ['tuoteryhmä', 'ALV-kanta'] };
+      }
 
       const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Helsinki' }).format(new Date());
       const netC = 10000;

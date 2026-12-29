@@ -50,7 +50,8 @@ export function buildProduct(p: ProductSource, group: string, vatRate: number): 
 }
 
 const esc = (s: string) => s.replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c] ?? c));
-/** product.nv?method=add. Netvisor does not refuse a repeated code, so the caller checks that the code is free first. */
+/** product.nv?method=add. Netvisor does not refuse a repeated code, so the caller checks that the code is free first.
+ *  Netvisor requires a unit price (found in the 29.12.2026 chain trial); it is sent as 0 because every invoice line carries its own price. */
 export function buildProductXml(d: ProductDraft) {
   if (!isNewCode(d.code) || !d.name || !d.group) throw new Error('NETVISOR_PRODUCT_INVALID');
   if (!(d.vatRate > 0 && d.vatRate < 100)) throw new Error('NETVISOR_PRODUCT_VAT_INVALID');
@@ -58,6 +59,7 @@ export function buildProductXml(d: ProductDraft) {
 <productcode>${d.code}</productcode>
 <productgroup>${esc(d.group.slice(0, 50))}</productgroup>
 <name>${esc(d.name.slice(0, 200))}</name>
+<unitprice type="net">0</unitprice>
 <unit>${d.unit}</unit>
 <isactive>1</isactive>
 <issalesproduct>1</issalesproduct>
