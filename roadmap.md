@@ -2,7 +2,11 @@
 - [x] Vaihe 1: käsin kirjattu laskunumero ja palautuksen esto; luonnos hyväksytty työtilaan, ei julkaistu
 - [x] Vaihe 2: ketjukoe testiyhtiöön ajettu 29.12.2026 (asiakas 3, tuote 999001, koelasku 5 / viite 199982); asiakas ja lasku täsmäävät, tuotekortin luku estetty (403), yksikköhinnan puute korjattu; kytkin suljettu
 - [ ] Tuotekortin lukuoikeus Netvisorissa (getproduct) ja työtilan siirtokirjausten koe oikeaa vastausta vasten: odottaa omistajan päätöstä
-- [ ] Vaihe 3: tuotantoyhteyden avaus (Keuda Koulutuspalvelut Oy); odottaa vaiheen 2 täsmäävää tulosta, tunnuksia ja omistajan lupaa
+- [ ] Vaihe 3 aloitettu omistajan luvalla 29.12.2026 (omistaja tarkisti koelaskun 5, asiakkaan ja tuotteen Netvisorissa: täsmäävät). Osavaiheet, jokainen omalla hyväksynnällä:
+  - [ ] 3a: pelkkä lukukoe oikeaan yhtiöön (2764396-2); odottaa tuotannon tunnuksia suojattuun kenttään ja lupaa. Ei tietokantamuutosta, ei kirjoituksia.
+  - [ ] 3b: ehdotus tietokantamuutoksesta, joka sallii tuotantoympäristön siirtokirjaukset (nyt vain 'test'); odottaa 3a:ta
+  - [ ] 3c: tuotekoodien tarkistus oikean yhtiön tuotteista, tuoteryhmien nimet ja oletustilit taloushallinnolta
+  - [ ] 3d: ensimmäinen oikea lasku erillisellä luvalla; siirtokirjauksia ei ole vielä kokeiltu oikeaa vastausta vasten
 
 ## Asiakkuusjohtaja, vaihe 1: lukeva avustaja (22.12.2026, kehitysluonnos, oma testitietokanta)
 - [x] Sääntömoduuli (havainnot pysyvillä avaimilla, avoimet tehtävät, puuteryhmät, vastuuhenkilön yhteenveto, tilannekuva); 24 sääntötestiä
