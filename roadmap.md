@@ -1,3 +1,8 @@
+## Netvisor-käyttöönotto vaiheittain (29.12.2026, jokainen vaihe omistajan hyväksynnällä)
+- [x] Vaihe 1: käsin kirjattu laskunumero ja palautuksen esto; luonnos hyväksytty työtilaan, ei julkaistu
+- [ ] Vaihe 2: koelähetys testiyhtiöön keksityllä aineistolla, koko ketju (asiakas, tuote, lasku, takaisinluku); ehdotus tehty, odottaa omistajan hyväksyntää toteutustavalle
+- [ ] Vaihe 3: tuotantoyhteyden avaus (Keuda Koulutuspalvelut Oy); odottaa vaiheen 2 täsmäävää tulosta, tunnuksia ja omistajan lupaa
+
 ## Asiakkuusjohtaja, vaihe 1: lukeva avustaja (22.12.2026, kehitysluonnos, oma testitietokanta)
 - [x] Sääntömoduuli (havainnot pysyvillä avaimilla, avoimet tehtävät, puuteryhmät, vastuuhenkilön yhteenveto, tilannekuva); 24 sääntötestiä
 - [x] Asiakkaat → Asiakkuusjohtaja -näkymä ja asiakaskortin osio, Vie listaus jokaisessa listassa, hyväksy avaa nykyisen lomakkeen esitäytettynä, hylkäys selainistunnon ajaksi
