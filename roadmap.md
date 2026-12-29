@@ -3,6 +3,7 @@
 - [x] Vaihe 2: ketjukoe testiyhtiöön ajettu 29.12.2026 (asiakas 3, tuote 999001, koelasku 5 / viite 199982); asiakas ja lasku täsmäävät, tuotekortin luku estetty (403), yksikköhinnan puute korjattu; kytkin suljettu
 - [ ] Tuotekortin lukuoikeus Netvisorissa (getproduct) ja työtilan siirtokirjausten koe oikeaa vastausta vasten: odottaa omistajan päätöstä
 - [ ] Vaihe 3 aloitettu omistajan luvalla 29.12.2026 (omistaja tarkisti koelaskun 5, asiakkaan ja tuotteen Netvisorissa: täsmäävät). Osavaiheet, jokainen omalla hyväksynnällä:
+- [ ] 3a lukukoe oikeaan yhtiöön ajettu 29.12.2026: Netvisor hylkäsi tunnistautumisen (401, avaimet eivät kelpaa) testiympäristön kumppanitunnuksella; odottaa tuotannon kumppanitunnusta Netvisorilta tai rajapintatunnuksen tarkistusta. Mitään ei luettu eikä kirjoitettu.
   - [ ] 3a: pelkkä lukukoe oikeaan yhtiöön (2764396-2); odottaa tuotannon tunnuksia suojattuun kenttään ja lupaa. Ei tietokantamuutosta, ei kirjoituksia.
   - [ ] 3b: ehdotus tietokantamuutoksesta, joka sallii tuotantoympäristön siirtokirjaukset (nyt vain 'test'); odottaa 3a:ta
   - [ ] 3c: tuotekoodien tarkistus oikean yhtiön tuotteista, tuoteryhmien nimet ja oletustilit taloushallinnolta
