@@ -6,17 +6,24 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3.25.76';
 import { NETVISOR_TEST_HOST, NETVISOR_TEST_ORGANISATION_ID, netvisorReadRoot, readNetvisorReadConfig, type NetvisorReadConfig } from '../_shared/netvisor/netvisor.ts';
-import { customerDetail, customerList, invoiceDetail, invoiceList, productList } from '../_shared/netvisor/netvisorReadback.ts';
+import { customerDetail, customerList, invoiceDetail, invoiceList, productDetail, productList } from '../_shared/netvisor/netvisorReadback.ts';
 import { netvisorTransferAllowed } from '../_shared/netvisor/releaseGate.ts';
-import { postCustomer, postSalesInvoice } from '../_shared/netvisor/netvisorWrite.ts';
-import { buildCustomer, buildCustomerXml, customerFingerprint, customerMismatches } from '../_shared/netvisor/customer.ts';
+import { postCustomer, postProduct, postSalesInvoice } from '../_shared/netvisor/netvisorWrite.ts';
+import { buildCustomer, buildCustomerXml, customerFingerprint, customerMismatches, type XmlCustomer } from '../_shared/netvisor/customer.ts';
 import { assignCode, createProduct, linkProduct, productStatus } from './products.ts';
-import { isNewCode, sameProductName } from '../_shared/netvisor/product.ts';
+import { buildProductXml, isNewCode, productMismatches, sameProductName, type ProductDraft } from '../_shared/netvisor/product.ts';
 import { buildInvoice, buildSalesInvoiceXml, invoiceFingerprint, invoiceMismatches, referenceFor, addDays, vatCentsOf, NETVISOR_PAYMENT_TERM_DAYS, NETVISOR_VAT_RATE, type InvoiceBlocker, type InvoiceDraft, type ReadInvoice } from '../_shared/netvisor/invoice.ts';
 
 /** The owner-approved trial ran on 28.12.2026 (test invoice 4, reference 199995, read back without differences). A new trial needs a new approval. */
 const TRIAL_OPEN = false;
 const TRIAL_REFERENCE = referenceFor(19999);
+/** Chain trial (stage 2 of taking Netvisor into use): one invented customer, product and invoice in the test company, each read back.
+ *  Fixed content, no client input and no workspace record. Opened only for the owner-approved run, then closed again. */
+const TRIAL_CHAIN_OPEN = true;
+const CHAIN_REFERENCE = referenceFor(19998);
+// 9999999-2 has a valid check digit but lies far above every issued business ID, so it is no real company.
+const CHAIN_CUSTOMER: XmlCustomer = { name: 'TESTI Koeasiakas Oy (Työtilan siirtokoe)', businessId: '9999999-2', street: 'Testikatu 1', postalCode: '04200', city: 'Kerava', country: 'FI', einvoiceAddress: '003799999992', einvoiceOperator: '003721291126' };
+const CHAIN_PRODUCT: ProductDraft = { productId: 'trial', code: '999001', name: 'TESTI Koetuote (Työtilan siirtokoe)', group: 'TESTI', unit: 'kpl', vatRate: NETVISOR_VAT_RATE };
 
 const uuid = z.string().uuid();
 const nvKey = z.string().regex(/^[1-9]\d{0,14}$/);
@@ -35,6 +42,7 @@ const Body = z.discriminatedUnion('action', [
   z.object({ action: z.literal('reconcile'), transferId: uuid }).strict(),
   z.object({ action: z.literal('release'), transferId: uuid }).strict(),
   z.object({ action: z.literal('overview') }).strict(),
+  z.object({ action: z.literal('trialChain') }).strict(),
   z.object({ action: z.literal('trial'), customerKey: nvKey, productCode: z.string().regex(/^[\w\-]{1,40}$/) }).strict(),
 ]);
 
@@ -260,6 +268,51 @@ Deno.serve(async (req) => {
       const products = productList(await netvisorReadRoot(cfg, 'productlist.nv', tx())).slice(0, 50);
       const invoices = invoiceList(await netvisorReadRoot(cfg, 'salesinvoicelist.nv?listtype=draftandinvoice', tx())).slice(0, 50);
       return json({ ...env, customers, products, invoices, trialOpen: TRIAL_OPEN, trialReference: TRIAL_REFERENCE });
+    }
+    if (body.action === 'trialChain') {
+      if (!TRIAL_CHAIN_OPEN) return json({ ...env, outcome: 'closed' });
+      const steps: Record<string, unknown> = {};
+      const stop = (outcome: string, error?: string) => json({ ...env, outcome, error, steps });
+      // Every step looks first and sends only what is missing, so a repeated run never creates a second record.
+      const found = await findCustomers(cfg, CHAIN_CUSTOMER.businessId!);
+      if (found.length > 1) return stop('customer_not_unique');
+      let customerKey = found[0]?.key ?? null; let customerNew = false;
+      if (!customerKey) {
+        const sent = await postCustomer(cfg, buildCustomerXml(CHAIN_CUSTOMER), tx());
+        if (sent.kind !== 'created') return stop(`customer_${sent.kind}`, sent.error);
+        customerKey = sent.key; customerNew = true;
+      }
+      const cd = customerDetail(await netvisorReadRoot(cfg, `getcustomer.nv?id=${customerKey}`, tx()));
+      steps.customer = { sentNow: customerNew, key: customerKey, code: cd.code, name: cd.name, businessId: cd.businessId, einvoiceAddress: cd.einvoiceAddress, einvoiceOperator: cd.einvoiceOperator, mismatches: cd.key === customerKey ? customerMismatches(cd, CHAIN_CUSTOMER) : ['tunniste'] };
+
+      const sameCode = productList(await netvisorReadRoot(cfg, 'productlist.nv', tx())).filter(p => p.code === CHAIN_PRODUCT.code);
+      if (sameCode.length > 1) return stop('product_not_unique');
+      if (sameCode.length === 1 && !sameProductName(sameCode[0].name, CHAIN_PRODUCT.name)) return stop('product_code_taken');
+      let productKey = sameCode[0]?.key ?? null; let productNew = false;
+      if (!productKey) {
+        const sent = await postProduct(cfg, buildProductXml(CHAIN_PRODUCT), tx());
+        if (sent.kind !== 'created') return stop(`product_${sent.kind}`, sent.error);
+        productKey = sent.key; productNew = true;
+      }
+      const pd = productDetail(await netvisorReadRoot(cfg, `getproduct.nv?id=${productKey}`, tx()));
+      steps.product = { sentNow: productNew, key: productKey, code: pd.code, name: pd.name, group: pd.group, vatRate: pd.vatRate, mismatches: pd.key === productKey ? productMismatches(pd, CHAIN_PRODUCT) : ['tunniste'] };
+
+      const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Helsinki' }).format(new Date());
+      const netC = 10000;
+      const chain = { date: day, paymentTermDays: NETVISOR_PAYMENT_TERM_DAYS, dueDate: addDays(day, NETVISOR_PAYMENT_TERM_DAYS), ourReference: 'Projekti TESTI', yourReference: 'TESTI Yhteyshenkilö', freeText: 'KeudaPRO Työtila – keksitty koelasku, ei oikea lasku', privateComment: 'KeudaPRO Työtila · ketjukoe',
+        lines: [{ productCode: CHAIN_PRODUCT.code, description: 'TESTI koelasku – Työtilan ketjukoe', quantity: 1, unitNetCents: netC, netCents: netC, vatRate: NETVISOR_VAT_RATE }], grossCents: netC + vatCentsOf(netC, NETVISOR_VAT_RATE), customer: { netvisorKey: customerKey } };
+      const earlier = invoiceList(await netvisorReadRoot(cfg, 'salesinvoicelist.nv?listtype=draftandinvoice', tx())).filter(i => i.reference === CHAIN_REFERENCE);
+      if (earlier.length > 1) return stop('invoice_not_unique');
+      let invoiceKey = earlier[0]?.key ?? null; let invoiceNew = false;
+      if (!invoiceKey) {
+        const sent = await postSalesInvoice(cfg, buildSalesInvoiceXml(chain, CHAIN_REFERENCE), tx());
+        if (sent.kind !== 'created') return stop(`invoice_${sent.kind}`, sent.error);
+        invoiceKey = sent.key; invoiceNew = true;
+      }
+      const root = await netvisorReadRoot(cfg, `getsalesinvoice.nv?netvisorkey=${invoiceKey}`, tx());
+      const got = toRead(root); const info = invoiceDetail(root);
+      steps.invoice = { sentNow: invoiceNew, ...got, status: info.status, payer: info.customer.name, expectedDueDate: chain.dueDate, expectedGrossCents: chain.grossCents, mismatches: got.key === invoiceKey ? invoiceMismatches(got, chain, CHAIN_REFERENCE) : ['tunniste'] };
+      return json({ ...env, outcome: 'chain', steps });
     }
     // trial: one fixed synthetic invoice; the reference makes a second send impossible while the first exists.
     if (!TRIAL_OPEN) return json({ ...env, outcome: 'closed' });
