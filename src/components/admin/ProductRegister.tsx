@@ -19,7 +19,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { INVOICERS, choiceLabel, focusLabel, sortList } from '@/lib/productClassification';
 import {
   PRODUCT_AREAS, STATE_FILTERS, archiveBlock, areaLabel, deleteBlock, fiDate, filterProducts, isArchived, productTotals, productUse, publicationLabel, type Product,
-  PRODUCT_CREATION_PAUSED, PRODUCT_CREATION_PAUSED_TEXT,
+  PRODUCT_CREATION_PAUSED, PRODUCT_CREATION_PAUSED_TEXT, NO_PRODUCT_CODE_TEXT,
 } from '@/lib/productRegister';
 
 const AREA_FILTERS: [string, string][] = [['kaikki', 'Kaikki palvelualueet'], ...PRODUCT_AREAS];
@@ -105,7 +105,7 @@ export function ProductRegister({ d, act, me }: { d: CatalogData; act: CatalogAc
         </div>
       </CardHeader>
       <CardContent className="space-y-3 p-4 pt-0">
-        {PRODUCT_CREATION_PAUSED && <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{PRODUCT_CREATION_PAUSED_TEXT} Nykyiset numerot 602 alkaen ovat väliaikaisia.</p>}
+        {PRODUCT_CREATION_PAUSED && <p role="status" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{PRODUCT_CREATION_PAUSED_TEXT}</p>}
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_11rem_13rem_13rem_11rem]">
           <div className="space-y-1"><label htmlFor="tuote-haku" className="text-xs font-medium text-muted-foreground">Haku</label>
             <div className="relative"><Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden /><Input id="tuote-haku" className="pl-8" value={filter.q} onChange={e => set({ haku: e.target.value })} placeholder="Nimi, tuotekoodi, kuvaus tai sivun osoite" /></div></div>
@@ -125,7 +125,7 @@ export function ProductRegister({ d, act, me }: { d: CatalogData; act: CatalogAc
           <div className="min-w-0 flex-1 space-y-1">
             <button type="button" className="break-words text-left font-semibold text-keuda-navy-section underline-offset-2 hover:underline" onClick={() => set({ tuote: p.id })}>{p.name}</button>
             <div className="flex flex-wrap items-center gap-1.5">
-              {p.product_code && <Badge variant="outline" className="font-mono">{p.product_code}</Badge>}
+              <Badge variant="outline" className={p.product_code ? 'font-mono' : 'border-amber-300 bg-amber-50 text-amber-900'}>{p.product_code ?? NO_PRODUCT_CODE_TEXT}</Badge>
               <Badge variant="secondary">{areaLabel(p.service_key)}</Badge>
               {categoryName(p.category_id) && <Badge variant="secondary">{categoryName(p.category_id)}</Badge>}
               {focusOf(p.focus_area_id) && focusOf(p.focus_area_id)!.name !== 'Ei kärki' && <Badge>{focusLabel(focusOf(p.focus_area_id)!)}</Badge>}

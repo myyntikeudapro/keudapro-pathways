@@ -5,11 +5,13 @@ import type { CustomerAddress, CustomerBlocker, CustomerDraft } from '../../supa
 export type NetvisorTransferRow = { id: string; state: 'pending' | 'verified' | 'manual_review'; reference: string; netvisor_key: string | null; netvisor_invoice_number: string | null; last_error: string | null; created_at: string; verified_at: string | null; environment: string };
 export type NetvisorPreview = {
   invoice: InvoiceDraft; blockers: InvoiceBlocker[]; hash: string; version: number; transferOpen: boolean; isAdmin: boolean; environment: string; organisation: string;
-  candidates: { key: string; code: string; name: string }[]; missingProducts: string[]; transfer: NetvisorTransferRow | null; error?: string;
+  candidates: { key: string; code: string; name: string }[]; missingProducts: string[];
+  /** What Netvisor calls each product code on the invoice; null when the code is missing or not unique there. */
+  products?: { code: string; name: string | null }[]; transfer: NetvisorTransferRow | null; error?: string;
   /** Present only when Netvisor has no customer with the payer's business ID. */
   customerCreate?: { draft: CustomerDraft; blockers: CustomerBlocker[]; addresses: CustomerAddress[]; hash: string; pending: boolean } | null;
 };
-export type NetvisorActionResult = { outcome?: string; reference?: string; invoiceNumber?: string | null; error?: string | null; mismatches?: string[]; blockers?: InvoiceBlocker[]; customerCode?: string | null };
+export type NetvisorActionResult = { outcome?: string; reference?: string; invoiceNumber?: string | null; error?: string | null; mismatches?: string[]; blockers?: InvoiceBlocker[]; customerCode?: string | null; code?: string | null };
 
 export const TRANSFER_CLOSED_TEXT = 'Oikeiden laskujen siirto on vielä suljettu. Se avataan, kun oikean laskutusyrityksen Netvisor-tunnukset ja vahvistetut tuotekoodit ovat käytössä.';
 
@@ -18,9 +20,10 @@ export function blockerText(b: InvoiceBlocker, p?: Pick<NetvisorPreview, 'missin
     case 'PERSONAL_CASE': return 'Henkilökohtaista muutosturva-asiaa ei laskuteta työtilasta.';
     case 'NO_PROJECT_NUMBER': return 'Projektinumero puuttuu. Lasku tarvitsee projektinumeron.';
     case 'NO_BUSINESS_ID': return 'Asiakkaalta puuttuu suomalainen Y-tunnus. Lisää se asiakaskortille.';
-    case 'VAT_NOT_STANDARD': return 'Tilauksen ALV-käsittely ei ole yleinen 25,5 %. Tee tämä lasku Netvisorissa käsin.';
+    case 'VAT_NOT_STANDARD': return 'Tilauksen ALV-käsittely ei ole tavallinen kotimaan myynti (veroton tai käännetty verovelvollisuus). Tee tämä lasku Netvisorissa käsin.';
+    case 'VAT_RATE_NOT_ACTIVE': return 'Laskurivin ALV-kanta ei ole voimassa olevien verokantojen joukossa. Valitse riville voimassa oleva kanta.';
     case 'KEUDA_INVOICES': return 'Tuotteen laskuttaa Keuda kuntayhtymä, ei KeudaPRO.';
-    case 'NO_PRODUCT_CODE': return 'Tuotekoodi puuttuu. Liitä tilaus tuotteeseen, jolla on tuotekoodi, tai anna laskurivityypille Netvisor-koodi.';
+    case 'NO_PRODUCT_CODE': return 'Tuotekoodi puuttuu. Liitä tilaus tuotteeseen, jolla on tuotekoodi, tai hyväksy tuotteelle koodi alla.';
     case 'INVALID_LINE': return 'Laskurivin määrä tai hinta ei ole kelvollinen senttitarkka summa.';
     case 'ALREADY_INVOICED': return 'Erä on jo merkitty laskutetuksi tai maksetuksi.';
     case 'ORDER_CANCELLED': return 'Tilaus tai koulutus on peruttu.';
@@ -31,7 +34,9 @@ export function blockerText(b: InvoiceBlocker, p?: Pick<NetvisorPreview, 'missin
     case 'NETVISOR_CUSTOMER_NOT_FOUND': return `Netvisorista ei löydy asiakasta Y-tunnuksella ${p?.invoice.customer.businessId ?? ''}. Tarkista Y-tunnus tai perusta asiakas alla näkyvillä tiedoilla.`;
     case 'NETVISOR_CUSTOMER_CHOOSE': return 'Netvisorissa on samalla Y-tunnuksella useita asiakkaita. Valitse laskutettava asiakas.';
     case 'NETVISOR_EINVOICE_MISMATCH': return 'Asiakaskortin verkkolaskutiedot poikkeavat Netvisorista. Tarkista ja korjaa tiedot työtilassa tai Netvisorissa ennen laskunsiirtoa; olemassa olevaa asiakasta ei päivitetä automaattisesti.';
-    case 'NETVISOR_PRODUCT_NOT_FOUND': return `Netvisorista ei löydy tuotetta koodilla ${p?.missingProducts.join(', ') ?? ''}.`;
+    case 'NETVISOR_PRODUCT_NOT_FOUND': return `Netvisorista ei löydy tuotetta koodilla ${p?.missingProducts.join(', ') ?? ''}. Uuden numeron saanut tuote perustetaan alla; koodin 1–601 pitäisi olla jo Netvisorissa.`;
+    case 'NETVISOR_PRODUCT_CODE_TAKEN': return 'Tuotteen koodi on Netvisorissa jo toisen nimikkeen käytössä. Vaihda koodi ehdotettuun tai vahvista alla, että kyse on samasta tuotteesta.';
+    case 'NETVISOR_PRODUCT_DUPLICATE': return 'Netvisorissa on useita tuotteita samalla koodilla. Korjaa päällekkäisyys Netvisorissa.';
   }
 }
 
@@ -58,7 +63,7 @@ export function actionResultText(r: NetvisorActionResult): { ok: boolean; text: 
     case 'rejected': return { ok: false, text: `Netvisor hylkäsi laskun, eikä mitään syntynyt${r.error ? `: ${r.error}` : ''}. Korjaa tieto ja yritä uudelleen.` };
     case 'manual_review': return { ok: false, text: 'Siirron tulos jäi epäselväksi. Laskua ei lähetetä uudelleen ennen kuin tilanne on tarkistettu Netvisorista.' };
     case 'closed': return { ok: false, text: TRANSFER_CLOSED_TEXT };
-    case 'changed': return { ok: false, text: 'Laskun tiedot muuttuivat esikatselun jälkeen. Tarkista esikatselu uudelleen.' };
+    case 'changed': return { ok: false, text: 'Tiedot muuttuivat esikatselun jälkeen. Tarkista esikatselu uudelleen.' };
     case 'exists': return { ok: false, text: 'Tälle erälle on jo tehty siirto. Toista laskua ei lähetetä.' };
     case 'blocked': return { ok: false, text: 'Laskua ei voi siirtää ennen kuin puutteet on korjattu.' };
     case 'released': return { ok: true, text: 'Netvisorissa ei ole laskua tällä viitteellä. Erä vapautettiin uudelleen laskutettavaksi.' };
@@ -73,6 +78,15 @@ export function actionResultText(r: NetvisorActionResult): { ok: boolean; text: 
     case 'customer_rejected': return { ok: false, text: `Netvisor hylkäsi asiakkaan, eikä mitään syntynyt${r.error ? `: ${r.error}` : ''}. Korjaa tieto ja yritä uudelleen.` };
     case 'customer_uncertain': return { ok: false, text: 'Asiakkaan perustamisen tulos jäi epäselväksi. Odota viisi minuuttia ja avaa esikatselu uudelleen: jos asiakas syntyi, se löytyy Y-tunnuksella eikä toista perusteta.' };
     case 'customer_in_progress': return { ok: false, text: 'Asiakkaan perustaminen aloitettiin alle viisi minuuttia sitten ja voi olla vielä kesken. Yritä hetken kuluttua uudelleen.' };
+    case 'code_assigned': return { ok: true, text: `Tuotekoodiksi hyväksyttiin ${r.code ?? ''}. Koodi oli vapaa sekä työtilassa että Netvisorissa.` };
+    case 'product_created': return { ok: true, text: `Tuote perustettiin Netvisoriin koodilla ${r.code ?? ''} ja tiedot vastaavat lähetettyjä.` };
+    case 'product_check': return { ok: true, text: `Tuote perustettiin Netvisoriin koodilla ${r.code ?? ''}, mutta tietoja ei voitu vahvistaa samoiksi${r.mismatches?.length ? ` (${r.mismatches.join(', ')})` : ''}. Tarkista tuote Netvisorissa.` };
+    case 'product_exists': return { ok: true, text: 'Netvisorissa on jo tuote tällä koodilla ja nimellä. Uutta ei perustettu.' };
+    case 'product_linked': return { ok: true, text: `Tuote liitettiin Netvisorin nimikkeeseen koodilla ${r.code ?? ''}. Netvisoriin ei kirjoitettu mitään.` };
+    case 'product_code_taken': return { ok: false, text: 'Koodi ehdittiin ottaa Netvisorissa toisen tuotteen käyttöön. Tarkista koodi uudelleen.' };
+    case 'product_rejected': return { ok: false, text: `Netvisor hylkäsi tuotteen, eikä mitään syntynyt${r.error ? `: ${r.error}` : ''}. Korjaa tieto ja yritä uudelleen.` };
+    case 'product_uncertain': return { ok: false, text: 'Tuotteen perustamisen tulos jäi epäselväksi. Odota viisi minuuttia ja tarkista uudelleen: jos tuote syntyi, se löytyy koodilla eikä toista perusteta.' };
+    case 'product_in_progress': return { ok: false, text: 'Tuotteen perustaminen aloitettiin alle viisi minuuttia sitten ja voi olla vielä kesken. Yritä hetken kuluttua uudelleen.' };
     case 'unavailable': return { ok: false, text: 'Netvisor-tunnuksia ei ole tallennettu.' };
     default: return { ok: false, text: 'Toiminto ei onnistunut. Yritä hetken kuluttua uudelleen.' };
   }

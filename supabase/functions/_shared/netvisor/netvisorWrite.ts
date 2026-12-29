@@ -1,4 +1,4 @@
-// The only write requests to Netvisor in this project: add one sales invoice, or add one missing customer, to the
+// The only write requests to Netvisor in this project: add one sales invoice, one missing customer or one new product, to the
 // pinned test host and test company. Nothing is ever edited or deleted there.
 // Callers must hold either the release gate (real installments and their customers) or the owner's one-off trial approval.
 import { hmacHex, NETVISOR_TEST_HOST, NETVISOR_TEST_ORGANISATION_ID, type NetvisorReadConfig } from './netvisor.ts';
@@ -14,7 +14,10 @@ export const postSalesInvoice = (cfg: NetvisorReadConfig, xml: string, transacti
 /** Creates a customer. Call only after an exact business ID lookup found none and the pending row is written. */
 export const postCustomer = (cfg: NetvisorReadConfig, xml: string, transactionId: string) => postAdd(cfg, 'customer.nv', xml, transactionId);
 
-async function postAdd(cfg: NetvisorReadConfig, resource: 'salesinvoice.nv' | 'customer.nv', xml: string, transactionId: string): Promise<PostResult> {
+/** Creates a product. Call only for an approved new number that no Netvisor product has, after the pending row is written. */
+export const postProduct = (cfg: NetvisorReadConfig, xml: string, transactionId: string) => postAdd(cfg, 'product.nv', xml, transactionId);
+
+async function postAdd(cfg: NetvisorReadConfig, resource: 'salesinvoice.nv' | 'customer.nv' | 'product.nv', xml: string, transactionId: string): Promise<PostResult> {
   const url = `https://${NETVISOR_TEST_HOST}/${resource}?method=add`;
   const timestamp = new Date().toISOString().replace('T', ' ').replace('Z', '').slice(0, 23);
   const timestampUnix = String(Math.floor(Date.now() / 1000));

@@ -54,5 +54,11 @@ export function productCodes(root: any): string[] {
   return array(root.ProductList?.Product ?? root.Productlist?.Product).map(p => value(p.ProductCode)).filter(Boolean);
 }
 export function productList(root: any) {
-  return array(root.ProductList?.Product ?? root.Productlist?.Product).map(p => ({ code: value(p.ProductCode), name: value(p.Name) }));
+  return array(root.ProductList?.Product ?? root.Productlist?.Product).map(p => ({ key: value(p.NetvisorKey), code: value(p.ProductCode), name: value(p.Name) }));
+}
+export function productDetail(root: any) {
+  const p = root.Product;
+  if (!p) throw new Error('NETVISOR_PRODUCT_DETAIL_MISSING');
+  const b = p.ProductBaseInformation ?? {};
+  return { key: value(b.NetvisorKey), code: value(b.ProductCode), name: value(b.Name), group: value(b.ProductGroup), vatRate: numeric(p.ProductBookKeepingDetails?.DefaultVatPercent) };
 }

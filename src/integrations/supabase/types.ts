@@ -539,6 +539,7 @@ export type Database = {
       }
       cat_products: {
         Row: {
+          approved_code: string | null
           archived_at: string | null
           archived_by: string | null
           category_id: string | null
@@ -577,6 +578,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          approved_code?: string | null
           archived_at?: string | null
           archived_by?: string | null
           category_id?: string | null
@@ -614,6 +616,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          approved_code?: string | null
           archived_at?: string | null
           archived_by?: string | null
           category_id?: string | null
@@ -2154,6 +2157,66 @@ export type Database = {
           },
         ]
       }
+      crm_netvisor_products: {
+        Row: {
+          created_at: string
+          created_by: string
+          environment: string
+          id: string
+          last_error: string | null
+          netvisor_key: string | null
+          organisation_id: string
+          payload_hash: string
+          product_code: string
+          product_id: string
+          snapshot: NonNullable<Json>
+          started_at: string
+          state: string
+          verified_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          environment: string
+          id?: string
+          last_error?: string | null
+          netvisor_key?: string | null
+          organisation_id: string
+          payload_hash: string
+          product_code: string
+          product_id: string
+          snapshot: NonNullable<Json>
+          started_at?: string
+          state?: string
+          verified_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          environment?: string
+          id?: string
+          last_error?: string | null
+          netvisor_key?: string | null
+          organisation_id?: string
+          payload_hash?: string
+          product_code?: string
+          product_id?: string
+          snapshot?: NonNullable<Json>
+          started_at?: string
+          state?: string
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_netvisor_products_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "cat_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       crm_netvisor_transfers: {
         Row: {
           checked_at: string | null
@@ -3180,6 +3243,62 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      crm_vat_rate_checks: {
+        Row: {
+          applied: boolean
+          checked_at: string
+          checked_by: string
+          differs: boolean
+          found: NonNullable<Json>
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          applied?: boolean
+          checked_at?: string
+          checked_by: string
+          differs: boolean
+          found: NonNullable<Json>
+          id?: string
+        }
+        Update: {
+          applied?: boolean
+          checked_at?: string
+          checked_by?: string
+          differs?: boolean
+          found?: NonNullable<Json>
+          id?: string
+        }
+        Relationships: []
+      }
+      crm_vat_rates: {
+        Row: {
+          active: boolean
+          confirmed_at: string
+          confirmed_by: string | null
+          id: string
+          kind: string
+          rate: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          confirmed_at?: string
+          confirmed_by?: string | null
+          id?: string
+          kind: string
+          rate: number
+        }
+        Update: {
+          active?: boolean
+          confirmed_at?: string
+          confirmed_by?: string | null
+          id?: string
+          kind?: string
+          rate?: number
+        }
+        Relationships: []
       }
       email_send_log: {
         Row: {
@@ -6064,6 +6183,7 @@ export type Database = {
           >
         }
         Returns: {
+          approved_code: string | null
           archived_at: string | null
           archived_by: string | null
           category_id: string | null
@@ -6108,6 +6228,15 @@ export type Database = {
         }
       }
       cat_product_archive: { Args: { p_id: string }; Returns: undefined }
+      cat_product_assign_code: {
+        Args: {
+          p_actor: string
+          p_code: string
+          p_expected: string
+          p_product: string
+        }
+        Returns: string
+      }
       cat_product_copy: {
         Args: { p_id: string; p_new_id: string }
         Returns: string
@@ -6699,6 +6828,27 @@ export type Database = {
         }
         Returns: string
       }
+      crm_netvisor_product_begin: {
+        Args: {
+          p_actor: string
+          p_environment: string
+          p_hash: string
+          p_organisation: string
+          p_product: string
+          p_snapshot: Json
+        }
+        Returns: string
+      }
+      crm_netvisor_product_finish: {
+        Args: {
+          p_actor: string
+          p_error: string
+          p_id: string
+          p_key: string
+          p_outcome: string
+        }
+        Returns: string
+      }
       crm_netvisor_reference: { Args: { p_base: number }; Returns: string }
       crm_normalize_business_id: { Args: { p: string }; Returns: string }
       crm_offer_change_version: {
@@ -6871,6 +7021,10 @@ export type Database = {
           p_name: string
           p_owner_id: string
         }
+        Returns: Json
+      }
+      crm_vat_rates_save: {
+        Args: { p_actor: string; p_apply: boolean; p_found: Json }
         Returns: Json
       }
       crm_verify_contact: {

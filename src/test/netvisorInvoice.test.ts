@@ -32,9 +32,9 @@ describe('Netvisor invoice content', () => {
     expect(buildInvoice(src({ organization: { id: 'org', name: 'X', business_id: null } })).blockers).toContain('NO_BUSINESS_ID');
   });
   it('invoices the order lines when the installment is the whole order, and one line for a part payment', () => {
-    expect(buildInvoice(src()).invoice.lines).toEqual([{ productCode: '45', description: 'Perehdyttäjän koulutus', quantity: 4, unitNetCents: 176000, netCents: 704000 }]);
+    expect(buildInvoice(src()).invoice.lines).toEqual([{ productCode: '45', description: 'Perehdyttäjän koulutus', quantity: 4, unitNetCents: 176000, netCents: 704000, vatRate: 25.5 }]);
     const part = buildInvoice(src({ installment: { id: 'i2', seq: 2, amount: 3520, due_on: '2026-12-01', payment_status: 'ei_laskutettu' }, installmentCount: 2 })).invoice;
-    expect(part.lines).toEqual([{ productCode: '45', description: 'Perehdytys – erä 2/2', quantity: 1, unitNetCents: 352000, netCents: 352000 }]);
+    expect(part.lines).toEqual([{ productCode: '45', description: 'Perehdytys – erä 2/2', quantity: 1, unitNetCents: 352000, netCents: 352000, vatRate: 25.5 }]);
     expect(part.freeText).toContain('laskutuserä 2/2');
   });
   it('takes the product code from the line type first, then from the order product, and never invents one', () => {

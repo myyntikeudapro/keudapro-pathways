@@ -25,11 +25,11 @@ export async function hmacHex(key: string, msg: string) {
 
 /** Test company locked for read checks; any other organisation is refused before a request is built. */
 export const NETVISOR_TEST_ORGANISATION_ID = '4715299-2';
-export const NETVISOR_READ_ENDPOINTS = ['customerlist.nv', 'productlist.nv', 'getcustomer.nv', 'salesinvoicelist.nv', 'getsalesinvoice.nv'] as const;
+export const NETVISOR_READ_ENDPOINTS = ['customerlist.nv', 'productlist.nv', 'getcustomer.nv', 'salesinvoicelist.nv', 'getsalesinvoice.nv', 'getproduct.nv'] as const;
 export function assertNetvisorReadEndpoint(endpoint: string) {
   const [ep, q = ''] = endpoint.split('?');
   const allowed = (ep === 'customerlist.nv' || ep === 'productlist.nv') ? !q || /^keyword=[\w\- ]{1,40}$/.test(q)
-    : ep === 'getcustomer.nv' ? /^id=[1-9]\d{0,14}$/.test(q)
+    : ep === 'getcustomer.nv' || ep === 'getproduct.nv' ? /^id=[1-9]\d{0,14}$/.test(q)
     : ep === 'getsalesinvoice.nv' ? /^netvisorkey=[1-9]\d{0,14}$/.test(q)
     : ep === 'salesinvoicelist.nv' ? q === 'listtype=draftandinvoice' : false;
   if (!allowed || endpoint.split('?').length > 2) throw new Error('NETVISOR_ENDPOINT_NOT_ALLOWED');

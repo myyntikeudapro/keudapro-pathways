@@ -27,7 +27,8 @@ export function listOptions<T extends ListRow>(rows: T[], current?: string | nul
 export const FIRST_NEW_PRODUCT_CODE = 602;
 /**
  * Why a typed product code is refused, or null. Mirrors cat_product_class_guard: staff may type only a code
- * the product already has in Severa (1–601); an empty value means the next free number from 602.
+ * the product already has in Severa (1–601); an empty value means no code yet — an admin approves a new number
+ * (602 or above) after the Netvisor check, never typed here.
  */
 export const productCodeError = (value: string | null | undefined) => {
   const v = (value ?? '').trim();

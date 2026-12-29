@@ -13,6 +13,8 @@ import { Choice } from './CrmWorkspace';
 import { StepButton } from './StepButton';
 import { CallNotesRecorder } from './CallNotesRecorder';
 import { ProductPricingFields } from './ProductPricingFields';
+import { NetvisorProductPanel } from './NetvisorProductPanel';
+import { NO_PRODUCT_CODE_TEXT } from '@/lib/productRegister';
 import { pricingErrors } from '@/lib/productPricing';
 import { CatalogOfferings } from './CatalogOfferings';
 import { OfferHistoryList } from './OfferProduct';
@@ -88,7 +90,7 @@ function ProductFields({ form, set, team, proposal, disabled }: { form: ProductF
         <Label htmlFor={fieldId('netvisor_product_code')}>Tuotekoodi Severassa (1–601)</Label>
         <Input id={fieldId('netvisor_product_code')} inputMode="numeric" maxLength={3} value={form.netvisor_product_code} disabled={disabled} placeholder="Severa-koodi" onChange={e => set({ netvisor_product_code: e.target.value })} />
       </div>
-      <p className="text-xs text-muted-foreground sm:col-span-2">Kentät ovat valinnaisia. Tuotteella on yksi tuotekoodi, jota käytetään myös Netvisorissa: kirjaa Severassa jo oleva koodi tai jätä kenttä tyhjäksi, niin tuote saa seuraavan vapaan numeron.</p>
+      <p className="text-xs text-muted-foreground sm:col-span-2">Kentät ovat valinnaisia. Tuotteella on yksi tuotekoodi, jota käytetään myös Netvisorissa: kirjaa Severassa jo oleva koodi. Jos tuote on uusi, jätä kenttä tyhjäksi: pääkäyttäjä hyväksyy uuden numeron tuotekortilla, kun työtila on tarkistanut Netvisorista, että numero on vapaa.</p>
     </fieldset>
     <div className="sm:col-span-2"><ProductPricingFields form={form.pricing} set={pricing => set({ pricing })} disabled={disabled} /></div>
   </div>;
@@ -226,7 +228,7 @@ export function ProductCardDialog({ product, d, team, act, now, onClose, onRevie
       <DialogHeader>
         <DialogTitle className="break-words pr-6">{product.name}</DialogTitle>
         <DialogDescription asChild><div className="flex flex-wrap items-center gap-2 text-sm">
-          {product.product_code && <Badge variant="outline" className="font-mono">{product.product_code}</Badge>}
+          <Badge variant="outline" className={product.product_code ? 'font-mono' : 'border-amber-300 bg-amber-50 text-amber-900'}>{product.product_code ?? NO_PRODUCT_CODE_TEXT}</Badge>
           <Badge variant="secondary">{areaLabel(product.service_key)}</Badge>
           <Badge variant="outline">{publicationLabel(product)}</Badge>
           <ReviewBadge product={product} now={now} />
@@ -235,6 +237,8 @@ export function ProductCardDialog({ product, d, team, act, now, onClose, onRevie
             : <Link className="inline-flex items-center gap-1 underline" to={product.public_path} target="_blank" rel="noreferrer">Avaa verkkosivu<ExternalLink className="h-3 w-3" aria-hidden /></Link>)}
         </div></DialogDescription>
       </DialogHeader>
+
+      {!archived && <NetvisorProductPanel productId={product.id} key={`${product.id}-${product.product_code ?? ''}`} />}
 
       <section aria-labelledby="tuote-ajantasaisuus" className="space-y-2 rounded-lg border p-3">
         <h3 id="tuote-ajantasaisuus" className="text-sm font-semibold">Ajantasaisuus</h3>

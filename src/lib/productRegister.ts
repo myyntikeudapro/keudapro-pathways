@@ -140,13 +140,14 @@ export const formFields = (f: ProductForm) => ({
   invoicer: f.invoicer || null, netvisor_product_code: f.netvisor_product_code.trim() || null,
 });
 
-/** Pause (owner's decision 21.12.2026): no new products and no new product numbers until the confirmed Severa matching list is imported. The database refuses too (CAT_PRODUCT_CREATE_PAUSED). */
-export const PRODUCT_CREATION_PAUSED = true;
-export const PRODUCT_CREATION_PAUSED_TEXT = 'Uusien tuotteiden perustaminen on pysäytetty, kunnes Severan tuotekoodien täsmäytyslista on vahvistettu. Uusia tuotenumeroita ei anneta sitä ennen.';
+/** Lifted 29.12.2026 after the owner confirmed the matching list. A new product gets no number on its own: an admin approves it after the Netvisor check (cat_product_assign_code). */
+export const PRODUCT_CREATION_PAUSED = false;
+export const PRODUCT_CREATION_PAUSED_TEXT = 'Uusien tuotteiden perustaminen on pysäytetty.';
+/** Shown where a product has neither a Severa code nor an approved number. */
+export const NO_PRODUCT_CODE_TEXT = 'Ei koodia';
 
 const ERRORS: [string, string][] = [
   ['CAT_PRODUCT_CREATE_PAUSED', PRODUCT_CREATION_PAUSED_TEXT],
-  ['CAT_PRODUCT_NUMBER_PAUSED', 'Uusia tuotenumeroita ei anneta ennen kuin täsmäytyslista on vahvistettu. Severa-koodia ei voi tyhjentää; vaihda se toiseen Severa-koodiin 1–601.'],
   ['CAT_PRODUCT_PRICING', 'Hinnan tai kannattavuusarvion arvo ei kelpaa. Tarkista summat, prosentit ja osallistujamäärät.'],
   ['CAT_PRODUCT_CODE_RANGE', 'Tuotekoodiksi voi kirjata vain Severassa jo olevan koodin 1–601.'],
   ['CAT_PRODUCT_CODE_TAKEN', 'Tuotekoodi on jo toisella tuotteella. Tarkista koodi Severasta.'],

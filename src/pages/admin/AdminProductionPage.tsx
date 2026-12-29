@@ -25,6 +25,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import NetvisorConnectionCheck from '@/components/admin/NetvisorConnectionCheck';
 import { BillingReadyList } from '@/components/admin/BillingReadyList';
+import { VatRatesPanel } from '@/components/admin/VatRatesPanel';
 import { useProductionData } from '@/hooks/useProductionData';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -152,6 +153,7 @@ function StaffView({ userId }: { userId: string }) {
     {osio === 'laskutus' && <>
       <p className="text-sm text-muted-foreground">Sopimuksen mukaan laskutuspäivään tulleet avoimet erät. Netvisor-lasku näyttää erän laskun esikatselun; maksutila merkitään muuten käsin.</p>
       <BillingReadyList rows={productionQueue(queueData, 'billingReady', now, mine ? userId : undefined)} label={PRODUCTION_QUEUES.billingReady} project={queueProject} ownerName={email} owner={id => <WorkspacePerson person={team.data?.find(m => m.id === id)} name={email(id)} size="xs" />} />
+      <VatRatesPanel isAdmin={isAdmin} now={now} />
       {isAdmin && <NetvisorConnectionCheck />}
     </>}
   </>;

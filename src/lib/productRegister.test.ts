@@ -89,10 +89,9 @@ describe('AI proposal is only a proposal', () => {
   });
 });
 
-describe('product creation is paused until the matching list is confirmed', () => {
-  it('is switched off and explains the refusals in plain words', () => {
-    expect(PRODUCT_CREATION_PAUSED).toBe(true);
-    expect(productError('P0001: CAT_PRODUCT_CREATE_PAUSED')).toContain('pysäytetty');
-    expect(productError('CAT_PRODUCT_NUMBER_PAUSED')).toContain('Uusia tuotenumeroita ei anneta');
+describe('product creation after the confirmed matching list', () => {
+  it('is open again, and a taken code is explained in plain words', () => {
+    expect(PRODUCT_CREATION_PAUSED).toBe(false);
+    expect(productError('P0001: CAT_PRODUCT_CODE_TAKEN')).toContain('jo toisella tuotteella');
   });
 });
