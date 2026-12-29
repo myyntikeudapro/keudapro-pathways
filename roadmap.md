@@ -317,3 +317,14 @@
 - [ ] Koeasiakkaan perustaminen testiyritykseen ja takaisinluku: omistaja vastasi "Ei vielä" 28.12.2026, vaatii erillisen luvan
 - [x] Verkkolaskuosoite ja välittäjätunnus asiakaskortille ja asiakkaan perustamisen esikatseluun/siirtoon; pari- ja pituusvalidointi, muuttuneen hyväksynnän esto, olemassa olevan Netvisor-asiakkaan poikkeama estää siirron. 77 testiä ja selainkoe simuloidulla tallennuksella; tarkastus puhdas. Oikeaa tallennus–Netvisor-siirtoa ei kokeiltu eikä mitään lähetetty (28.12.2026).
 - [ ] Projektin seurantakohde laskulle: odottaa omistajan päätöstä
+
+
+## Netvisor-tuotteet ja ALV (29.12.2026)
+- [x] Vahvistetut koodit nykyisille tuotteille: Muutosturva 561, Perehdyttäjän perehdytys 577, Edustusruokakurssi 236; Tila → Tilavuokra; Asiantuntijatyö/Matka/Materiaali pois jatkokäytöstä.
+- [x] Luonnoksen luonti ilman automaattista numerointia; pääkäyttäjän hyväksymä seuraava työtilassa ja Netvisorissa vapaa koodi 602 alkaen; samaksi tuotteeksi vahvistaminen; liitetyn koodin lukitus.
+- [x] Uuden tuotteen hyväksyttävä Netvisor-perustaminen ja takaisinluku, pending-kirjaus ja kaksoisperustamisen esto; sama suljettu kirjoitusportti kuin asiakkailla ja laskuilla.
+- [x] Rivikohtainen ALV-valinta voimassa olevista kannoista; erilliset ALV-summat, hyväksyntähajautus ja takaisinluvun vertailu.
+- [x] Verohallinnon verokantasivun luku, vertailuloki ja pääkäyttäjän vahvistama päivitys; ensimmäisen vuosikäynnin tarkistus ilman ajastettua kyselyä.
+- [x] 54 sääntötestiä; pääkäyttäjän lukuajot Netvisorista ja Verohallinnosta; peruttu keksityn tuotteen tietokantakoe; kirjautunut selainkoe koodin hyväksynnälle, suljetulle perustamiselle ja ALV-vaihdolle (ulkoiset tuoteluontivastaukset simuloitu); kooditarkastus ilman vakavia löydöksiä.
+- [ ] Uusien tuotteiden lopullisten numeroiden hyväksyntä: odottaa omistajan hyväksyntää oikean Netvisor-yrityksen tuotehaun jälkeen (nykyinen haku testiyrityksestä).
+- [ ] Oikean tuotteen perustaminen Netvisoriin ja ensimmäinen oikea lasku: odottaa tuotantotunnuksia ja erillistä siirron avaamislupaa; kirjoitus suljettu. Mitään ei julkaistu.

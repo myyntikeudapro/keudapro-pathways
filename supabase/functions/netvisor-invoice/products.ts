@@ -22,12 +22,23 @@ async function source(ctx: ProductCtx, productId: string) {
   if (!p) return null;
   const [link, codes, vat, category] = await Promise.all([
     ctx.admin.from('crm_netvisor_products').select('id,state,product_code,netvisor_key,last_error,started_at').eq('product_id', p.id).eq('environment', ctx.env.environment).eq('organisation_id', ctx.env.organisation).maybeSingle(),
-    ctx.admin.from('cat_products').select('product_code').not('product_code', 'is', null).limit(5000),
+    workspaceCodes(ctx.admin),
     ctx.admin.from('crm_vat_rates').select('rate').eq('active', true).eq('kind', 'yleinen').maybeSingle(),
     p.category_id ? ctx.admin.from('cat_categories').select('name').eq('id', p.category_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
   ]);
   if (link.error || codes.error || vat.error) throw new Error('NETVISOR_SOURCE_READ_FAILED');
-  return { product: p as ProductSource & { category_id: string | null }, link: link.data, workspaceCodes: (codes.data ?? []).map(c => c.product_code as string), vatRate: vat.data ? Number(vat.data.rate) : NETVISOR_VAT_RATE, group: category.data?.name ?? '' };
+  return { product: p as ProductSource & { category_id: string | null }, link: link.data, workspaceCodes: codes.data, vatRate: vat.data ? Number(vat.data.rate) : NETVISOR_VAT_RATE, group: category.data?.name ?? '' };
+}
+/** Every workspace code, even when the register grows beyond a Data API page. */
+async function workspaceCodes(admin: SupabaseClient) {
+  const codes: string[] = []; let offset = 0;
+  while (true) {
+    const r = await admin.from('cat_products').select('id,product_code').not('product_code', 'is', null).order('id').range(offset, offset + 499);
+    if (r.error) return { data: codes, error: r.error };
+    if (!r.data?.length) break;
+    codes.push(...r.data.map(c => c.product_code as string)); offset += r.data.length;
+  }
+  return { data: codes, error: null };
 }
 /** Every Netvisor product that has a code. */
 const netvisorProducts = async (cfg: NetvisorReadConfig): Promise<NvProduct[]> => productList(await netvisorReadRoot(cfg, 'productlist.nv', tx())).filter(p => p.code);

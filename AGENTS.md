@@ -42,3 +42,5 @@
 - Auth-derived loading state (roles) is keyed on the user id, never the user/session object: returning to the tab re-emits the session, and a loading screen then unmounts every open form and loses typed input.
 
 - Missing crm_organizations.owner_id defaults to the validated Heikki staff identity through crm_default_account_owner before the existing guard on every write; named customer, unit, sales and production owners stay separate — one persisted default across register creation, edits and imports.
+
+- Product codes are assigned through admin-only Netvisor checks (cat_product_assign_code); new drafts have no automatic code, and linked codes stay locked. netvisor-invoice/products.ts uses the shared closed write gate, pending product links and read-back; vat-rates reads only the fixed Tax Administration page and applies only an admin-confirmed server-read rate set — prevents duplicate products and silent tax changes.

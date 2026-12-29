@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, CircleAlert, ExternalLink, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -12,6 +12,7 @@ const fiDay = (iso: string) => new Date(iso).toLocaleDateString('fi-FI', { timeZ
 export function VatRatesPanel({ isAdmin, now }: { isAdmin: boolean; now: Date }) {
   const qc = useQueryClient();
   const [result, setResult] = useState<VatCheckResult | null>(null);
+  const autoChecked = useRef(false);
   const q = useQuery({ queryKey: ['vat_rates'], queryFn: async () => {
     const [rates, checks] = await Promise.all([
       supabase.from('crm_vat_rates').select('rate,kind,active').eq('active', true).order('rate', { ascending: false }),
@@ -25,6 +26,14 @@ export function VatRatesPanel({ isAdmin, now }: { isAdmin: boolean; now: Date })
     onSuccess: async (r) => { setResult(r); await qc.invalidateQueries({ queryKey: ['vat_rates'] }); await qc.invalidateQueries({ queryKey: ['netvisor_invoice'] }); },
     onError: () => setResult({ outcome: 'failed' }),
   });
+  // Check once on the first admin visit in the new year (or the first-ever visit), never by a polling schedule.
+  // A changed or unreadable page stays visible for the person to decide: nothing is applied automatically.
+  const dueInfo = q.data ? vatCheckDue(q.data.checks, now) : null;
+  useEffect(() => {
+    if (isAdmin && dueInfo && ['never', 'new_year'].includes(dueInfo.reason ?? '') && !autoChecked.current) {
+      autoChecked.current = true; act.mutate({ action: 'check' });
+    }
+  }, [isAdmin, dueInfo?.reason]); // eslint-disable-line react-hooks/exhaustive-deps
   if (q.isPending) return null;
   if (q.isError) return <p role="alert" className="text-sm text-destructive">Verokantoja ei voitu lukea.</p>;
   const due = vatCheckDue(q.data.checks, now);
