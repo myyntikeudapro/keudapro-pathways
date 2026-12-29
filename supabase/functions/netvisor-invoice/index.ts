@@ -310,7 +310,7 @@ Deno.serve(async (req) => {
       const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Helsinki' }).format(new Date());
       const netC = 10000;
       const chain = { date: day, paymentTermDays: NETVISOR_PAYMENT_TERM_DAYS, dueDate: addDays(day, NETVISOR_PAYMENT_TERM_DAYS), ourReference: 'Projekti TESTI', yourReference: 'TESTI Yhteyshenkilö', freeText: 'KeudaPRO Työtila – keksitty koelasku, ei oikea lasku', privateComment: 'KeudaPRO Työtila · ketjukoe',
-        lines: [{ productCode: CHAIN_PRODUCT.code, description: 'TESTI koelasku – Työtilan ketjukoe', quantity: 1, unitNetCents: netC, netCents: netC, vatRate: NETVISOR_VAT_RATE }], grossCents: netC + vatCentsOf(netC, NETVISOR_VAT_RATE), customer: { netvisorKey: customerKey } };
+        lines: [{ productCode: CHAIN_PRODUCT.code, description: 'TESTI koelasku - Työtilan ketjukoe', quantity: 1, unitNetCents: netC, netCents: netC, vatRate: NETVISOR_VAT_RATE }], grossCents: netC + vatCentsOf(netC, NETVISOR_VAT_RATE), customer: { netvisorKey: customerKey } };
       const earlier = invoiceList(await netvisorReadRoot(cfg, 'salesinvoicelist.nv?listtype=draftandinvoice', tx())).filter(i => i.reference === CHAIN_REFERENCE);
       if (earlier.length > 1) return stop('invoice_not_unique');
       let invoiceKey = earlier[0]?.key ?? null; let invoiceNew = false;
@@ -329,7 +329,7 @@ Deno.serve(async (req) => {
     const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Helsinki' }).format(new Date());
     const net = 10000;
     const draft = { date: today, paymentTermDays: NETVISOR_PAYMENT_TERM_DAYS, dueDate: addDays(today, NETVISOR_PAYMENT_TERM_DAYS), ourReference: 'Projekti TESTI', yourReference: 'TESTI Yhteyshenkilö', freeText: 'KeudaPRO Työtila – keksitty koelasku, ei oikea lasku', privateComment: 'KeudaPRO Työtila · koelähetys',
-      lines: [{ productCode: body.productCode, description: 'TESTI koelasku – Työtilan siirtokoe', quantity: 1, unitNetCents: net, netCents: net, vatRate: NETVISOR_VAT_RATE }], grossCents: net + vatCentsOf(net, NETVISOR_VAT_RATE), customer: { netvisorKey: body.customerKey } };
+      lines: [{ productCode: body.productCode, description: 'TESTI koelasku - Työtilan siirtokoe', quantity: 1, unitNetCents: net, netCents: net, vatRate: NETVISOR_VAT_RATE }], grossCents: net + vatCentsOf(net, NETVISOR_VAT_RATE), customer: { netvisorKey: body.customerKey } };
     const existing = invoiceList(await netvisorReadRoot(cfg, 'salesinvoicelist.nv?listtype=draftandinvoice', tx())).filter(i => i.reference === TRIAL_REFERENCE);
     let key = existing[0]?.key ?? null; let sentNow = false;
     if (existing.length > 1) return json({ ...env, outcome: 'not_unique' });

@@ -1,13 +1,14 @@
 // Pure rules for product codes and for creating one new product in Netvisor. No network, no Deno APIs:
 // the edge function and the tests share this file, and the browser imports only its types.
 // Codes 1–601 already exist in Severa and Netvisor: they are matched, never created or renumbered from here.
+import { nvText } from './text.ts';
 export const FIRST_NEW_PRODUCT_CODE = 602;
 export type NvProduct = { key: string; code: string; name: string };
 export type ProductBlocker = 'NO_NAME' | 'NO_CODE' | 'NOT_NEW_CODE' | 'NO_GROUP' | 'KEUDA_INVOICES' | 'ARCHIVED';
 export type ProductSource = { id: string; name: string; product_code: string | null; netvisor_product_code: string | null; approved_code?: string | null; invoicer: string | null; status: string };
 export type ProductDraft = { productId: string; code: string; name: string; group: string; unit: 'kpl'; vatRate: number };
 
-const clean = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
+const clean = (s: string | null | undefined) => nvText(s ?? '').replace(/\s+/g, ' ').trim();
 const norm = (s: string | null | undefined) => clean(s).toLocaleLowerCase('fi');
 /** A workspace-approved number: digits only, 602 or above. */
 export const isNewCode = (code: string | null | undefined) => /^[0-9]{3,6}$/.test(code ?? '') && Number(code) >= FIRST_NEW_PRODUCT_CODE;
@@ -49,7 +50,7 @@ export function buildProduct(p: ProductSource, group: string, vatRate: number): 
   return { blockers, draft: { productId: p.id, code, name, group: g, unit: 'kpl', vatRate } };
 }
 
-const esc = (s: string) => s.replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c] ?? c));
+const esc = (s: string) => nvText(s).replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c] ?? c));
 /** product.nv?method=add. Netvisor does not refuse a repeated code, so the caller checks that the code is free first.
  *  Netvisor requires a unit price (found in the 29.12.2026 chain trial); it is sent as 0 because every invoice line carries its own price. */
 export function buildProductXml(d: ProductDraft) {

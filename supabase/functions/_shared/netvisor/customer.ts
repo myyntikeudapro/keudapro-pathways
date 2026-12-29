@@ -1,6 +1,7 @@
 // Pure rules for creating one missing customer in Netvisor from the workspace's customer card.
 // No network, no Deno APIs: the edge function and the tests share this file, and the browser imports only its types.
 // An existing Netvisor customer is never edited from here: there is no update request in this project.
+import { nvText } from './text.ts';
 export type CustomerBlocker = 'NO_NAME' | 'NO_BUSINESS_ID' | 'NO_ADDRESS' | 'CHOOSE_ADDRESS' | 'INVALID_EINVOICE';
 export type CustomerAddress = { key: string; label: string; street: string; postalCode: string; city: string };
 export type CustomerDraft = { organizationId: string; name: string; businessId: string | null; street: string; postalCode: string; city: string; country: 'FI'; einvoiceAddress?: string; einvoiceOperator?: string };
@@ -9,7 +10,7 @@ export type CustomerSource = {
   units: { id: string; name: string; street: string | null; postal_code: string | null; city: string | null }[];
 };
 
-const clean = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
+const clean = (s: string | null | undefined) => nvText(s ?? '').replace(/\s+/g, ' ').trim();
 const same = (a: CustomerAddress, b: CustomerAddress) => [a.street, a.postalCode, a.city].join('|').toLocaleLowerCase('fi') === [b.street, b.postalCode, b.city].join('|').toLocaleLowerCase('fi');
 
 /** Complete Finnish addresses only: the registry address first, then each unit's address; duplicates are listed once. */
@@ -39,7 +40,7 @@ export function buildCustomer(s: CustomerSource, addressKey?: string): { draft: 
 
 export const validEinvoice = (address: string, operator: string) => (!address && !operator) || (/^[A-Za-z0-9]{1,50}$/.test(address) && /^[A-Za-z0-9]{1,50}$/.test(operator));
 
-const esc = (s: string) => s.replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c] ?? c));
+const esc = (s: string) => nvText(s).replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c] ?? c));
 export type XmlCustomer = Pick<CustomerDraft, 'name' | 'businessId' | 'street' | 'postalCode' | 'city' | 'country' | 'einvoiceAddress' | 'einvoiceOperator'>;
 /** customer.nv?method=add. Netvisor assigns the next free customer number; e-invoice address and operator come from the reviewed customer card. */
 export function buildCustomerXml(c: XmlCustomer) {

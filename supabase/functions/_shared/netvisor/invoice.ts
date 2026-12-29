@@ -1,5 +1,6 @@
 // Pure rules for one Netvisor sales invoice per billing installment. No network, no Deno APIs:
 // the edge function and the tests share this file, and the browser imports only its types.
+import { nvText } from './text.ts';
 export const NETVISOR_PAYMENT_TERM_DAYS = 14;
 /** The general rate: the default on every line unless a person picks another active rate at invoicing. */
 export const NETVISOR_VAT_RATE = 25.5;
@@ -69,7 +70,7 @@ export function buildInvoice(s: InvoiceSource): { invoice: InvoiceDraft; blocker
   const whole = s.installmentCount === 1 && orderLines.length > 0 && orderLines.every(l => Number.isFinite(l.netCents) && l.quantity > 0 && l.unitNetCents >= 0) && orderLines.reduce((a, l) => a + l.netCents, 0) === amount;
   // A part payment cannot repeat the order's lines, so it is one line for the installment's amount.
   const title = clean(s.product?.name || s.lines[0]?.description || 'Koulutus');
-  const lines: InvoiceLine[] = whole ? orderLines : [{ productCode: orderCode, description: `${title} – erä ${s.installment.seq}/${s.installmentCount}`.slice(0, 200), quantity: 1, unitNetCents: amount ?? NaN, netCents: amount ?? NaN, vatRate: base }];
+  const lines: InvoiceLine[] = whole ? orderLines : [{ productCode: orderCode, description: `${nvText(title)} - erä ${s.installment.seq}/${s.installmentCount}`.slice(0, 200), quantity: 1, unitNetCents: amount ?? NaN, netCents: amount ?? NaN, vatRate: base }];
   const chosen = s.vat?.chosen;
   if (chosen) {
     if (chosen.length !== lines.length || chosen.some(r => !active.includes(r))) { if (!blockers.includes('VAT_RATE_NOT_ACTIVE')) blockers.push('VAT_RATE_NOT_ACTIVE'); }
@@ -96,7 +97,7 @@ export function buildInvoice(s: InvoiceSource): { invoice: InvoiceDraft; blocker
   } };
 }
 
-const esc = (s: string) => s.replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c] ?? c));
+const esc = (s: string) => nvText(s).replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c] ?? c));
 const eur = (cents: number) => (cents / 100).toFixed(2).replace('.', ',');
 const num = (n: number) => String(n).replace('.', ',');
 

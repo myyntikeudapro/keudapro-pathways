@@ -18,6 +18,14 @@ const src = (over: Partial<InvoiceSource> = {}): InvoiceSource => ({
 const cfg = (t: unknown) => ({ sender: 'S', customerId: 'cid', customerKey: 'ck', partnerId: 'pid', partnerKey: 'pk', fetch: t as typeof fetch });
 
 describe('Netvisor invoice content', () => {
+  it('sends plain hyphens and straight quotes, because Netvisor shows typographic ones as question marks', () => {
+    const { invoice } = buildInvoice(src({ installmentCount: 2, organization: { id: 'org', name: 'TESTI – ”Oy”', business_id: '1234567-1', country_code: 'FI' }, product: { product_code: '45', invoicer: 'keudapro', name: 'Johtaminen — osa 1' } }));
+    expect(invoice.lines[0].description).toBe('Johtaminen - osa 1 - erä 1/2');
+    const xml = buildSalesInvoiceXml({ ...invoice, freeText: 'Koulutus – ”kevät”', customer: { netvisorKey: '3' } }, '199982');
+    expect(xml).toContain('Koulutus - &quot;kevät&quot;');
+    expect(xml).not.toMatch(/[\u2010-\u2015\u2018-\u201F]/);
+    expect(xml).toContain('Johtaminen - osa 1 - erä 1/2');
+  });
   it('uses 14 days net and 25.5 % VAT from the invoice day', () => {
     const { invoice, blockers } = buildInvoice(src());
     expect(blockers).toEqual([]);
@@ -34,7 +42,7 @@ describe('Netvisor invoice content', () => {
   it('invoices the order lines when the installment is the whole order, and one line for a part payment', () => {
     expect(buildInvoice(src()).invoice.lines).toEqual([{ productCode: '45', description: 'Perehdyttäjän koulutus', quantity: 4, unitNetCents: 176000, netCents: 704000, vatRate: 25.5 }]);
     const part = buildInvoice(src({ installment: { id: 'i2', seq: 2, amount: 3520, due_on: '2026-12-01', payment_status: 'ei_laskutettu' }, installmentCount: 2 })).invoice;
-    expect(part.lines).toEqual([{ productCode: '45', description: 'Perehdytys – erä 2/2', quantity: 1, unitNetCents: 352000, netCents: 352000, vatRate: 25.5 }]);
+    expect(part.lines).toEqual([{ productCode: '45', description: 'Perehdytys - erä 2/2', quantity: 1, unitNetCents: 352000, netCents: 352000, vatRate: 25.5 }]);
     expect(part.freeText).toContain('laskutuserä 2/2');
   });
   it('takes the product code from the line type first, then from the order product, and never invents one', () => {

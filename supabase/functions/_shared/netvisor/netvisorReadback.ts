@@ -1,3 +1,4 @@
+import { nvText } from './text.ts';
 import { XMLParser, XMLValidator } from 'npm:fast-xml-parser@5.11.2';
 
 const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@', parseTagValue: false, trimValues: true, processEntities: false });
@@ -32,7 +33,7 @@ export function invoiceDetail(root: any): InvoiceReadback {
     customer: { key: value(i.InvoicingCustomerNetvisorKey), code: value(i.InvoicingCustomerCode), name: value(i.InvoicingCustomerName), businessId: value(i.InvoicingCustomerOrganizationIdentifier), address: value(i.InvoicingCustomerAddressline), postalCode: value(i.InvoicingCustomerPostnumber), city: value(i.InvoicingCustomerTown), country: value(i.InvoicingCustomerCountryCode), email: '', einvoiceAddress: '', einvoiceOperator: '' },
     lines: array(i.InvoiceLines?.InvoiceLine).map(l => l.SalesInvoiceProductLine).filter(Boolean).map(l => ({ productCode: value(l.productidentifier ?? l.ProductIdentifier), name: value(l.ProductName), quantity: numeric(l.SalesInvoiceProductLineQuantity), unitNetCents: cents(l.ProductUnitPrice), vatRate: numeric(l.ProductVatPercentage), vatCode: value(l.ProductVatPercentage?.['@vatcode']) })) };
 }
-const norm = (s: string | null | undefined) => (s ?? '').trim().toLocaleLowerCase('fi');
+const norm = (s: string | null | undefined) => nvText(s ?? '').trim().toLocaleLowerCase('fi');
 const country = (s: string | null | undefined) => /^(fi|finland|suomi)$/i.test((s ?? '').trim()) ? 'fi' : norm(s);
 export function matchCustomer(actual: CustomerReadback, expected: { code: string; name: string; businessId: string | null; address?: string | null; postalCode?: string | null; city?: string | null; countryCode?: string | null; email: string; einvoiceAddress?: string | null; einvoiceOperator?: string | null }) {
   const mismatches = Object.entries({ code: [actual.code, expected.code], name: [actual.name, expected.name], businessId: [actual.businessId, expected.businessId], address: [actual.address, expected.address], postalCode: [actual.postalCode, expected.postalCode], city: [actual.city, expected.city], country: [actual.country, expected.countryCode], email: [actual.email, expected.email], einvoiceAddress: [actual.einvoiceAddress, expected.einvoiceAddress], einvoiceOperator: [actual.einvoiceOperator, expected.einvoiceOperator] }).filter(([, pair]) => norm(pair[0]) !== norm(pair[1])).map(([field]) => field);
