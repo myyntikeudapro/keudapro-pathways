@@ -30,7 +30,15 @@ export function useProductionData(enabled: boolean, includeArchived = false) {
         for (const r of rows ?? []) if (r.project_number) numberOf.set(r.id, r.project_number);
       }
       const projectNumbers = Object.fromEntries([...leadOf].flatMap(([order, lead]) => numberOf.has(lead) ? [[order, numberOf.get(lead)!]] : []));
-      return { ...data, programmeTrainers: named, projectNumbers };
+      // For hand-made invoices: the register product of each order and the valid hand-recorded invoice numbers. Readers without access simply see none.
+      const productIds = [...new Set((data.orders ?? []).map(o => o.product_id).filter(Boolean))] as string[]; const products: NonNullable<ProductionData['products']> = [];
+      for (let i = 0; i < productIds.length; i += 100) {
+        const { data: rows, error } = await (supabase.from('cat_products') as any).select('id,name,product_code').in('id', productIds.slice(i, i + 100));
+        if (error) break;
+        products.push(...(rows ?? []));
+      }
+      const manualInvoices = await readAll<NonNullable<ProductionData['manualInvoices']>[number]>((from, to) => (supabase.from('crm_manual_invoices') as any).select('installment_id,invoice_number,invoice_date').is('voided_at', null).order('id').range(from, to)).catch(() => []);
+      return { ...data, programmeTrainers: named, projectNumbers, products, manualInvoices };
     },
   });
   return query;

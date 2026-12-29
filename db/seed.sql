@@ -449,3 +449,15 @@ INSERT INTO crm_legacy_projects (id,source_project_no,name,unit_id,organization_
 ('1c000000-0000-4000-8000-0000000000d2','99102','TESTI Esihenkilöpäivä 2024','1f000000-0000-4000-8000-0000000000d7','12000000-0000-4000-8000-0000000000d7','history','10000000-0000-4000-8000-000000000001','{"Deadline":"15.11.2024","Kehitys":"100 %"}'),
 ('1c000000-0000-4000-8000-0000000000d3','99103','TESTI Tulityökorttikoulutukset','1f000000-0000-4000-8000-0000000000d7','12000000-0000-4000-8000-0000000000d7','history','10000000-0000-4000-8000-000000000001','{"Deadline":"","Kehitys":"40 %"}'),
 ('1c000000-0000-4000-8000-0000000000d4','99104','TESTI Asiakaspalvelun valmennus','1f000000-0000-4000-8000-0000000000d7','12000000-0000-4000-8000-0000000000d7','history','10000000-0000-4000-8000-000000000001','{"Deadline":"1.3.2026","Kehitys":"0 %"}') ON CONFLICT DO NOTHING;
+
+-- Example data for hand-made invoicing (invented TESTI rows): due installments on an order without a register product. The e1 order (linked to a product through
+-- crm_offer_set_product, which plain inserts cannot do) gets its rows only where it already exists.
+INSERT INTO public.crm_billing_plans (order_id,mode,version,total_net,starts_on,ends_on,confirmed_by)
+SELECT o.id, CASE WHEN o.id='17000000-0000-4000-8000-0000000000e1' THEN 'installments' ELSE 'end' END, 1, o.total_net, o.starts_on, o.ends_on, '10000000-0000-4000-8000-000000000001'
+FROM public.crm_orders o WHERE o.id IN ('17000000-0000-4000-8000-0000000000e1','17000000-0000-4000-8000-0000000000d4') ON CONFLICT DO NOTHING;
+INSERT INTO public.crm_billing_installments (id,order_id,seq,amount,due_on)
+SELECT v.id::uuid, v.order_id::uuid, v.seq, v.amount, v.due_on::date FROM (VALUES
+('1b000000-0000-4000-8000-0000000000e1','17000000-0000-4000-8000-0000000000e1',1,625,'2026-12-01'),
+('1b000000-0000-4000-8000-0000000000e2','17000000-0000-4000-8000-0000000000e1',2,625,'2026-12-02'),
+('1b000000-0000-4000-8000-0000000000d4','17000000-0000-4000-8000-0000000000d4',1,1400,'2026-08-02')) AS v(id,order_id,seq,amount,due_on)
+WHERE EXISTS (SELECT 1 FROM public.crm_billing_plans p WHERE p.order_id = v.order_id::uuid) ON CONFLICT DO NOTHING;

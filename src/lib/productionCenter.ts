@@ -1,5 +1,5 @@
 import { type BillingPlan, type BillingInstallment } from './contractBilling';
-import { orderBillingQueue, type QueueOrder } from './billingQueue';
+import { orderBillingQueue, type QueueOrder, type QueueProduct, type ActiveManualInvoice, type InvoiceFacts } from './billingQueue';
 // Shared production calculations. The production page and the operations center both use these,
 // so a metric count always equals the rows of its linked queue.
 import { billingEligible } from './billingReadiness';
@@ -13,7 +13,7 @@ export type Actual = { id: string; session_id: string; held?: boolean };
 export type Billing = { delivery_id: string; billing_ready: boolean; payment_status: string };
 /** The responsible trainer named in a company programme. Registry-only trainers have no login, so they never get a session booking. */
 export type ProgrammeTrainer = { programme_id: string; trainer_id: string; name: string | null };
-export type ProductionData = { deliveries: Delivery[]; sessions: Session[]; bookings: Booking[]; tasks: Task[]; blockers: Blocker[]; quality: QualityIssue[]; actuals: Actual[]; billing: Billing[]; orders?: QueueOrder[]; billingPlans?: BillingPlan[]; billingInstallments?: BillingInstallment[]; programmeTrainers?: ProgrammeTrainer[]; /** Project number of each order's sales case, keyed by order id. */ projectNumbers?: Record<string, number> };
+export type ProductionData = { deliveries: Delivery[]; sessions: Session[]; bookings: Booking[]; tasks: Task[]; blockers: Blocker[]; quality: QualityIssue[]; actuals: Actual[]; billing: Billing[]; orders?: QueueOrder[]; billingPlans?: BillingPlan[]; billingInstallments?: BillingInstallment[]; programmeTrainers?: ProgrammeTrainer[]; /** Project number of each order's sales case, keyed by order id. */ projectNumbers?: Record<string, number>; /** Register products of the orders, and valid hand-recorded invoice numbers: only for the billing queue. */ products?: QueueProduct[]; manualInvoices?: ActiveManualInvoice[] };
 
 export const EMPTY_PRODUCTION: ProductionData = { deliveries: [], sessions: [], bookings: [], tasks: [], blockers: [], quality: [], actuals: [], billing: [] };
 /** Archived trainings leave every work view; their rows stay in the database and on the customer card. */
@@ -120,7 +120,7 @@ export const PRODUCTION_FORMULAS: Record<string, string> = {
   billingReady: 'Vahvistetun sopimussuunnitelman avoimet erät Helsingin laskutuspäivään mennessä; ei koulutuksen valmistumismittari',
 };
 
-export type QueueRow = { id: string; deliveryId: string | null; title: string; detail: string; ownerId: string | null; href?: string };
+export type QueueRow = { id: string; deliveryId: string | null; title: string; detail: string; ownerId: string | null; href?: string; /** Billing queue rows only. */ facts?: InvoiceFacts; planVersion?: number; invoiceNumber?: string | null };
 export function productionQueue(d: ProductionData, key: string, now: Date, mineId?: string): QueueRow[] {
   const t = now.getTime();
   const byId = new Map(d.deliveries.map(x => [x.id, x]));

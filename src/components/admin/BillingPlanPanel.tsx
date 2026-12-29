@@ -6,7 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { supabase } from '@/integrations/supabase/client';
 import { useBillingPlan } from '@/hooks/useBillingPlan';
-import { BILLING_MODES, billingError, contractBilling, installmentErrors, type BillingMode, type BillingSnapshot } from '@/lib/contractBilling';
+import { BILLING_MODES, billingError, billingMarkNeeds, contractBilling, installmentErrors, type BillingInstallment, type BillingMode, type BillingSnapshot } from '@/lib/contractBilling';
+import { useAuth } from '@/hooks/useAuth';
+import { InstallmentBillingDialog, type BillingAsk } from './InstallmentBillingDialog';
 import { money, projectNo } from '@/lib/crm';
 import { PAYMENT_LABEL } from '@/lib/productionStatus';
 import { useQuery } from '@tanstack/react-query';
@@ -27,6 +29,17 @@ function BillingPlanForm({ snapshot: s, projectNumber, reload }: { snapshot: Bil
   const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [result, setResult] = useState('');
   const [command, setCommand] = useState<{ fingerprint: string; key: string } | null>(null);
   const [invoiceFor, setInvoiceFor] = useState<string | null>(null);
+  const { isAdmin } = useAuth();
+  const [ask, setAsk] = useState<BillingAsk | null>(null);
+  const day = (d?: string | null) => (d ? d.split('-').reverse().map(Number).join('.') : '');
+  /** Leaving "ei laskutettu" asks for the Netvisor invoice number and date; going back asks an admin for a reason. */
+  function change(i: BillingInstallment, status: string) {
+    const need = billingMarkNeeds(i, status, isAdmin); const version = s.plan?.version ?? 0; const label = `${projectNo(projectNumber) ?? ''} Erä ${i.seq} · ${money(i.amount)}`.trim();
+    if (need === 'invoice') setAsk({ kind: 'invoice', installmentId: i.id, version, label, status: status as 'laskutettu' | 'maksettu' });
+    else if (need === 'reason') setAsk({ kind: 'revert', installmentId: i.id, version, label, invoiceNumber: i.invoice_source === 'manual' ? i.invoice_number : null });
+    else if (need === 'admin') setError('Vain pääkäyttäjä voi palauttaa erän tilaan Ei laskutettu.');
+    else run('payment', i.id, status);
+  }
   const transfers = useQuery({ queryKey: ['netvisor_transfers', s.order.id], queryFn: async () => { const { data, error } = await supabase.from('crm_netvisor_transfers').select('id,installment_id,state,reference,netvisor_key,netvisor_invoice_number,last_error,created_at,verified_at,environment').eq('order_id', s.order.id); if (error) throw error; return data as (NetvisorTransferRow & { installment_id: string })[]; } });
   const saved = contractBilling(s.order, s.plan, s.installments, new Date(), s.cancelled);
   const input = rows.map(r => ({ amount: Number(r.amount.replace(',', '.')), due_on: r.due_on }));
@@ -52,9 +65,13 @@ function BillingPlanForm({ snapshot: s, projectNumber, reload }: { snapshot: Bil
     <div className="flex flex-wrap items-start justify-between gap-2"><h3 className="text-lg font-semibold text-keuda-blue">Sopimuslaskutus {projectNo(projectNumber)}</h3><span className="text-sm font-semibold">Tilaus {money(s.order.total_net)} (alv 0 %)</span></div>
     <p className={saved.state === 'review' ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>{saved.label}</p>
     {s.plan && <div className="space-y-2"><p className="text-sm font-medium">Tallennettu: {BILLING_MODES[s.plan.mode]} · versio {s.plan.version}</p>
-      {saved.rows.map(i => <div key={i.id} className="grid items-center gap-2 border-b py-2 sm:grid-cols-[2rem_1fr_1fr_minmax(12rem,2fr)]"><span className="text-sm">{i.seq}.</span><span className="text-sm">{i.due_on}</span><span className="text-sm tabular-nums">{money(i.amount)}</span><div><label htmlFor={`payment-${i.id}`} className="text-xs text-muted-foreground">Erän maksutila (käsin)</label><select id={`payment-${i.id}`} className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm" value={i.payment_status} disabled={busy} onChange={e => run('payment', i.id, e.target.value)}>{Object.entries(PAYMENT_LABEL).map(([value, label]) => <option key={value} value={value} disabled={value !== 'ei_laskutettu' && (i.due_on > s.today || saved.state === 'review' || s.cancelled)}>{label}</option>)}</select></div>
+      {saved.rows.map(i => <div key={i.id} className="grid items-center gap-2 border-b py-2 sm:grid-cols-[2rem_1fr_1fr_minmax(12rem,2fr)]"><span className="text-sm">{i.seq}.</span><span className="text-sm">{i.due_on}</span><span className="text-sm tabular-nums">{money(i.amount)}</span><div><label htmlFor={`payment-${i.id}`} className="text-xs text-muted-foreground">Erän maksutila (käsin)</label><select id={`payment-${i.id}`} className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm" value={i.payment_status} disabled={busy} onChange={e => change(i, e.target.value)}>{Object.entries(PAYMENT_LABEL).map(([value, label]) => <option key={value} value={value} disabled={value !== 'ei_laskutettu' ? (i.due_on > s.today || saved.state === 'review' || s.cancelled) : (!isAdmin && i.payment_status !== 'ei_laskutettu')}>{label}</option>)}</select>{!isAdmin && i.payment_status !== 'ei_laskutettu' && <p className="mt-1 text-xs text-muted-foreground">Palautuksen tilaan Ei laskutettu tekee pääkäyttäjä.</p>}</div>
+        <div className="space-y-1 text-xs sm:col-span-4">{i.invoice_number ? <p>Netvisorin lasku <span className="font-semibold tabular-nums">{i.invoice_number}</span>{i.invoice_date ? ` · ${day(i.invoice_date)}` : ''} · {i.invoice_source === 'manual' ? 'kirjattu käsin' : 'työtilan Netvisor-siirrosta'}</p> : i.payment_status !== 'ei_laskutettu' && <p className="text-muted-foreground">Laskunumeroa ei ole kirjattu.</p>}
+          {i.payment_status === 'ei_laskutettu' && i.invoice_number && i.invoice_source === 'manual' && <div className="flex flex-wrap items-center gap-2"><p className="text-destructive">Laskunumero on yhä voimassa: erää ei voi laskuttaa uudelleen eikä siirtää Netvisoriin ennen kuin numero mitätöidään.</p>{isAdmin ? <Button size="sm" variant="outline" onClick={() => setAsk({ kind: 'void', installmentId: i.id, version: s.plan?.version ?? 0, label: `Erä ${i.seq} · ${money(i.amount)}`, invoiceNumber: i.invoice_number })}>Mitätöi laskunumero</Button> : <span className="text-muted-foreground">Mitätöinnin tekee pääkäyttäjä.</span>}</div>}
+          {i.voided_invoices?.map(v => <p key={v.voided_at} className="text-muted-foreground">Mitätöity laskunumero {v.invoice_number} ({day(v.invoice_date)}): {v.void_reason}</p>)}</div>
         <div className="flex flex-wrap items-center gap-2 sm:col-span-4">{(() => { const t = transfers.data?.find(x => x.installment_id === i.id); const st = t && transferStateText(t); return st ? <span className={`text-xs ${st.tone === 'ok' ? 'text-primary' : 'text-destructive'}`}>{st.text}</span> : null; })()}<Button size="sm" variant="outline" className="ml-auto" onClick={() => setInvoiceFor(i.id)}><FileText className="mr-2 h-4 w-4" />Netvisor-lasku</Button></div></div>)}
       <NetvisorInvoiceDialog installmentId={invoiceFor} onClose={() => setInvoiceFor(null)} />
+      <InstallmentBillingDialog ask={ask} onClose={() => setAsk(null)} onDone={reload} />
     </div>}
     {locked ? <p className="text-sm text-muted-foreground">Erissä on käsin tehtyjä laskutusmerkintöjä. Suunnitelmaa ei voi korvata.</p> : <>
       <div><label htmlFor={`billing-mode-${s.order.id}`} className="text-sm font-medium">Sopimuksen laskutustapa</label><select id={`billing-mode-${s.order.id}`} className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={mode} onChange={e => setMode(e.target.value as BillingMode | '')}><option value="">Laskutustapa vahvistamatta</option>{Object.entries(BILLING_MODES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>

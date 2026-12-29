@@ -806,6 +806,13 @@
       "when": 1798540220732,
       "tag": "0114_marketing_audiences",
       "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1798549206508,
+      "tag": "0115_manual_invoice_numbers",
+      "breakpoints": true
     }
   ]
 }
