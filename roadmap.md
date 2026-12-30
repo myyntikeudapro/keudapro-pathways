@@ -5,7 +5,8 @@
 - [x] Luonnoksen loppuraportti: 11 tuotetta perustettu Tuo CSV -toiminnolla; takaisinluku ja näkyvyys tarkistettu, saman tiedoston uusintatuonti hylätty. Ei koodi-/rakennemuutoksia eikä Netvisor-kutsuja. Koe tehty tyhjään rekisteriin, ei nykyisten viiden tuotteen rinnalle.
 - [x] Omistaja vahvisti 30.12.: kaikkien 11 tuotteen myynnin vastuuhenkilö Heikki, tuotannon Satu. Palvelualueet määritellään tuotekohtaisesti, ei kaikille Muu.
 - [x] Omistaja hyväksyi palvelualuejaon: Äly 401/554/568; Noste 551/546/580/583/573; Osaaminen 271/272/41. Kategoria, kärki ja laskuttaja pysyvät tyhjinä. Ei vielä kirjattu tuotteille.
-- [ ] Tuotantoon tuonti: odottaa erillistä omistajan hyväksyntää; mitään ei perusteta pääprojektin yhteiseen kantaan tässä vaiheessa.
+- [x] Omistaja vahvisti käsin otetun viennin ja hyväksyi oikeaan rekisteriin tuonnin 30.12.2026. Tuotu 11 luonnosta tuoteluettelon CSV-toiminnolla ja nykyisellä suojatulla luontitoiminnolla; vahvistetut Heikin/Satun vastuukentät mukana luontipyynnössä.
+- [x] Tuonnin tarkistus oikeassa rekisterissä: uudelleenlatauksen jälkeen 16 tuotetta, 11 oikeaa koodi–nimi–palvelualue–vastuu-paria, alkuperäiset viisi riviä kaikilta kentiltään muuttumattomat. Kategoria/kärki/laskuttaja/hinnat tyhjät uusilla; 555 puuttuu. Selain ja tietokantaluku täsmäävät. Ei uusia numeroita, rakennemuutoksia, julkaisua tai Netvisor-kutsuja.
 
 ## Netvisor-käyttöönotto vaiheittain (29.12.2026, jokainen vaihe omistajan hyväksynnällä)
 - Toimintatapa 30.12.2026 alkaen (omistaja): jokainen muutos kehitysluonnoksessa omalla testikannalla, tuotantoon vasta hyväksynnällä; ennen jokaista tuotantokannan migraatiota erillinen ilmoitus ja odotus käsin otettavaa vientiä varten.
