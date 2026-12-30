@@ -1,11 +1,11 @@
 ## Netvisor-käyttöönotto vaiheittain (29.12.2026, jokainen vaihe omistajan hyväksynnällä)
 - [x] Netvisorin validointilomake lähetetty 29.12.2026: käyttäjä vahvisti vaiheen valmiiksi ja SurveyPalin kiitosnäkymä vahvistaa kyselyn päättymisen.
-- [ ] Netvisorin validointipäätös, tuotannon kumppanitunnukset ja rajapintaoikeuksien ohjeet: odottaa Netvisorin vastausta; lomakkeen lähetys ei vielä ole validointihyväksyntä.
+- [x] Netvisor avasi tuotannon kumppanitunnukset ja oikean yhtiön (Keuda Koulutuspalvelut Oy) rajapintaoikeudet sallittiin 30.12.2026 (kaikki 9 resurssia Sallittu).
 - [x] Vaihe 1: käsin kirjattu laskunumero ja palautuksen esto; luonnos hyväksytty työtilaan, ei julkaistu
 - [x] Vaihe 2: ketjukoe testiyhtiöön ajettu 29.12.2026 (asiakas 3, tuote 999001, koelasku 5 / viite 199982); asiakas ja lasku täsmäävät, tuotekortin luku estetty (403), yksikköhinnan puute korjattu; kytkin suljettu
 - [ ] Tuotekortin lukuoikeus Netvisorissa (getproduct) ja työtilan siirtokirjausten koe oikeaa vastausta vasten: odottaa omistajan päätöstä
 - [ ] Vaihe 3 aloitettu omistajan luvalla 29.12.2026 (omistaja tarkisti koelaskun 5, asiakkaan ja tuotteen Netvisorissa: täsmäävät). Osavaiheet, jokainen omalla hyväksynnällä:
-- [ ] 3a lukukoe oikeaan yhtiöön ajettu 29.12.2026: Netvisor hylkäsi tunnistautumisen (401, avaimet eivät kelpaa) testiympäristön kumppanitunnuksella; odottaa tuotannon kumppanitunnusta Netvisorilta tai rajapintatunnuksen tarkistusta. Mitään ei luettu eikä kirjoitettu.
+- [ ] 3a lukukoe oikeaan yhtiöön ajettu 30.12.2026 tuotannon kumppanitunnuksilla: tunnukset tunnistettiin, mutta Netvisor hylkäsi allekirjoituksen (401, "Authentikointi epäonnistui, tarkista MAC-generointi"). Odottaa kumppaniavaimen ja käyttäjäavaimen tarkistusta; mitään ei luettu eikä kirjoitettu.
   - [ ] 3a: pelkkä lukukoe oikeaan yhtiöön (2764396-2); odottaa tuotannon tunnuksia suojattuun kenttään ja lupaa. Ei tietokantamuutosta, ei kirjoituksia.
   - [ ] 3b: ehdotus tietokantamuutoksesta, joka sallii tuotantoympäristön siirtokirjaukset (nyt vain 'test'); odottaa 3a:ta
   - [ ] 3c: tuotekoodien tarkistus oikean yhtiön tuotteista, tuoteryhmien nimet ja oletustilit taloushallinnolta
