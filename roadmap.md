@@ -3,6 +3,7 @@
 - [x] Omistaja vahvisti: 555 pysyy pois käytöstä; ei perustusta eikä käyttöä laskuilla.
 - [x] Erillinen kehitysluonnos: Vahvistetut tuotteet – 11 luonnosta (drft_01mb47j30xewetp1jpg3405kdx), oma testikanta vahvistettu luonnoksen loppuraportissa.
 - [x] Luonnoksen loppuraportti: 11 tuotetta perustettu Tuo CSV -toiminnolla; takaisinluku ja näkyvyys tarkistettu, saman tiedoston uusintatuonti hylätty. Ei koodi-/rakennemuutoksia eikä Netvisor-kutsuja. Koe tehty tyhjään rekisteriin, ei nykyisten viiden tuotteen rinnalle.
+- [x] 30.12.2026: loput 30 vahvistettua tuotetta perustettu oikeaan rekisteriin luonnoksina (Äly 575/581, Noste 567, muut Osaaminen; 5 ja 6 Netvisorin nimillä käyttäjän päätöksellä; myynti Heikki, tuotanto Satu). Rekisterissä 46 tuotetta, takaisinluku tarkistettu. 555/243/585 ei perustettu, ei uusia numeroita, ei Netvisor-kirjoituksia.
 - [x] Omistaja vahvisti 30.12.: kaikkien 11 tuotteen myynnin vastuuhenkilö Heikki, tuotannon Satu. Palvelualueet määritellään tuotekohtaisesti, ei kaikille Muu.
 - [x] Omistaja hyväksyi palvelualuejaon: Äly 401/554/568; Noste 551/546/580/583/573; Osaaminen 271/272/41. Kategoria, kärki ja laskuttaja pysyvät tyhjinä. Ei vielä kirjattu tuotteille.
 - [x] Omistaja vahvisti käsin otetun viennin ja hyväksyi oikeaan rekisteriin tuonnin 30.12.2026. Tuotu 11 luonnosta tuoteluettelon CSV-toiminnolla ja nykyisellä suojatulla luontitoiminnolla; vahvistetut Heikin/Satun vastuukentät mukana luontipyynnössä.
