@@ -1,12 +1,12 @@
-// Phase 3a: admin-only, count-only read probe against the real company (Keuda Koulutuspalvelut Oy).
-// GET only; writes nothing to Netvisor or the database and returns counts, never record content.
+// Admin-only reads of the real company (Keuda Koulutuspalvelut Oy). GET only; writes nothing to Netvisor or the
+// database. 'probe' (3a) returns counts; 'products' (3c) returns product key, code and name for comparison.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3.25.76';
-import { NETVISOR_PRODUCTION_HOST, NETVISOR_PRODUCTION_ORGANISATION_ID, PRODUCTION_PROBES, productionReadProbe, readProductionReadConfig } from '../_shared/netvisor/productionRead.ts';
+import { NETVISOR_PRODUCTION_HOST, NETVISOR_PRODUCTION_ORGANISATION_ID, PRODUCTION_PROBES, productionProductList, productionReadProbe, readProductionReadConfig } from '../_shared/netvisor/productionRead.ts';
 import { netvisorTransferAllowed } from '../_shared/netvisor/releaseGate.ts';
 
-const Body = z.object({ action: z.literal('probe') }).strict();
+const Body = z.object({ action: z.enum(['probe', 'products']) }).strict();
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
@@ -29,6 +29,11 @@ Deno.serve(async (req) => {
   const { cfg, missing } = readProductionReadConfig((k) => Deno.env.get(k), fetch);
   if (!cfg) return json({ ...base, ok: false, error: 'NETVISOR_CREDENTIALS_MISSING', missing });
   const tx = crypto.randomUUID();
+  if (parsed.data.action === 'products') {
+    const r = await productionProductList(cfg, tx);
+    console.log('netvisor-production-read: products', r.ok ? `ok ${r.products.length}` : r.httpStatus ?? 'err');
+    return json({ ...base, ok: r.ok, httpStatus: r.httpStatus, error: r.error, products: r.products });
+  }
   const results = [];
   for (const [i, probe] of PRODUCTION_PROBES.entries()) results.push(await productionReadProbe(cfg, probe, `${tx}-${i}`));
   console.log('netvisor-production-read:', results.map((r) => `${r.name}=${r.ok ? 'ok' : r.httpStatus ?? 'err'}`).join(' '));
