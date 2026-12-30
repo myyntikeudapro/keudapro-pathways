@@ -1,4 +1,6 @@
 ## Netvisor-käyttöönotto vaiheittain (29.12.2026, jokainen vaihe omistajan hyväksynnällä)
+- Toimintatapa 30.12.2026 alkaen (omistaja): jokainen muutos kehitysluonnoksessa omalla testikannalla, tuotantoon vasta hyväksynnällä; ennen jokaista tuotantokannan migraatiota erillinen ilmoitus ja odotus käsin otettavaa vientiä varten.
+- [ ] Odottaa omistajaa: kahden läpiviennin kuittaus (uusi kauppa, puitesopimustilaus). Sitä ennen ei tuotannon avausta (3d) eikä tuotteiden perustusta Netvisoriin; viitteen takaisinluku ja siirtokirjauskoe saavat jatkua testiyhtiössä ja kehitysluonnoksessa.
 - [x] Netvisorin validointilomake lähetetty 29.12.2026: käyttäjä vahvisti vaiheen valmiiksi ja SurveyPalin kiitosnäkymä vahvistaa kyselyn päättymisen.
 - [x] Netvisor avasi tuotannon kumppanitunnukset ja oikean yhtiön (Keuda Koulutuspalvelut Oy) rajapintaoikeudet sallittiin 30.12.2026 (kaikki 9 resurssia Sallittu).
 - [x] Vaihe 1: käsin kirjattu laskunumero ja palautuksen esto; luonnos hyväksytty työtilaan, ei julkaistu
