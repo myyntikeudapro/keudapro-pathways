@@ -2268,6 +2268,28 @@ export type Database = {
           },
         ]
       }
+      crm_netvisor_release: {
+        Row: {
+          changed_at: string
+          id: boolean
+          note: string | null
+          production_open: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          id?: boolean
+          note?: string | null
+          production_open?: boolean
+        }
+        Update: {
+          changed_at?: string
+          id?: boolean
+          note?: string | null
+          production_open?: boolean
+        }
+        Relationships: []
+      }
       crm_netvisor_transfers: {
         Row: {
           checked_at: string | null
@@ -7058,7 +7080,15 @@ export type Database = {
         }
         Returns: string
       }
+      crm_netvisor_production_open: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       crm_netvisor_reference: { Args: { p_base: number }; Returns: string }
+      crm_netvisor_target_pair: {
+        Args: { p_environment: string; p_organisation: string }
+        Returns: boolean
+      }
       crm_normalize_business_id: { Args: { p: string }; Returns: string }
       crm_offer_change_version: {
         Args: { p_expected: number; p_op_key: string; p_version: string }
