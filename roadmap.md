@@ -6,7 +6,7 @@
 - [ ] Tuotekortin lukuoikeus Netvisorissa (getproduct) ja työtilan siirtokirjausten koe oikeaa vastausta vasten: odottaa omistajan päätöstä
 - [ ] Vaihe 3 aloitettu omistajan luvalla 29.12.2026 (omistaja tarkisti koelaskun 5, asiakkaan ja tuotteen Netvisorissa: täsmäävät). Osavaiheet, jokainen omalla hyväksynnällä:
 - [x] 3a: pelkkä lukukoe oikeaan yhtiöön (Keuda Koulutuspalvelut Oy, 2764396-2) onnistui 30.12.2026 tuotannon kumppani- ja käyttäjätunnuksilla (kaikki 3 lukupyyntöä HTTP 200: 2 051 asiakasta, 219 tuotetta, 3 945 myyntilaskua). Ei tietokantamuutosta, ei kirjoituksia; siirto yhä suljettu.
-  - [ ] 3b: ehdotus tietokantamuutoksesta, joka sallii tuotantoympäristön siirtokirjaukset (nyt vain 'test'); odottaa 3a:ta
+  - [ ] 3b: ehdotus tietokantamuutoksesta laadittu 30.12.2026 (.lovable/reviews/netvisor-3b-tietokantaehdotus-2026-12-30.md: ympäristö+yhtiö pareina, tuotantolukko oletuksena kiinni); odottaa omistajan hyväksyntää, tietokantaa ei muutettu
   - [ ] 3c: tuotekoodien tarkistus oikean yhtiön tuotteista, tuoteryhmien nimet ja oletustilit taloushallinnolta
   - [ ] 3d: ensimmäinen oikea lasku erillisellä luvalla; siirtokirjauksia ei ole vielä kokeiltu oikeaa vastausta vasten
 
