@@ -3,7 +3,8 @@
 - [x] Omistaja vahvisti: 555 pysyy pois käytöstä; ei perustusta eikä käyttöä laskuilla.
 - [x] Erillinen kehitysluonnos: Vahvistetut tuotteet – 11 luonnosta (drft_01mb47j30xewetp1jpg3405kdx), oma testikanta vahvistettu luonnoksen loppuraportissa.
 - [x] Luonnoksen loppuraportti: 11 tuotetta perustettu Tuo CSV -toiminnolla; takaisinluku ja näkyvyys tarkistettu, saman tiedoston uusintatuonti hylätty. Ei koodi-/rakennemuutoksia eikä Netvisor-kutsuja. Koe tehty tyhjään rekisteriin, ei nykyisten viiden tuotteen rinnalle.
-- [ ] Oikean tuonnin tiedot: palvelualueet ja myynnin/tuotannon vastuuhenkilöt odottavat omistajan vahvistusta. Testissä Muu ja testipääkäyttäjä; ei oleteta näitä oikeiksi tuotantoon.
+- [x] Omistaja vahvisti 30.12.: kaikkien 11 tuotteen myynnin vastuuhenkilö Heikki, tuotannon Satu. Palvelualueet määritellään tuotekohtaisesti, ei kaikille Muu.
+- [ ] Palvelualuejako odottaa vahvistusta: ehdotus Äly 401/554/568; Noste 551/546/580/583/573; Osaaminen 271/272/41. Ei vielä kirjattu tuotteille.
 - [ ] Tuotantoon tuonti: odottaa erillistä omistajan hyväksyntää; mitään ei perusteta pääprojektin yhteiseen kantaan tässä vaiheessa.
 
 ## Netvisor-käyttöönotto vaiheittain (29.12.2026, jokainen vaihe omistajan hyväksynnällä)
