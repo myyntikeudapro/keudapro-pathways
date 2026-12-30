@@ -95,6 +95,7 @@ describe('Netvisor invoice sending', () => {
     expect(code.indexOf("if (!env.transferOpen)")).toBeLessThan(code.indexOf("admin.rpc('crm_netvisor_begin'"));
     expect(code).toContain('const TRIAL_OPEN = false;');
     expect(code).toContain('const TRIAL_CHAIN_OPEN = false;');
+    expect(code).toContain('const TRIAL_RULES_OPEN = false;');
     expect(code).not.toMatch(/integration\.netvisor\.fi/);
   });
   it('posts to the test host and test company only', async () => {

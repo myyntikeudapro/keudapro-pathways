@@ -12,7 +12,7 @@ import { postCustomer, postProduct, postSalesInvoice } from '../_shared/netvisor
 import { buildCustomer, buildCustomerXml, customerFingerprint, customerMismatches, type XmlCustomer } from '../_shared/netvisor/customer.ts';
 import { assignCode, createProduct, linkProduct, productStatus } from './products.ts';
 import { buildProductXml, isNewCode, productMismatches, sameProductName, type ProductDraft } from '../_shared/netvisor/product.ts';
-import { buildInvoice, buildSalesInvoiceXml, invoiceFingerprint, invoiceMismatches, referenceFor, addDays, vatCentsOf, NETVISOR_PAYMENT_TERM_DAYS, NETVISOR_VAT_RATE, type InvoiceBlocker, type InvoiceDraft, type ReadInvoice } from '../_shared/netvisor/invoice.ts';
+import { buildInvoice, buildSalesInvoiceXml, invoiceFingerprint, invoiceMismatches, referenceFor, validReference, addDays, vatCentsOf, NETVISOR_PAYMENT_TERM_DAYS, NETVISOR_VAT_RATE, type InvoiceBlocker, type InvoiceDraft, type ReadInvoice } from '../_shared/netvisor/invoice.ts';
 
 /** The owner-approved trial ran on 28.12.2026 (test invoice 4, reference 199995, read back without differences). A new trial needs a new approval. */
 const TRIAL_OPEN = false;
@@ -22,6 +22,12 @@ const TRIAL_REFERENCE = referenceFor(19999);
  *  and test invoice 5 (reference 199982) were created and read back without differences; the product card read (getproduct.nv) was refused
  *  with 403, so product group and VAT were not compared. A new run needs a new approval. */
 const TRIAL_CHAIN_OPEN = false;
+/** Rules trial (owner request 30.12.2026): in the test company with invented data, one run. Answers three questions before
+ *  production: what a repeated product code does, whether group and sales account can be set through the API, and whether
+ *  Netvisor gives an invoice its own reference when none is sent. Product 999002 marks the run, so it cannot repeat.
+ *  Ran once on 30.12.2026: the repeated code created a second product (Netvisor does not refuse it), group and account 3000 were
+ *  accepted but getproduct.nv answered 403 so they were not read back, and the invoice got reference 599620098 and number 6. */
+const TRIAL_RULES_OPEN = false;
 const CHAIN_REFERENCE = referenceFor(19998);
 // 9999999-2 has a valid check digit but lies far above every issued business ID, so it is no real company.
 const CHAIN_CUSTOMER: XmlCustomer = { name: 'TESTI Koeasiakas Oy (Työtilan siirtokoe)', businessId: '9999999-2', street: 'Testikatu 1', postalCode: '04200', city: 'Kerava', country: 'FI', einvoiceAddress: '003799999992', einvoiceOperator: '003721291126' };
@@ -45,6 +51,7 @@ const Body = z.discriminatedUnion('action', [
   z.object({ action: z.literal('release'), transferId: uuid }).strict(),
   z.object({ action: z.literal('overview') }).strict(),
   z.object({ action: z.literal('trialChain') }).strict(),
+  z.object({ action: z.literal('trialRules'), expectInvoices: z.number().int().min(0).max(500) }).strict(),
   z.object({ action: z.literal('trial'), customerKey: nvKey, productCode: z.string().regex(/^[\w\-]{1,40}$/) }).strict(),
 ]);
 
@@ -323,6 +330,61 @@ Deno.serve(async (req) => {
       const got = toRead(root); const info = invoiceDetail(root);
       steps.invoice = { sentNow: invoiceNew, ...got, status: info.status, payer: info.customer.name, expectedDueDate: chain.dueDate, expectedGrossCents: chain.grossCents, mismatches: got.key === invoiceKey ? invoiceMismatches(got, chain, CHAIN_REFERENCE) : ['tunniste'] };
       return json({ ...env, outcome: 'chain', steps });
+    }
+    if (body.action === 'trialRules') {
+      if (!TRIAL_RULES_OPEN) return json({ ...env, outcome: 'closed' });
+      const steps: Record<string, unknown> = {};
+      const stop = (outcome: string, error?: string) => json({ ...env, outcome, error, steps });
+      const before = productList(await netvisorReadRoot(cfg, 'productlist.nv', tx()));
+      if (before.some(p => p.code === '999002')) return stop('already_run');
+      const invoicesBefore = invoiceList(await netvisorReadRoot(cfg, 'salesinvoicelist.nv?listtype=draftandinvoice', tx()));
+      if (invoicesBefore.length !== body.expectInvoices) return stop('invoice_count_changed', String(invoicesBefore.length));
+      const customers = await findCustomers(cfg, CHAIN_CUSTOMER.businessId!);
+      if (customers.length !== 1) return stop('customer_not_unique');
+
+      // 1. New product with an existing group and the default sales account 3000.
+      const fresh: ProductDraft = { productId: 'trial', code: '999002', name: 'TESTI Koetuote 2 (ryhmä ja myyntitili)', group: 'TESTI', unit: 'kpl', vatRate: NETVISOR_VAT_RATE };
+      const withAccount = buildProductXml(fresh).replace('</defaultvatpercentage>', '</defaultvatpercentage>\n<defaultdomesticaccountnumber>3000</defaultdomesticaccountnumber>');
+      let sent = await postProduct(cfg, withAccount, tx());
+      const accountAttempt = { kind: sent.kind, error: sent.kind === 'created' ? null : sent.error };
+      if (sent.kind === 'uncertain') { steps.newProduct = { accountAttempt }; return stop('product_uncertain', sent.error); }
+      let plainAttempt: unknown = null;
+      if (sent.kind === 'rejected') {
+        sent = await postProduct(cfg, buildProductXml(fresh), tx());
+        plainAttempt = { kind: sent.kind, error: sent.kind === 'created' ? null : sent.error };
+        if (sent.kind !== 'created') { steps.newProduct = { accountAttempt, plainAttempt }; return stop(`product_${sent.kind}`, sent.error); }
+      }
+      const freshKey = sent.kind === 'created' ? sent.key : null;
+      let detail: unknown;
+      try {
+        const root = await netvisorReadRoot(cfg, `getproduct.nv?id=${freshKey}`, tx());
+        const pd = productDetail(root);
+        detail = { code: pd.code, name: pd.name, group: pd.group, vatRate: pd.vatRate, bookkeeping: (root as any).Product?.ProductBookKeepingDetails ?? null };
+      } catch (e) { detail = { readFailed: e instanceof Error && e.message.startsWith('NETVISOR_') ? e.message : 'failed' }; }
+      steps.newProduct = { key: freshKey, accountAttempt, plainAttempt, detail };
+
+      // 2. A product whose code already exists (999001 from the chain trial), under another name.
+      const repeat = await postProduct(cfg, buildProductXml({ ...CHAIN_PRODUCT, name: 'TESTI Koetuote toistokoe (sama koodi)' }), tx());
+      const sameCode = productList(await netvisorReadRoot(cfg, 'productlist.nv', tx())).filter(p => p.code === CHAIN_PRODUCT.code);
+      steps.repeatedCode = { kind: repeat.kind, error: repeat.kind === 'created' ? null : repeat.error, newKey: repeat.kind === 'created' ? repeat.key : null,
+        before: before.filter(p => p.code === CHAIN_PRODUCT.code), after: sameCode };
+      if (repeat.kind === 'uncertain') return stop('repeat_uncertain', repeat.error);
+
+      // 3. An invoice sent without a reference number: does Netvisor give one?
+      const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Helsinki' }).format(new Date());
+      const netC = 10000;
+      const inv = { date: day, paymentTermDays: NETVISOR_PAYMENT_TERM_DAYS, dueDate: addDays(day, NETVISOR_PAYMENT_TERM_DAYS), ourReference: 'Projekti TESTI', yourReference: 'TESTI Yhteyshenkilö', freeText: 'KeudaPRO Työtila – keksitty koelasku ilman viitettä, ei oikea lasku', privateComment: 'KeudaPRO Työtila · viitekoe',
+        lines: [{ productCode: fresh.code, description: 'TESTI koelasku - viite Netvisorilta', quantity: 1, unitNetCents: netC, netCents: netC, vatRate: NETVISOR_VAT_RATE }], grossCents: netC + vatCentsOf(netC, NETVISOR_VAT_RATE), customer: { netvisorKey: customers[0].key } };
+      const xml = buildSalesInvoiceXml(inv, CHAIN_REFERENCE).replace(/<SalesInvoiceReferenceNumber>[^<]*<\/SalesInvoiceReferenceNumber>\n/, '');
+      if (xml.includes('SalesInvoiceReferenceNumber')) return stop('reference_not_removed');
+      const posted = await postSalesInvoice(cfg, xml, tx());
+      if (posted.kind !== 'created') { steps.invoice = { kind: posted.kind, error: posted.error }; return stop(`invoice_${posted.kind}`, posted.error); }
+      const root = await netvisorReadRoot(cfg, `getsalesinvoice.nv?netvisorkey=${posted.key}`, tx());
+      const got = toRead(root); const info = invoiceDetail(root);
+      const listed = invoiceList(await netvisorReadRoot(cfg, 'salesinvoicelist.nv?listtype=draftandinvoice', tx()));
+      steps.invoice = { key: got.key, number: got.number, reference: got.reference, referenceValid: validReference(got.reference), status: info.status, amountCents: got.amountCents, dueDate: got.dueDate, lines: got.lines,
+        listReference: listed.find(i => i.key === posted.key)?.reference ?? null, invoicesAfter: listed.length };
+      return json({ ...env, outcome: 'rules', steps });
     }
     // trial: one fixed synthetic invoice; the reference makes a second send impossible while the first exists.
     if (!TRIAL_OPEN) return json({ ...env, outcome: 'closed' });
