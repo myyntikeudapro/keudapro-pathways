@@ -1,3 +1,10 @@
+## Vahvistettujen tuotteiden perustus (30.12.2026)
+- [x] Omistaja hyväksyi 10 tuotetta ja EA1:n (41): 551, 546, 580, 583, 573, 401, 554, 568, 271, 272, 41. Ei uusia numeroita eikä nykyisen 561-rivin muutoksia.
+- [x] Omistaja vahvisti: 555 pysyy pois käytöstä; ei perustusta eikä käyttöä laskuilla.
+- [x] Erillinen kehitysluonnos käynnistetty: Vahvistetut tuotteet – 11 luonnosta (drft_01mb47j30xewetp1jpg3405kdx). Oma testikanta perustuksessa; jos eristys epäonnistuu, kirjoitukset pysäytetään.
+- [ ] Luonnoksen perustukset ja tarkistusraportti: odottaa luonnoksen tulosta ja mahdollisia puuttuvien pakollisten tietojen vahvistuksia.
+- [ ] Tuotantoon tuonti: odottaa erillistä omistajan hyväksyntää; mitään ei perusteta pääprojektin yhteiseen kantaan tässä vaiheessa.
+
 ## Netvisor-käyttöönotto vaiheittain (29.12.2026, jokainen vaihe omistajan hyväksynnällä)
 - Toimintatapa 30.12.2026 alkaen (omistaja): jokainen muutos kehitysluonnoksessa omalla testikannalla, tuotantoon vasta hyväksynnällä; ennen jokaista tuotantokannan migraatiota erillinen ilmoitus ja odotus käsin otettavaa vientiä varten.
 - [ ] Odottaa omistajaa: kahden läpiviennin kuittaus (uusi kauppa, puitesopimustilaus). Sitä ennen ei tuotannon avausta (3d) eikä tuotteiden perustusta Netvisoriin; viitteen takaisinluku ja siirtokirjauskoe saavat jatkua testiyhtiössä ja kehitysluonnoksessa.
