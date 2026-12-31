@@ -372,6 +372,6 @@
 ## Severa-projektit: K-sarakkeen tuonti (31.12.2026)
 - [x] Synteettinen koe nykyisillä toiminnoilla luonnoksen testikannassa (myyntityöt, puitesopimusluonnokset)
 - [x] Käyttäjän päätökset tuonnista kirjattu (vahvistaja Satu Vainio 30.12.2026); ei uutta tuontipolkua
-- [ ] Kolme korjausta (Severa-numeron yksilöllisyys, puitesopimuksen Severa-numero, Noste myyntityölle): ehdotus kirjoitettu, odottaa hyväksyntää; ei ajettu
-- [ ] Palvelualuelista ja Ford-sopimuksen kahden numeron kirjaustapa: odottaa käyttäjän vastausta
+- [ ] Kolme korjausta (Severa-numeron yksilöllisyys, puitesopimuksen Severa-numerot, Noste myyntityölle): hyväksytty 31.12.2026, työn alla luonnoksessa
+- [x] Palvelualuelista hyväksytty; puitesopimuksen kenttä hyväksyy useita Severa-numeroita (31.12.2026)
 - [ ] Tuonti oikeaan työtilaan: odottaa korjauksia, 1507:n asiakaskorttia, käsin otettua vientiä ja erillistä hyväksyntää
