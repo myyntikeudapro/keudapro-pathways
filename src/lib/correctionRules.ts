@@ -73,6 +73,7 @@ const ERRORS: [string, string][] = [
   ['SALES_WORK_CUSTOMER_REQUIRED', 'Anna asiakkaan tai yhteyshenkilön nimi.'],
   ['SALES_WORK_EMAIL_INVALID', 'Tarkista sähköpostiosoite.'],
   ['SALES_WORK_FIELD_TOO_LONG', 'Jokin kenttä on liian pitkä.'],
+  ['SALES_WORK_SEVERA_TAKEN', 'Severa-numero on jo toisella myyntityöllä.'],
   ['SALES_WORK_NOT_FOUND', 'Myyntityötä ei enää löydy. Päivitä näkymä.'],
   ['Ei käyttöoikeutta', 'Sinulla ei ole oikeutta tähän toimintoon.'],
 ];

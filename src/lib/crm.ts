@@ -3,7 +3,7 @@ export type Lead = Tables<'booking_requests'>;
 export type Task = Tables<'crm_tasks'>;
 export type Campaign = Tables<'marketing_campaigns'>;
 export type TeamMember = { id: string; email: string };
-export const CRM_SERVICES: Record<string, string> = { all: 'Koko sivusto', muutosturva: 'Muutosturva', aly: 'Äly', kasvu: 'Kasvu', hub: 'Hub', osaaminen: 'Osaaminen', muu: 'Muu' };
+export const CRM_SERVICES: Record<string, string> = { all: 'Koko sivusto', muutosturva: 'Muutosturva', aly: 'Äly', kasvu: 'Kasvu', hub: 'Hub', osaaminen: 'Osaaminen', noste: 'Noste', muu: 'Muu' };
 export const CRM_STATUSES = ['uusi', 'yhteydessä', 'kartoitus tehty', 'koulutukseen', 'ei jatkoon'];
 /** Running project number as shown everywhere in the workspace and later in Netvisor, e.g. #2004. */
 export const projectNo = (n?: number | null) => (n ? `#${n}` : null);

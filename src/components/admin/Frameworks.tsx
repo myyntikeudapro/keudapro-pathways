@@ -17,7 +17,7 @@ import { boardRows } from '@/lib/productionBoard';
 import type { ProductionData } from '@/lib/productionCenter';
 import { funnelLabel } from '@/lib/productionFunnel';
 import { salesTaskHref, trainingTaskHref } from '@/lib/workspaceNextStep';
-import { FRAMEWORK_STATUS, VAT_OPTIONS, activationGaps, endingSoon, frameworkError, frameworkHref, frameworkSummary, helsinkiDay, orderWarnings, parseAmount, priceLines, priceVersionFor, type Framework, type FrameworkSummary } from '@/lib/frameworks';
+import { FRAMEWORK_STATUS, VAT_OPTIONS, activationGaps, endingSoon, frameworkError, frameworkHref, frameworkSummary, helsinkiDay, orderWarnings, parseAmount, parseSeveraNumbers, severaNumbersGap, priceLines, priceVersionFor, type Framework, type FrameworkSummary } from '@/lib/frameworks';
 import { Choice } from './CrmWorkspace';
 import { ListExport } from './ListExport';
 import { StepButton } from './StepButton';
@@ -70,13 +70,13 @@ export function FrameworksPanel({ data, now, team, email }: { data: ProductionDa
   return <section aria-label="Puitesopimukset" className="space-y-4">
     <div className="flex flex-wrap items-start gap-3"><div className="mr-auto min-w-0"><h2 className="text-lg font-semibold text-keuda-navy-section">Puitesopimukset</h2>
       <p className="text-sm text-muted-foreground">Sopimukset, joista asiakas tilaa koulutuksia sovituilla hinnoilla ilman uutta tarjousta. Jokainen tilaus kulkee suppilossa omana koulutuksenaan.</p></div>
-      <div className="flex flex-wrap gap-2">{list.length > 0 && <ListExport title="Puitesopimukset" headers={['Puitesopimus', 'Asiakas', 'Tila', 'Voimassa alkaen', 'Voimassa asti', 'Sopimusviite', 'Tuotantovastuu', 'Tilauksia', 'Tilattu € (alv 0 %)', 'Toteutettu € (alv 0 %)']} criteria={`${showEnded ? 'Kaikki puitesopimukset' : 'Voimassa olevat ja luonnokset'}: ${list.length} riviä.`} rows={() => list.map(f => { const s = frameworkSummary(f, d.orders, delivered); return [f.name, org(f.organization_id), FRAMEWORK_STATUS[f.status], day(f.valid_from), day(f.valid_to), f.contract_ref ?? '', email(f.production_owner_id), s.orders, s.orderedAmount.toLocaleString('fi-FI', { minimumFractionDigits: 2 }), s.deliveredAmount.toLocaleString('fi-FI', { minimumFractionDigits: 2 })]; })} />}<Button onClick={() => setCreating(true)}><Plus className="mr-1.5 h-4 w-4" aria-hidden />Uusi puitesopimus</Button></div></div>
+      <div className="flex flex-wrap gap-2">{list.length > 0 && <ListExport title="Puitesopimukset" headers={['Puitesopimus', 'Asiakas', 'Tila', 'Voimassa alkaen', 'Voimassa asti', 'Sopimusviite', 'Severa-numerot', 'Tuotantovastuu', 'Tilauksia', 'Tilattu € (alv 0 %)', 'Toteutettu € (alv 0 %)']} criteria={`${showEnded ? 'Kaikki puitesopimukset' : 'Voimassa olevat ja luonnokset'}: ${list.length} riviä.`} rows={() => list.map(f => { const s = frameworkSummary(f, d.orders, delivered); return [f.name, org(f.organization_id), FRAMEWORK_STATUS[f.status], day(f.valid_from), day(f.valid_to), f.contract_ref ?? '', (f.severa_numbers ?? []).join(', '), email(f.production_owner_id), s.orders, s.orderedAmount.toLocaleString('fi-FI', { minimumFractionDigits: 2 }), s.deliveredAmount.toLocaleString('fi-FI', { minimumFractionDigits: 2 })]; })} />}<Button onClick={() => setCreating(true)}><Plus className="mr-1.5 h-4 w-4" aria-hidden />Uusi puitesopimus</Button></div></div>
     {list.length === 0 && <p className="rounded-lg border bg-muted/40 p-4 text-sm text-muted-foreground">Ei puitesopimuksia. Lisää uusi tästä tai tee hyväksytystä tarjouksesta puitesopimus tarjouksen valikosta.</p>}
     <ul className="space-y-2">{list.map(f => { const s = frameworkSummary(f, d.orders, delivered); const soon = endingSoon(f, today);
       return <li key={f.id} data-ui="card" className="flex flex-wrap items-center gap-3 rounded-lg border bg-background p-4">
         <div className="mr-auto min-w-0 space-y-1"><p className="break-words font-medium">{f.name} <Badge variant={TONE[f.status]} className="ml-1 align-middle">{FRAMEWORK_STATUS[f.status]}</Badge></p>
           <p className="break-words text-sm text-primary">{org(f.organization_id)}</p>
-          <p className="text-xs text-muted-foreground">{day(f.valid_from)}–{day(f.valid_to)}{f.contract_ref ? ` · ${f.contract_ref}` : ''} · Tuotantovastuu {email(f.production_owner_id)}</p>
+          <p className="text-xs text-muted-foreground">{day(f.valid_from)}–{day(f.valid_to)}{f.contract_ref ? ` · ${f.contract_ref}` : ''}{f.severa_numbers?.length ? ` · Severa ${f.severa_numbers.join(', ')}` : ''} · Tuotantovastuu {email(f.production_owner_id)}</p>
           <SummaryLine f={f} s={s} />
           {soon !== null && <p className="flex items-center gap-1.5 text-xs font-medium text-ws-warn"><AlertTriangle className="h-3.5 w-3.5" aria-hidden />{soon < 0 ? 'Voimassaolo on päättynyt – merkitse päättyneeksi tai jatka voimassaoloa' : `Voimassaolo päättyy ${soon} päivän päästä`}</p>}</div>
         <Button variant="outline" onClick={() => set('puite', f.id)}>Avaa puitesopimus<ArrowRight className="ml-2 h-4 w-4" aria-hidden /></Button></li>; })}</ul>
@@ -133,7 +133,7 @@ function FrameworkCard({ f, data, stage, summary, today, team, email, onClose }:
   const initial = () => ({ name: f.name, contract_ref: f.contract_ref ?? '', valid_from: f.valid_from ?? '', valid_to: f.valid_to ?? '', sales_owner_id: f.sales_owner_id, production_owner_id: f.production_owner_id, service_key: f.service_key,
     vat_basis: f.vat_basis ?? '', vat_rate: f.vat_rate === null ? '' : String(f.vat_rate).replace('.', ','), vat_reason: f.vat_reason ?? '', terms: f.terms ?? '', payment_terms: f.payment_terms ?? '', billing_mode: f.billing_mode ?? '',
     duration: f.model.duration ?? '', delivery: f.model.delivery ?? '', participants: f.model.participants ?? '', programme: f.model.programme ?? '',
-    cap_amount: f.cap_amount === null ? '' : String(f.cap_amount).replace('.', ','), cap_quantity: f.cap_quantity === null ? '' : String(f.cap_quantity).replace('.', ','), estimated_value: f.estimated_value === null ? '' : String(f.estimated_value).replace('.', ','), note: f.note ?? '' });
+    cap_amount: f.cap_amount === null ? '' : String(f.cap_amount).replace('.', ','), cap_quantity: f.cap_quantity === null ? '' : String(f.cap_quantity).replace('.', ','), estimated_value: f.estimated_value === null ? '' : String(f.estimated_value).replace('.', ','), note: f.note ?? '', severa: (f.severa_numbers ?? []).join(', ') });
   const [v, setV] = useState(initial); const [lines, setLines] = useState<Line[]>(() => priceLines(prices, 1).map(p => ({ description: p.description, unit: p.unit, price: String(p.unit_price).replace('.', ',') })));
   const [busy, setBusy] = useState(false); const [panel, setPanel] = useState<'order' | 'prices' | null>(null);
   // After a save the form shows what the server stored (trimmed texts, the VAT rate of the chosen handling).
@@ -142,11 +142,11 @@ function FrameworkCard({ f, data, stage, summary, today, team, email, onClose }:
   // The current owners stay selectable even when the team directory has not loaded or no longer lists them.
   const teamOptions = [...team.map(m => [m.id, m.email] as [string, string]), ...[...new Set([f.sales_owner_id, f.production_owner_id])].filter(id => !team.some(m => m.id === id)).map(id => [id, email(id)] as [string, string])];
   const badNumber = ([['cap_amount', 'Enimmäisarvo'], ['cap_quantity', 'Enimmäismäärä'], ['estimated_value', 'Arvioitu kokonaisarvo'], ...(draft && v.vat_basis === 'muu' ? [['vat_rate', 'ALV-prosentti']] : [])] as [keyof ReturnType<typeof initial>, string][]).filter(([k]) => v[k].trim() && parseAmount(v[k]) === null).map(([, l]) => l);
-  const saveGaps = [v.name.trim().length < 2 && 'Puitesopimuksen nimi', v.valid_from && v.valid_to && v.valid_to < v.valid_from && 'Loppupäivä ennen alkupäivää', ...badNumber, ...(draft ? lineGaps(lines) : [])].filter(Boolean) as string[];
+  const saveGaps = [v.name.trim().length < 2 && 'Puitesopimuksen nimi', v.valid_from && v.valid_to && v.valid_to < v.valid_from && 'Loppupäivä ennen alkupäivää', ...badNumber, severaNumbersGap(v.severa), ...(draft ? lineGaps(lines) : [])].filter(Boolean) as string[];
   const payload = () => {
     const vat = VAT_OPTIONS.find(o => o[0] === v.vat_basis);
     const base = { name: v.name.trim(), contract_ref: v.contract_ref, valid_from: v.valid_from, valid_to: v.valid_to, sales_owner_id: v.sales_owner_id, production_owner_id: v.production_owner_id,
-      model: { duration: v.duration, delivery: v.delivery, participants: v.participants, programme: v.programme }, cap_amount: parseAmount(v.cap_amount) ?? '', cap_quantity: parseAmount(v.cap_quantity) ?? '', estimated_value: parseAmount(v.estimated_value) ?? '', note: v.note };
+      model: { duration: v.duration, delivery: v.delivery, participants: v.participants, programme: v.programme }, cap_amount: parseAmount(v.cap_amount) ?? '', cap_quantity: parseAmount(v.cap_quantity) ?? '', estimated_value: parseAmount(v.estimated_value) ?? '', note: v.note, severa_numbers: parseSeveraNumbers(v.severa) };
     return draft ? { ...base, service_key: v.service_key, vat_basis: v.vat_basis, vat_rate: vat ? vat[2] ?? parseAmount(v.vat_rate) ?? '' : '', vat_reason: v.vat_reason, terms: v.terms, payment_terms: v.payment_terms, billing_mode: v.billing_mode, prices: linePayload(lines) } : base;
   };
   const call = async (fn: string, args: Record<string, unknown>, done: string, after?: () => void) => {
@@ -176,6 +176,8 @@ function FrameworkCard({ f, data, stage, summary, today, team, email, onClose }:
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Puitesopimuksen nimi" id="fwc-name"><Input id="fwc-name" maxLength={200} value={v.name} onChange={up('name')} /></Field>
         <Field label="Sopimusviite tai hankintanumero" id="fwc-ref"><Input id="fwc-ref" maxLength={200} value={v.contract_ref} onChange={up('contract_ref')} /></Field>
+        <Field label="Severan projektinumerot (valinnainen)" id="fwc-severa" hint="Useita numeroita pilkulla erotettuna. Sama numero voi olla vain yhdellä puitesopimuksella."><Input id="fwc-severa" maxLength={320} placeholder="Esim. 1452, 1533" value={v.severa} onChange={up('severa')} /></Field>
+        <div className="hidden sm:block" aria-hidden />
         <Field label="Voimassa alkaen" id="fwc-from"><Input id="fwc-from" type="date" value={v.valid_from} onChange={up('valid_from')} /></Field>
         <Field label="Voimassa asti" id="fwc-to"><Input id="fwc-to" type="date" value={v.valid_to} onChange={up('valid_to')} /></Field>
         <Choice label="Myynnin vastuuhenkilö" value={v.sales_owner_id} onChange={up('sales_owner_id')} options={teamOptions} />

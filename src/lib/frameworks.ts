@@ -6,6 +6,8 @@ export type Framework = {
   vat_basis: string | null; vat_rate: number | null; vat_reason: string | null; terms: string | null; payment_terms: string | null; billing_mode: string | null;
   model: { duration?: string; delivery?: string; participants?: string; programme?: string }; cap_amount: number | null; cap_quantity: number | null;
   estimated_value: number | null; note: string | null; source_offer_version_id: string | null; updated_at: string;
+  /** Optional Severa project numbers; one agreement may carry several, each number belongs to one agreement. */
+  severa_numbers?: string[];
 };
 export type FrameworkPrice = { framework_id: string; version_no: number; valid_from: string | null; line_no: number; description: string; unit: string; unit_price: number };
 export type FrameworkOrder = { id: string; framework_id: string; lead_id: string | null; total_net: number; quantity: number; starts_on: string; ends_on: string; cancelled_at: string | null; framework_exception: string | null; framework_price_version: number | null };
@@ -13,6 +15,10 @@ export type FrameworkOrder = { id: string; framework_id: string; lead_id: string
 export const FRAMEWORK_STATUS: Record<Framework['status'], string> = { luonnos: 'Luonnos', voimassa: 'Voimassa', paattynyt: 'Päättynyt' };
 export const VAT_OPTIONS: [string, string, number | null][] = [['yleinen', 'Yleinen verokanta 25,5 %', 25.5], ['koulutus_veroton', 'Veroton koulutuspalvelu 0 %', 0], ['kaannetty', 'Käännetty verovelvollisuus 0 %', 0], ['muu', 'Muu', null]];
 export const frameworkHref = (id?: string) => `/admin/tuotanto?${new URLSearchParams({ osio: 'puitesopimukset', ...(id ? { puite: id } : {}) })}`;
+/** "1452, 1533" → ['1452', '1533']: split on commas, semicolons and whitespace, trimmed, without repeats. */
+export const parseSeveraNumbers = (raw: string): string[] => [...new Set(raw.split(/[\s,;]+/).map(s => s.trim()).filter(Boolean))];
+/** Client-side gap for the Severa number field, or null; the server repeats the limits and decides uniqueness. */
+export const severaNumbersGap = (raw: string): string | null => { const n = parseSeveraNumbers(raw); return n.length > 10 ? 'Enintään 10 Severa-numeroa' : n.some(x => x.length > 30) ? 'Severa-numero on liian pitkä' : null; };
 export const helsinkiDay = (d: Date) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Helsinki' }).format(d);
 /** "1 250,50" or "1250.5" → 1250.5; empty or invalid → null. */
 export function parseAmount(raw: string): number | null {
@@ -78,6 +84,7 @@ const ERRORS: Record<string, string> = {
   FRAMEWORK_CUSTOMER_REQUIRED: 'Valitse asiakas asiakasrekisteristä.', FRAMEWORK_BUSINESS_ID: 'Asiakkaalta puuttuu Y-tunnus. Lisää se asiakaskortilla.',
   FRAMEWORK_VAT: 'Tarkista ALV-käsittely ja sen peruste.', FRAMEWORK_TERMS: 'Sopimusehdot ja maksuehto puuttuvat.', FRAMEWORK_PRICES_REQUIRED: 'Lisää hinnastoon vähintään yksi rivi.',
   FRAMEWORK_PRICES_INVALID: 'Tarkista hinnaston rivit: kuvaus ja hinta euroina.', FRAMEWORK_PRICE_DATE: 'Uuden hinnaston alkamispäivän on oltava edellistä myöhempi.',
+  FRAMEWORK_SEVERA_TAKEN: 'Severa-numero on jo toisella puitesopimuksella.', FRAMEWORK_SEVERA_INVALID: 'Tarkista Severa-numerot: enintään 10 numeroa, kukin enintään 30 merkkiä.',
   FRAMEWORK_NOT_ACTIVE: 'Puitesopimus ei ole voimassa.', FRAMEWORK_NOT_DRAFT: 'Vain luonnoksen, josta ei ole tilattu, voi poistaa.',
   FRAMEWORK_OFFER_NOT_APPROVED: 'Tarjouksella ei ole asiakkaan hyväksymää versiota.', FRAMEWORK_PRICES_CHANGED: 'Hinnasto vaihtui valitulle päivälle. Tarkista rivit ja tallenna uudelleen.',
   FRAMEWORK_OUTSIDE_VALIDITY: 'Päivät ovat puitesopimuksen voimassaolon ulkopuolella. Kirjoita perustelu.', FRAMEWORK_CAP_EXCEEDED: 'Tilaus ylittää puitesopimuksen katon. Kirjoita perustelu.',

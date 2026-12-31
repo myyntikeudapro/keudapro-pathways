@@ -1,6 +1,6 @@
 # Ehdotus: kolme pientä korjausta ennen K-sarakkeen tuontia (31.12.2026)
 
-Tila: **ehdotus, ei ajettu**. Tehdään ensin tässä kehitysluonnoksessa omalla testikannalla keksityllä aineistolla. Oikeaan työtilaan vasta erillisellä hyväksynnällä ja käsin otetun viennin jälkeen.
+Tila: **hyväksytty ja tehty kehitysluonnoksessa 31.12.2026; ei viety oikeaan työtilaan**. Puitesopimuksen kenttä hyväksyy useita numeroita (päätös 31.12.2026). Tehdään ensin tässä kehitysluonnoksessa omalla testikannalla keksityllä aineistolla. Oikeaan työtilaan vasta erillisellä hyväksynnällä ja käsin otetun viennin jälkeen.
 
 ## 1. Severa-numero yksilölliseksi myyntitöillä
 - Sama Severa-numero voi olla vain yhdellä myyntityöllä. Tyhjä on edelleen sallittu usealla.

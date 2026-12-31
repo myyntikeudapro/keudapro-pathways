@@ -63,3 +63,10 @@ describe('correction rules', () => {
     expect(correctionError('SALES_WORK_HAS_HISTORY')).toContain('historiana');
   });
 });
+import { CRM_SERVICES } from './crm';
+describe('Severa number and service area fixes', () => {
+  it('explains a Severa number that is already on another sales work', () => {
+    expect(correctionError('SALES_WORK_SEVERA_TAKEN')).toBe('Severa-numero on jo toisella myyntityöllä.');
+  });
+  it('offers Noste as a sales service area', () => { expect(CRM_SERVICES.noste).toBe('Noste'); });
+});

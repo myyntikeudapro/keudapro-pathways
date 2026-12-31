@@ -49,3 +49,16 @@ describe('sales board and framework agreements', () => {
     expect(pipelineStage(lead('ei jatkoon'), [], viaFramework)).toBe('ei jatkoon');
   });
 });
+import { parseSeveraNumbers, severaNumbersGap, frameworkError } from './frameworks';
+describe('framework Severa numbers', () => {
+  it('one agreement can carry several numbers, written once each', () => {
+    expect(parseSeveraNumbers('1452, 1533')).toEqual(['1452', '1533']);
+    expect(parseSeveraNumbers(' 1452;1533  1452 ')).toEqual(['1452', '1533']);
+    expect(parseSeveraNumbers('  ')).toEqual([]);
+  });
+  it('names the limits before saving and explains a number taken by another agreement', () => {
+    expect(severaNumbersGap('1452, 1533')).toBeNull();
+    expect(severaNumbersGap(Array.from({ length: 11 }, (_, i) => String(1000 + i)).join(','))).toBe('Enintään 10 Severa-numeroa');
+    expect(frameworkError('FRAMEWORK_SEVERA_TAKEN')).toBe('Severa-numero on jo toisella puitesopimuksella.');
+  });
+});
