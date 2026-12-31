@@ -368,3 +368,10 @@
 - [x] Kuusi kohderyhmää ja erillinen yhteystietovaranto; tuotu 4 748 eri osoitetta (7 listaa + 78 turvallisuuspäällikköohjelmien osallistujaa), kaikki tilassa Ei varmennettu
 - [x] Markkinointi → Kohderyhmät: ryhmät, haku, rajaus, lisäys ja muokkaus, markkinointiluvan kirjaus, Vie listaus; selainkoe ja 4 testiä
 - [ ] Markkinointilupien perusteiden kirjaus ryhmittäin ja uutiskirjeiden lähetystapa: odottaa omistajan päätöstä
+
+## Severa-projektit: K-sarakkeen tuonti (31.12.2026)
+- [x] Synteettinen koe nykyisillä toiminnoilla luonnoksen testikannassa (myyntityöt, puitesopimusluonnokset)
+- [x] Käyttäjän päätökset tuonnista kirjattu (vahvistaja Satu Vainio 30.12.2026); ei uutta tuontipolkua
+- [ ] Kolme korjausta (Severa-numeron yksilöllisyys, puitesopimuksen Severa-numero, Noste myyntityölle): ehdotus kirjoitettu, odottaa hyväksyntää; ei ajettu
+- [ ] Palvelualuelista ja Ford-sopimuksen kahden numeron kirjaustapa: odottaa käyttäjän vastausta
+- [ ] Tuonti oikeaan työtilaan: odottaa korjauksia, 1507:n asiakaskorttia, käsin otettua vientiä ja erillistä hyväksyntää
