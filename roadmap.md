@@ -1,3 +1,9 @@
+## Severa-projektien K-sarakkeen päätökset (31.12.2026)
+- [x] Luettu käyttäjän päivittämä SATU_KeudaPRO_Severa_avoimet_projektit_siirtyma_29122026.xlsx, Projektit-välilehti: 273 riviä; K-sarakkeessa 63 päätöstä (1:16, 2:8, 3:6, 5:15, 6:9, 7:2, 8:3, 9:3, 1537 tekstipäätös:1); 210 tyhjää jätetään koskematta. A-sarake on vanha ehdotus, ei tuontipäätös. L-sarakkeessa ei vahvistajakirjauksia.
+- [ ] Kehitysluonnos drft_01mb5ekn7sf9w8swesryjwv942: nykytoimintojen tuontikoe synteettisellä aineistolla ja projektikohtaiset esteet; luonnoksen oma testikanta perustetaan, eristys varmistettava ennen kirjoituksia. Ei uusia ominaisuuksia eikä tuotantokirjoituksia.
+- [x] Omistajan täsmennys 31.12.: Romu Keinänen on jo työtilassa. Luku vahvisti asiakkaan projektilla #2003 ja Severa-historian 1537 samalle asiakkaalle; nykyinen historiarivi ei ole linkitetty. Ei uutta rinnakkaista projektia eikä laskutuskokeen Netvisor-lähetystä.
+- [ ] Luonnoksen tuloksen jälkeen: vain tuontikelpoisten projektien tuotantotuonti käyttäjän erillisellä hyväksynnällä. Ryhmät 1/2/3 eivät saa muuttua pelkiksi historiariveiksi; ei keksittyjä hyväksyntöjä, summia, päivämääriä tai laskutuseriä. Henkilötapaukset ja nykyisten projektien päällekkäisyydet tarkistettava ennen tuontia. Ryhmät 7/8/9 eivät aiheuta Severa-toimia tai historian poistoa.
+
 ## Vahvistettujen tuotteiden perustus (30.12.2026)
 - [x] Omistaja hyväksyi 10 tuotetta ja EA1:n (41): 551, 546, 580, 583, 573, 401, 554, 568, 271, 272, 41. Ei uusia numeroita eikä nykyisen 561-rivin muutoksia.
 - [x] Omistaja vahvisti: 555 pysyy pois käytöstä; ei perustusta eikä käyttöä laskuilla.
