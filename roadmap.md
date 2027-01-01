@@ -375,4 +375,5 @@
 - [x] Kolme korjausta tehty ja kokeiltu luonnoksen testikannassa keksityllä aineistolla (31.12.2026): Severa-numero yksilöllinen myyntitöillä, puitesopimuksella useita Severa-numeroita, Noste myyntityölle; tarkastus puhdas
 - [ ] Korjausten vienti oikeaan työtilaan: odottaa erillistä ilmoitusta, käsin otettua vientiä ja hyväksyntää; ennen vientiä tarkistettava, ettei kahdella myyntityöllä ole samaa Severa-numeroa
 - [x] Palvelualuelista hyväksytty; puitesopimuksen kenttä hyväksyy useita Severa-numeroita (31.12.2026)
-- [ ] Tuonti oikeaan työtilaan: odottaa korjauksia, 1507:n asiakaskorttia, käsin otettua vientiä ja erillistä hyväksyntää
+- [x] Projektikohtainen täydennyslista laadittu 1.1.2027 (Tiedostot: Severa_siirtyvat_projektit_taydennyslista_2027-01-01.xlsx): 24 valmista tuontiin, 17 puuttuu tietoja, 13 erikseen ratkaistavaa, 1537 ei tuoda; vain luku
+- [ ] Tuonti oikeaan työtilaan: odottaa täydennyslistan vastauksia (asiakasnumerot, 1507:n asiakaskortti, henkilötapausten nimet, rekisterit ja avoimet koulutukset, 1539/1548), käsin otettua vientiä ja erillistä hyväksyntää
