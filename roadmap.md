@@ -381,9 +381,11 @@
 - [x] Päätös 2.1.2027: 1548 on sama työ kuin #2002; 1548:aa ei tuoda, Severa-numero 1548 kirjataan projektille #2002 samassa ajossa
 - [x] Päätös 2.1.2027: 1539 on sama työ kuin #2000; 1539:ää ei tuoda, #2000 liitetään asiakkaaseen nro 2083 ja saa Severa-numeron 1539 samassa ajossa
 - [x] Ajo tehty oikeaan työtilaan 2.1.2027 käsin otetun viennin jälkeen ja luettu takaisin rivi riviltä: Porvoon kortin nimi ja yksikkö 2149, 15 myyntityötä (vaihe Uusi, ei summaa), 18 puitesopimusluonnosta (1452+1533 yhtenä), kuuden historiarivin lähdemerkintä, Severa-numerot #2003←1537, #2002←1548, #2000←1539 (+ liitos asiakkaaseen nro 2083)
-- [ ] 1496 tuodaan myyntityönä samassa ajossa Porvoon yksikön lisäyksen jälkeen (käyttäjän vahvistettava, kuuluuko ajoon)
-- [ ] 1507 Riihimäki: asiakaskortti Y-tunnuksella 0152563-4 vasta, kun käyttäjä vahvistaa tunnuksen YTJ:stä
-- [ ] Odottaa käyttäjän päätöstä: henkilötapaukset 1491, 1513, 1516, 1524, 1530 (selvitys annettu: henkilömerkintää ei voi asettaa työtilassa, merkitty tapaus ei saa tarjousta, tilausta, laskutuserää eikä asiakasliitosta)
+- [x] 1496 tuotu myyntityönä 2.1.2027 (Porvoon kaupunki, yksikkö 2149, Äly) | vanha: samassa ajossa Porvoon yksikön lisäyksen jälkeen (käyttäjän vahvistettava, kuuluuko ajoon)
+- [x] 1507 tehty 2.1.2027 (kortti, yksikkö 2118, puitesopimusluonnos) | vanha: asiakaskortti Y-tunnuksella 0152563-4 vasta, kun käyttäjä vahvistaa tunnuksen YTJ:stä
+- [x] Muutosturvan viisi henkilötapausta tuotu 2.1.2027 omina myyntitöinä otsikolla "Muutosturvakoulutus, sukunimi, Severa nro" (käyttäjän päätös; tavallisia myyntitöitä, ei henkilömerkintää)
+- [ ] Avoimet koulutukset 1538, 1543, 1556 (1531, 1532): organisaationa Keuda Koulutuspalvelut Oy; perustus myyntitöinä odottaa kysymyskortin vastausta. Ilmoittautuminen (Lyyti) suunnitellaan omana kokonaisuutenaan.
+- [x] (aiempi) Henkilötapausten selvitys: 1491, 1513, 1516, 1524, 1530 (selvitys annettu: henkilömerkintää ei voi asettaa työtilassa, merkitty tapaus ei saa tarjousta, tilausta, laskutuserää eikä asiakasliitosta)
 - [ ] Avoimet koulutukset 1538, 1543, 1556 kurssiluettelon toteutuksiksi: ehdotus annettu 2.1.2027, perustus vasta hyväksynnällä; tarvitaan 1556:n tuote, Metsäalan luonnonhoitokortin ja M1:n tuotekoodit sekä hinnat. 1531 ja 1532 odottavat taloushallintoa.
 - [x] Toimittajarekisterit 1391, 1473, 1476, 1504, 1514, 1515, 1527: päätös 2.1.2027 ei tuoda
 - [ ] Tuonti oikeaan työtilaan: odottaa täydennyslistan vastauksia (asiakasnumerot, 1507:n asiakaskortti, henkilötapausten nimet, rekisterit ja avoimet koulutukset, 1539/1548), käsin otettua vientiä ja erillistä hyväksyntää
