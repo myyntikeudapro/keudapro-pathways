@@ -384,7 +384,8 @@
 - [x] 1496 tuotu myyntityönä 2.1.2027 (Porvoon kaupunki, yksikkö 2149, Äly) | vanha: samassa ajossa Porvoon yksikön lisäyksen jälkeen (käyttäjän vahvistettava, kuuluuko ajoon)
 - [x] 1507 tehty 2.1.2027 (kortti, yksikkö 2118, puitesopimusluonnos) | vanha: asiakaskortti Y-tunnuksella 0152563-4 vasta, kun käyttäjä vahvistaa tunnuksen YTJ:stä
 - [x] Muutosturvan viisi henkilötapausta tuotu 2.1.2027 omina myyntitöinä otsikolla "Muutosturvakoulutus, sukunimi, Severa nro" (käyttäjän päätös; tavallisia myyntitöitä, ei henkilömerkintää)
-- [ ] Avoimet koulutukset 1538, 1543, 1556 (1531, 1532): organisaationa Keuda Koulutuspalvelut Oy; perustus myyntitöinä odottaa kysymyskortin vastausta. Ilmoittautuminen (Lyyti) suunnitellaan omana kokonaisuutenaan.
+- [x] Avoimet koulutukset 1531, 1532, 1538, 1543, 1556 tuotu 2.1.2027 myyntitöinä Keuda Koulutuspalvelut Oy:n kortille (käyttäjän päätös).
+- [ ] Avoimien koulutusten ilmoittautuminen (Lyyti) työtilaan: suunnitellaan omana kokonaisuutenaan, odottaa käyttäjää. Ilmoittautuminen (Lyyti) suunnitellaan omana kokonaisuutenaan.
 - [x] (aiempi) Henkilötapausten selvitys: 1491, 1513, 1516, 1524, 1530 (selvitys annettu: henkilömerkintää ei voi asettaa työtilassa, merkitty tapaus ei saa tarjousta, tilausta, laskutuserää eikä asiakasliitosta)
 - [ ] Avoimet koulutukset 1538, 1543, 1556 kurssiluettelon toteutuksiksi: ehdotus annettu 2.1.2027, perustus vasta hyväksynnällä; tarvitaan 1556:n tuote, Metsäalan luonnonhoitokortin ja M1:n tuotekoodit sekä hinnat. 1531 ja 1532 odottavat taloushallintoa.
 - [x] Toimittajarekisterit 1391, 1473, 1476, 1504, 1514, 1515, 1527: päätös 2.1.2027 ei tuoda
