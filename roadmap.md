@@ -390,3 +390,10 @@
 - [ ] Avoimet koulutukset 1538, 1543, 1556 kurssiluettelon toteutuksiksi: ehdotus annettu 2.1.2027, perustus vasta hyväksynnällä; tarvitaan 1556:n tuote, Metsäalan luonnonhoitokortin ja M1:n tuotekoodit sekä hinnat. 1531 ja 1532 odottavat taloushallintoa.
 - [x] Toimittajarekisterit 1391, 1473, 1476, 1504, 1514, 1515, 1527: päätös 2.1.2027 ei tuoda
 - [ ] Tuonti oikeaan työtilaan: odottaa täydennyslistan vastauksia (asiakasnumerot, 1507:n asiakaskortti, henkilötapausten nimet, rekisterit ja avoimet koulutukset, 1539/1548), käsin otettua vientiä ja erillistä hyväksyntää
+
+
+## Sopimustiedot ja alkuperäiset asiakirjat (2.1.2027 klo 10.12)
+- [x] Tuontipyyntö ja päätökset kirjattu: T014-26 → 1536; Veho 1453 hinnat Fordin mukaan; 1190 päättynyt; 1478 avoin koulutus Keudan organisaatiolle; 1555 normaali hyväksytty tarjous, ei puite.
+- [x] Kolme uutta liitettä tarkistettu: 4186149-2 on eri Oulun hankinnan hakemus; Riihimäen vertailussa ei ole Keudan hintaa. Puuttuvia hintoja ei päätellä.
+- [ ] Sopimustietojen, hinnastojen ja yksityisten asiakirjojen tuonti nykyisillä suojatuilla toiminnoilla: odottaa uutta käsin otetun viennin kuittausta. Ensin synteettinen koe erillisessä kehitysluonnoksessa; myös luokitusten muutokset ja asiakirjojen näkyvyys tarkistettava, ei historiaa poistavia oikoteitä.
+- [ ] Tuonnin jälkeen tietojen takaisinluku, asiakirjojen latausvertailu ja oikeiden myynti-/sopimusnäkymien tarkistus. 1498:n tarjoushinnat ja 1507:n Keudan hinnasto odottavat lähteitä; muiden vahvistettujen tietojen tuonti ei odota niitä.
