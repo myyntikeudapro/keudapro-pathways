@@ -21,7 +21,7 @@ export default function AdminCatalogPage() {
   if (!isEditor) return <main className="mx-auto max-w-lg p-6"><h1 className="text-xl font-semibold">Ei käyttöoikeutta</h1><Button className="mt-4" onClick={signOut}>Kirjaudu ulos</Button></main>;
   return <div className="ws-page ws-with-nav"><WorkspaceNav />
     <SEO title="Tuoteluettelo – KeudaPRO" description="Tuotteet, niiden ajantasaisuus, hinnat ja koulutuskerrat." path="/admin/kurssiluettelo" />
-    <WorkspaceHeader title="Tuoteluettelo" subtitle="Verkkosivujen tarjonta ja työtilan tuotteet: ajantasaisuus, hinnat ja koulutuskerrat" />
+    <WorkspaceHeader title="Tuoteluettelo" />
     <main className="container mx-auto space-y-4 px-4 py-8"><Catalog userId={user.id} /></main>
   </div>;
 }

@@ -35,6 +35,8 @@ import { ActualUndo, BlockerList, ParticipantList } from '@/components/admin/Cor
 import { actualUndoBlock, correctionError } from '@/lib/correctionRules';
 import { SEO } from '@/components/seo/SEO';
 import { dateTime, projectNo, readAll } from '@/lib/crm';
+import { BACKLOG_QUEUE, backlogEuro, orderBacklog } from '@/lib/orderBacklog';
+import { OrderBacklogList } from '@/components/admin/OrderBacklogList';
 import { EMPTY_PRODUCTION, EXCEPTION_LABEL, PRODUCTION_QUEUES, exceptions, productionQueue, readiness, responsibleCovers, withoutArchived, type Delivery } from '@/lib/productionCenter';
 import { AlertTriangle, ArrowLeft, CheckCircle2, ClipboardList, Activity, ArchiveRestore, Loader2, LogOut, RefreshCw, ChevronDown, Users, Layers, Pencil, Trash2, X, type LucideIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -77,7 +79,7 @@ export default function AdminProductionPage() {
   if (!hasRole) return <main className="mx-auto max-w-lg space-y-4 p-6"><h1 className="text-xl font-semibold">Ei käyttöoikeutta työtilaan</h1><p className="text-sm">Tunnuksellasi ei ole pääsyä KeudaPROn sisäiseen työtilaan. Asiantuntijaverkoston omat tiedot löytyvät asiantuntijaportaalista.</p><div className="flex flex-wrap gap-2"><Button asChild><Link to="/asiantuntijat/profiili">Avaa asiantuntijaportaali</Link></Button><Button variant="outline" onClick={signOut}>Kirjaudu ulos</Button></div></main>;
   return <div className="ws-page ws-with-nav ws-area-production"><WorkspaceNav />
     <SEO title="Tuotanto – KeudaPRO" description="Koulutustuotannon työtila." path="/admin/tuotanto" />
-    <WorkspaceHeader title="Koulutustuotanto" subtitle="Toteutusten valmius, poikkeamat ja vastuut yhdellä näkymällä" />
+    <WorkspaceHeader title="Koulutustuotanto" />
     <main className="container mx-auto space-y-8 px-4 py-8">{isEditor ? <StaffView userId={user.id} /> : <TrainerView />}</main>
   </div>;
 }
@@ -121,10 +123,11 @@ function StaffView({ userId }: { userId: string }) {
   const tabs = <nav aria-label="Tuotannon osiot" className="flex gap-1 overflow-x-auto rounded-xl border bg-card p-1 shadow-card">{PRODUCTION_SECTIONS.map(([k, label]) => <Button key={k} size="sm" aria-current={!queue && osio === k ? 'page' : undefined} variant={!queue && osio === k ? 'default' : 'ghost'} className="shrink-0" onClick={() => go(k)}>{label}{k === 'laskutus' && qn('billingReady') > 0 && <span className="ml-1.5 rounded-full bg-muted px-1.5 text-xs tabular-nums text-foreground">{qn('billingReady')}</span>}</Button>)}
     <Button size="sm" variant="outline" className="ml-auto shrink-0 border-ws-bronze/50 text-ws-bronze hover:bg-ws-bronze-light hover:text-ws-bronze" disabled={query.isFetching} onClick={() => query.refetch()}><RefreshCw className={`mr-2 h-4 w-4 ${query.isFetching ? 'animate-spin' : ''}`} />Päivitä</Button></nav>;
   // Queues stay URL-addressable for links from the operations centre; the main page no longer lists them.
-  const queueBar = <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3 shadow-card"><h2 className="mr-auto text-base font-semibold text-keuda-navy-section">{PRODUCTION_QUEUES[queue ?? ''] ?? 'Jono'}{mine ? ' · omat vastuut' : ''}</h2>
+  const queueBar = <div className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3 shadow-card"><h2 className="mr-auto text-base font-semibold text-keuda-navy-section">{queue === BACKLOG_QUEUE ? 'Avoin tilauskanta · alv 0 %' : <>{PRODUCTION_QUEUES[queue ?? ''] ?? 'Jono'}{mine ? ' · omat vastuut' : ''}</>}</h2>
       <Button size="sm" variant="outline" onClick={() => setParams({})}><ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden />Takaisin suppiloon</Button></div>;
   const queueProject = (deliveryId: string | null) => projectNo(data.projectNumbers?.[data.deliveries.find(d => d.id === deliveryId)?.order_id ?? '']);
   const queueList = (r: ReturnType<typeof productionQueue>, label?: string) => <section aria-label={label} className="divide-y overflow-hidden rounded-xl border bg-card shadow-card">{r.length > 0 && <div className="flex justify-end p-2"><ListExport title={label ?? 'Tuotannon jono'} headers={['Projektinumero', 'Kohde', 'Tiedot', 'Vastuuhenkilö']} criteria={`${r.length} riviä${mine ? ' · omat vastuut' : ''}.`} rows={() => r.map(x => [queueProject(x.deliveryId) ?? '', x.title, x.detail, email(x.ownerId)])} /></div>}{r.length === 0 && <p className="p-4 text-sm text-muted-foreground">Ei rivejä.</p>}{r.map(x => <Button variant="ghost" key={x.id} className="h-auto w-full justify-start whitespace-normal rounded-none p-4 text-left" asChild={Boolean(x.href)} onClick={() => { if (!x.href && x.deliveryId) openD(x.deliveryId); }}>{x.href ? <Link to={x.href}><span><span className="block font-semibold text-keuda-navy-section">{queueProject(x.deliveryId)} {x.title}</span><span className="block text-xs text-muted-foreground">{x.detail} · <WorkspacePerson person={team.data?.find(m => m.id === x.ownerId)} name={email(x.ownerId)} size="xs" /></span></span></Link> : <span><span className="block font-semibold text-keuda-navy-section">{queueProject(x.deliveryId)} {x.title}</span><span className="block text-xs text-muted-foreground">{x.detail} · <WorkspacePerson person={team.data?.find(m => m.id === x.ownerId)} name={email(x.ownerId)} size="xs" /></span></span>}</Button>)}</section>;
+  if (queue === BACKLOG_QUEUE) return <>{tabs}{queueBar}<OrderBacklogList data={raw} now={now} email={email} open={openD} /></>;
   if (rows) return <>{tabs}{queueBar}{queueList(rows, PRODUCTION_QUEUES[queue ?? ''])}</>;
   return <>
     {tabs}
@@ -162,11 +165,15 @@ function StaffView({ userId }: { userId: string }) {
 /** Small totals row above the funnel: figures the funnel columns do not show. */
 function TotalsStrip({ data, all, now }: { data: typeof EMPTY_PRODUCTION; all: typeof EMPTY_PRODUCTION; now: Date }) {
   const t = productionTotals(data, all, now);
-  const item = (label: string, value: number, meta: string, href?: string, risk?: boolean) => {
+  const b = orderBacklog(all, now); const listed = b.open.length + b.missing.length + b.partial.length;
+  // One euro figure only: orders whose remaining value is unknown are named beside it, never added to it.
+  const backlogMeta = ['alv 0 %', `${b.open.length} ${b.open.length === 1 ? 'tilaus' : 'tilausta'}`, b.missing.length ? `${b.missing.length} ilman vahvistettua arvoa` : '', b.partial.length ? `${b.partial.length} osittain toimitettua ei mukana` : ''].filter(Boolean).join(' · ');
+  const item = (label: string, value: number | string, meta: string, href?: string, risk?: boolean) => {
     const body = <><dt className="text-xs text-muted-foreground">{label}</dt><dd className="flex flex-wrap items-baseline gap-x-2"><span className={`text-2xl font-bold tabular-nums ${risk ? 'text-destructive' : 'text-keuda-navy-section'}`}>{value}</span><span className="text-xs text-muted-foreground">{meta}</span></dd></>;
     return href ? <Link to={href} className="block rounded-md px-4 py-3 hover:bg-ws-tint focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{body}</Link> : <div className="px-4 py-3">{body}</div>;
   };
-  return <dl aria-label="Tuotannon luvut" className="grid divide-y rounded-xl border bg-card shadow-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+  return <dl aria-label="Tuotannon luvut" className="grid divide-y rounded-xl border bg-card shadow-card sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+    {item('Avoin tilauskanta', backlogEuro(b.total), backlogMeta, listed ? `/admin/tuotanto?jono=${BACKLOG_QUEUE}` : undefined)}
     {item('Alkaa 30 päivän sisällä', t.upcoming, t.upcoming ? `${t.upcomingReady} aloitusvalmiina · ${t.upcoming - t.upcomingReady} ei vielä` : 'Ei alkavia koulutuksia', t.upcoming ? `/admin/tuotanto?jono=${t.upcoming > t.upcomingReady ? 'upcomingNotReady' : 'upcomingReady'}` : undefined)}
     {item(`Toteutettu vuonna ${t.year}`, t.heldTrainings, t.heldSessions ? `${t.heldSessions} pidettyä koulutuskertaa` : 'Ei kirjattuja toteumia')}
     {item('Huomiota vaativat koulutukset', t.attention, t.openExceptions ? `${t.openExceptions} avointa poikkeamaa` : 'Ei avoimia poikkeamia', t.openExceptions ? '/admin/tuotanto?jono=exceptions' : undefined, t.attention > 0)}

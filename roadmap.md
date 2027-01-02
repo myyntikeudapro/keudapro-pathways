@@ -398,3 +398,11 @@
 - [x] Tuonti tehty 2.1.2027 käsin otetun viennin jälkeen nykyisillä suojatuilla toiminnoilla (kuivaharjoitus ensin, ei erillistä luonnoskoetta): 17 puitesopimusluonnoksen vahvistetut tiedot, 10 hinnastoa, 1478 ja 1555 myyntitöiksi, 26 asiakirjaa asiakaskorttien yksityisiin tiedostoihin.
 - [x] Takaisinluku tietokannasta, jokaisen asiakirjan latausvertailu ja yhden sopimuskortin tarkistus ruudulla.
 - [ ] Odottaa käyttäjää: 1450/1451 aluekohtaiset asiakirjat, 1498 sopimus ja hinnat, 1507 Keudan hinnat, 1453 ehdot, 1536/1552 sopimukset; 1555:n hyväksytyn tarjouksen kirjaus tarjouspolkuun (tarvitsee yhteyshenkilön sähköpostin).
+
+
+## Työtilan otsikot ja tuotannon tilauskanta (2.1.2027, kehitysluonnos)
+- [x] Yhteinen sivun otsikko ilman toistettua "KeudaPRO · Työtila" -riviä ja yleistä alaotsikkoa (kaikki yhteistä otsikkoa käyttävät sivut sekä Myynti/Markkinointi/Asetukset-sivun oma otsikko); vasemman valikon brändi, toiminnot ja sisältö ennallaan
+- [x] Tuotannon lukuriviin "Avoin tilauskanta" (alv 0 %): vahvistetut, perumattomat tilaukset, joiden toimitus ei ole alkanut; tilaus kerran; puuttuva arvo ja osittain toimitetut erikseen nimettyinä, ei summassa; luku avaa luettelon (Vie listaus). Ei tietokantamuutoksia.
+- [x] 7 laskentasääntötestiä; kirjautunut selainkoe esimerkkiaineistolla (otsikot Tuotanto ja Myynti, luku 7 600 €, luettelo; osittainen toimitus simuloiduilla koulutuskerroilla)
+- [ ] Avoin päätös: osittain toimitetun tilauksen jäljellä olevan arvon kohdistus (nyt ei mukana luvussa; vaatisi tilauksen arvon jaon koulutuksille tai koulutuskerroille = tietokantamuutosehdotus)
+- [ ] Luonnoksen hyväksyntä oikeaan työtilaan: odottaa käyttäjän erillistä hyväksyntää

@@ -33,7 +33,7 @@ export default function AdminExpertsPage() {
   if (loading || roleLoading) return <Loader2 className="m-8 h-6 w-6 animate-spin" aria-label="Tarkistetaan käyttöoikeutta" />;
   if (!user) return <Navigate to="/admin/login" replace />;
   if (!isEditor) return <Navigate to="/admin/tuotanto" replace />;
-  return <div className="ws-page ws-with-nav ws-area-experts"><WorkspaceNav /><SEO title="Asiantuntijaverkosto – KeudaPRO" description="Asiantuntijaverkosto työtilassa." path={EXPERTS_PATH} /><WorkspaceHeader title="Asiantuntijaverkosto" subtitle="Kouluttajat, valmentajat ja muut asiantuntijat: osaaminen, yhteystiedot ja yhteistyön tila." /><main className="container mx-auto space-y-6 px-4 py-8"><Network /></main></div>;
+  return <div className="ws-page ws-with-nav ws-area-experts"><WorkspaceNav /><SEO title="Asiantuntijaverkosto – KeudaPRO" description="Asiantuntijaverkosto työtilassa." path={EXPERTS_PATH} /><WorkspaceHeader title="Asiantuntijaverkosto" /><main className="container mx-auto space-y-6 px-4 py-8"><Network /></main></div>;
 }
 
 function Network() {

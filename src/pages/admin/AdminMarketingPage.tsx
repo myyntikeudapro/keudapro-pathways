@@ -279,8 +279,7 @@ export default function AdminMarketingPage({ area = 'marketing' }: { area?: Work
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex flex-wrap items-end gap-x-6 gap-y-3">
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-keuda-amber">KeudaPRO · Työtila</p>
-                <h1 className="text-xl sm:text-2xl font-semibold mt-1 text-primary-foreground">{AREA_TITLES[area]}{area==='sales'&&<span className="font-normal text-keuda-hero-muted"> · Yhteenveto</span>}</h1>
+                <h1 className="text-xl sm:text-2xl font-semibold text-primary-foreground">{AREA_TITLES[area]}{area==='sales'&&<span className="font-normal text-keuda-hero-muted"> · Yhteenveto</span>}</h1>
               </div>
               {area==='sales'&&<SalesActionBar leads={allServiceLeads} team={team.data??[]} me={user.id} service={service} onSaved={saved} onOpenLead={openLead}/>}
             </div>
