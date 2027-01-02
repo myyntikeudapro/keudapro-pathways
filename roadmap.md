@@ -395,6 +395,6 @@
 ## Sopimustiedot ja alkuperäiset asiakirjat (2.1.2027 klo 10.12)
 - [x] Tuontipyyntö ja päätökset kirjattu: T014-26 → 1536; Veho 1453 hinnat Fordin mukaan; 1190 päättynyt; 1478 avoin koulutus Keudan organisaatiolle; 1555 normaali hyväksytty tarjous, ei puite.
 - [x] Kolme uutta liitettä tarkistettu: 4186149-2 on eri Oulun hankinnan hakemus; Riihimäen vertailussa ei ole Keudan hintaa. Puuttuvia hintoja ei päätellä.
-- [x] Tuonti tehty 2.1.2027 käsin otetun viennin jälkeen nykyisillä suojatuilla toiminnoilla (kuivaharjoitus ensin, ei erillistä luonnoskoetta): 17 puitesopimusluonnoksen vahvistetut tiedot, 11 hinnastoa, 1478 ja 1555 myyntitöiksi, 26 asiakirjaa asiakaskorttien yksityisiin tiedostoihin.
+- [x] Tuonti tehty 2.1.2027 käsin otetun viennin jälkeen nykyisillä suojatuilla toiminnoilla (kuivaharjoitus ensin, ei erillistä luonnoskoetta): 17 puitesopimusluonnoksen vahvistetut tiedot, 10 hinnastoa, 1478 ja 1555 myyntitöiksi, 26 asiakirjaa asiakaskorttien yksityisiin tiedostoihin.
 - [x] Takaisinluku tietokannasta, jokaisen asiakirjan latausvertailu ja yhden sopimuskortin tarkistus ruudulla.
 - [ ] Odottaa käyttäjää: 1450/1451 aluekohtaiset asiakirjat, 1498 sopimus ja hinnat, 1507 Keudan hinnat, 1453 ehdot, 1536/1552 sopimukset; 1555:n hyväksytyn tarjouksen kirjaus tarjouspolkuun (tarvitsee yhteyshenkilön sähköpostin).
