@@ -378,6 +378,8 @@
 - [x] Projektikohtainen täydennyslista laadittu 1.1.2027 (Tiedostot: Severa_siirtyvat_projektit_taydennyslista_2027-01-01.xlsx): 24 valmista tuontiin, 17 puuttuu tietoja, 13 erikseen ratkaistavaa, 1537 ei tuoda; vain luku
 - [x] Täydennys 2.1.2027 tarkistettu Severan viennin 1.1.2027 numeroilla (Tiedostot: Severa_siirtyvat_projektit_taydennyslista_2027-01-02.xlsx): 34 valmista tuontiin (asiakasnumero täsmää yhteen yksikköön ja Y-tunnukseen), 7 puuttuu tietoja, 13 erikseen ratkaistavaa; vain luku
 - [ ] Hyväksytty 2.1.2027, ajo odottaa käyttäjän käsin ottamaa vientiä: (1) Porvoon kortin nimi "Porvoon kaupunki" + uusi yksikkö "Porvoon kaupunki" nro 2149; (2) kuuden historiarivin lähdemerkintä asiakasnumeroksi (1544, 1545, 1546, 1551, 1552, 1553); (3) 15 myyntityötä ja 18 puitesopimusluonnosta (19 Severa-numeroa), vastuuhenkilönä Severan projektipäällikkö (Heikki 25, Satu 9); (4) Severa-numero 1537 projektille #2003. Ajon jälkeen takaisinluku rivi riviltä.
+- [ ] Päätös 2.1.2027: 1548 on sama työ kuin #2002; 1548:aa ei tuoda, Severa-numero 1548 kirjataan projektille #2002 samassa ajossa
+- [ ] Päätös 2.1.2027: 1539 on sama työ kuin #2000; 1539:ää ei tuoda, #2000 liitetään asiakkaaseen nro 2083 ja saa Severa-numeron 1539 samassa ajossa
 - [ ] 1496 tuodaan myyntityönä samassa ajossa Porvoon yksikön lisäyksen jälkeen (käyttäjän vahvistettava, kuuluuko ajoon)
 - [ ] 1507 Riihimäki: asiakaskortti Y-tunnuksella 0152563-4 vasta, kun käyttäjä vahvistaa tunnuksen YTJ:stä
 - [ ] Odottaa käyttäjän päätöstä: 1539 vs #2000 ja 1548 vs #2002 (vertailu annettu 2.1.2027); henkilötapaukset 1491, 1513, 1516, 1524, 1530 (selvitys annettu: henkilömerkintää ei voi asettaa työtilassa, merkitty tapaus ei saa tarjousta, tilausta, laskutuserää eikä asiakasliitosta)
