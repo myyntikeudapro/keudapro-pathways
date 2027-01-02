@@ -376,4 +376,6 @@
 - [ ] Korjausten vienti oikeaan työtilaan: odottaa erillistä ilmoitusta, käsin otettua vientiä ja hyväksyntää; ennen vientiä tarkistettava, ettei kahdella myyntityöllä ole samaa Severa-numeroa
 - [x] Palvelualuelista hyväksytty; puitesopimuksen kenttä hyväksyy useita Severa-numeroita (31.12.2026)
 - [x] Projektikohtainen täydennyslista laadittu 1.1.2027 (Tiedostot: Severa_siirtyvat_projektit_taydennyslista_2027-01-01.xlsx): 24 valmista tuontiin, 17 puuttuu tietoja, 13 erikseen ratkaistavaa, 1537 ei tuoda; vain luku
+- [x] Täydennys 2.1.2027 tarkistettu Severan viennin 1.1.2027 numeroilla (Tiedostot: Severa_siirtyvat_projektit_taydennyslista_2027-01-02.xlsx): 34 valmista tuontiin (asiakasnumero täsmää yhteen yksikköön ja Y-tunnukseen), 7 puuttuu tietoja, 13 erikseen ratkaistavaa; vain luku
+- [ ] Odottaa hyväksyntää ennen tuontia: yksikkö "Porvoon kaupunki" nro 2149 Y-tunnuksen 1061512-1 kortille (1496); kuuden historiarivin lähdemerkinnän vaihto nimitäsmäyksestä asiakasnumeroon (1544, 1545, 1546, 1551, 1552, 1553)
 - [ ] Tuonti oikeaan työtilaan: odottaa täydennyslistan vastauksia (asiakasnumerot, 1507:n asiakaskortti, henkilötapausten nimet, rekisterit ja avoimet koulutukset, 1539/1548), käsin otettua vientiä ja erillistä hyväksyntää
